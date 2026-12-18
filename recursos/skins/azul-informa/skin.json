@@ -1,0 +1,44 @@
+{
+  "nome": "Azul In Forma",
+  "descricao": "Moldura azul com a logo da In Forma. Boa para apresentar ao cliente.",
+  "ordem": 40,
+  "tipo": "gerada",
+  "corpo": [
+    "#1d3f8f",
+    "#0f2a5c"
+  ],
+  "contorno": "#0a1d42",
+  "margem": {
+    "tablet": [
+      60,
+      60,
+      60,
+      110
+    ],
+    "celular": [
+      38,
+      110,
+      38,
+      60
+    ]
+  },
+  "logo": {
+    "arquivo": "logo-informa.png",
+    "posicao": {
+      "tablet": "base-esquerda",
+      "celular": "topo-esquerda"
+    },
+    "altura": {
+      "tablet": 44,
+      "celular": 34
+    },
+    "fundo": "#ffffff"
+  },
+  "botoes": {
+    "tamanho": {
+      "tablet": 48,
+      "celular": 36
+    },
+    "cor": "#ffffff"
+  }
+}

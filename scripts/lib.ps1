@@ -18,6 +18,15 @@ function Get-Pastas([string]$Raiz) {
     }
 }
 
+# Escala um formulário WinForms pela DPI do sistema (125% = 1,25). O AutoScaleMode = Dpi do WinForms não agia no PowerShell: com a tela a
+# 125% o texto crescia (as fontes são em pontos) mas a janela e os controles ficavam no tamanho de 96 DPI, e os textos saíam cortados.
+# Chamar com o formulário já montado, logo antes de mostrá-lo; o processo precisa ser "DPI aware" (SetProcessDPIAware) antes de criar janelas.
+function Set-EscalaDoFormulario($Form) {
+    Add-Type -AssemblyName System.Drawing
+    $g = [Drawing.Graphics]::FromHwnd([IntPtr]::Zero); $k = $g.DpiX / 96.0; $g.Dispose()
+    if ($k -gt 1.01) { $Form.Scale((New-Object Drawing.SizeF ([single]$k), ([single]$k))) }
+}
+
 # Tudo do emulador fica dentro da pasta de instalação: não mistura com Android Studio nem deixa lixo no perfil.
 function Initialize-Ambiente($P) {
     $env:ANDROID_SDK_ROOT = $P.Sdk
@@ -237,11 +246,13 @@ function Get-ImagemDoIcone([string]$Caminho, [int]$Lado) {
     New-Object Drawing.Bitmap $ms
 }
 
-function New-TelaCarregando([string]$Titulo, [string]$Detalhe, [string]$Icone) {
+# Com -Cancelavel, a tela ganha um "x" no canto. O clique só marca $T.Cancelado; quem chamou define $T.AoCancelar (um scriptblock) e
+# ele roda de dentro de Update-TelaCarregando, na próxima vez que a tela for atualizada (a tela não tem laço próprio).
+function New-TelaCarregando([string]$Titulo, [string]$Detalhe, [string]$Icone, [switch]$Cancelavel) {
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
     # Sem isto a barra "marquee" aparece como uma linha parada (o PowerShell não liga os estilos visuais do Windows sozinho).
     [System.Windows.Forms.Application]::EnableVisualStyles()
-    $t = @{ Inicio = Get-Date; Fechar = $false }
+    $t = @{ Inicio = Get-Date; Fechar = $false; Cancelado = $false; Cancelando = $false; AoCancelar = $null }
     $f = New-Object System.Windows.Forms.Form
     $f.Text = 'Emulador In Forma'
     $f.FormBorderStyle = 'FixedDialog'; $f.ControlBox = $false; $f.MinimizeBox = $false; $f.MaximizeBox = $false
@@ -265,7 +276,7 @@ function New-TelaCarregando([string]$Titulo, [string]$Detalhe, [string]$Icone) {
     }
     $lt = New-Object System.Windows.Forms.Label
     $lt.Text = $Titulo; $lt.Font = New-Object Drawing.Font 'Segoe UI Semibold', 13
-    $lt.SetBounds(100, 22, 340, 30); $f.Controls.Add($lt)
+    $lt.SetBounds(100, 22, 320, 30); $f.Controls.Add($lt)
     $ld = New-Object System.Windows.Forms.Label
     $ld.Text = $Detalhe; $ld.ForeColor = [Drawing.Color]::FromArgb(70, 70, 70)
     $ld.SetBounds(100, 56, 345, 76); $f.Controls.Add($ld)
@@ -276,6 +287,18 @@ function New-TelaCarregando([string]$Titulo, [string]$Detalhe, [string]$Icone) {
     $lm.ForeColor = [Drawing.Color]::Gray; $lm.Text = 'Tempo: 0:00'
     $lm.SetBounds(20, 164, 420, 22); $f.Controls.Add($lm)
 
+    if ($Cancelavel) {
+        $bx = New-Object System.Windows.Forms.Button
+        $bx.Text = [string][char]0x2715; $bx.Font = New-Object Drawing.Font 'Segoe UI Symbol', 10
+        $bx.FlatStyle = 'Flat'; $bx.FlatAppearance.BorderSize = 0; $bx.TabStop = $false; $bx.Cursor = 'Hand'
+        $bx.ForeColor = [Drawing.Color]::FromArgb(90, 90, 90); $bx.BackColor = [Drawing.Color]::White
+        $bx.SetBounds(424, 0, 36, 30)
+        $bx.Add_MouseEnter({ param($s, $e) $s.BackColor = [Drawing.Color]::FromArgb(232, 17, 35); $s.ForeColor = [Drawing.Color]::White })
+        $bx.Add_MouseLeave({ param($s, $e) $s.BackColor = [Drawing.Color]::White; $s.ForeColor = [Drawing.Color]::FromArgb(90, 90, 90) })
+        $bx.Add_Click({ $t.Cancelado = $true }.GetNewClosure())
+        (New-Object System.Windows.Forms.ToolTip).SetToolTip($bx, 'Cancelar e fechar o emulador')
+        $f.Controls.Add($bx)
+    }
     $t.Form = $f; $t.Titulo = $lt; $t.Detalhe = $ld; $t.Tempo = $lm
     $f.Show()
     $f.Activate()
@@ -288,6 +311,7 @@ function Update-TelaCarregando($T) {
     $s = [int]((Get-Date) - $T.Inicio).TotalSeconds
     $T.Tempo.Text = 'Tempo: {0}:{1:00}' -f [math]::Floor($s / 60), ($s % 60)
     [System.Windows.Forms.Application]::DoEvents()
+    if ($T.Cancelado -and $T.AoCancelar -and -not $T.Cancelando) { $T.Cancelando = $true; & $T.AoCancelar }
 }
 
 function Set-TelaCarregando($T, [string]$Titulo, [string]$Detalhe) {
@@ -312,6 +336,168 @@ function Set-LocalizacaoDoAparelho($P) {
     ($saida -match 'OK')
 }
 
+# Tira do Android o que imita o aparelho real (Pixel 7): o furo da câmera, os cantos arredondados da tela e o recuo da barra de
+# status. Vem de dois overlays que o emulador liga: "com.android.internal.emulation.<perfil>" (o recorte e os cantos nas informações
+# da tela) e "com.android.systemui.emulation.<perfil>" (o SystemUI, que DESENHA os cantos arredondados em preto por cima da tela:
+# era a "quina preta" entre a moldura e a tela). São mutáveis: `cmd overlay disable` tira os dois e a tela vira um retângulo comum.
+# O estado fica gravado no aparelho; confere a cada abertura (uma chamada de adb) e só age se ainda houver overlay ligado. O SystemUI
+# só relê os cantos quando a configuração muda, então, quando algo foi desligado, a densidade é mudada em 1 dpi e restaurada.
+# Isso só acontece na primeira abertura de cada aparelho. Devolve $true se não sobrou nenhum overlay desses ligado.
+function Set-TelaSemRecorte($P) {
+    $padrao = '^\[x\]\s+(com\.android\.(internal|systemui)\.emulation\.\S+)$'
+    $ligados = @(& $P.Adb shell cmd overlay list --user 0 2>$null | ForEach-Object {
+        if ("$_".Trim() -match $padrao) { $Matches[1] } })
+    foreach ($o in $ligados) { & $P.Adb shell cmd overlay disable --user 0 $o 2>&1 | Out-Null }
+    if ($ligados.Count -gt 0) {
+        # Muda a densidade em 1 dpi e volta: uma mudança de configuração faz o SystemUI reler os cantos e o recorte. (Não use
+        # `am crash` nem `force-stop` no SystemUI: o crash deixa a caixa "System UI keeps stopping" na tela, que ainda iria para o snapshot.)
+        $dens = 0
+        if ((& $P.Adb shell wm density 2>$null | Out-String) -match 'Physical density:\s*(\d+)') { $dens = [int]$Matches[1] }
+        if ($dens -gt 0) {
+            & $P.Adb shell wm density ($dens + 1) 2>&1 | Out-Null
+            Start-Sleep -Seconds 3
+            & $P.Adb shell wm density reset 2>&1 | Out-Null
+        }
+    }
+    $restou = @(& $P.Adb shell cmd overlay list --user 0 2>$null | Where-Object { "$_".Trim() -match $padrao })
+    ($restou.Count -eq 0)
+}
+
+# Papel de parede da In Forma (tela inicial e de bloqueio), a partir de fundos\<perfil>.png. O Google Play não deixa o adb ter root e
+# o seletor do Android exige toques na tela, então roda-se um pequeno programa Java (fundos\aplicar-fundo.jar, fonte e como
+# recompilar em recursos\fundos) com `app_process`, como o usuário "shell" do adb, que tem a permissão SET_WALLPAPER.
+# A imagem já vem no tamanho da tela e com o zoom do Android descontado (ver recursos\fundos\gerar-fundos.ps1).
+# Devolve $true se o Android confirmou. Sem as imagens (ou o .jar) devolve $false sem fazer nada: quem chama não grava a marca
+# e tenta de novo numa abertura futura.
+function Set-FundoDeTela($P, [string]$Perfil) {
+    $pasta = Join-Path $P.Raiz 'fundos'
+    $imagem = Join-Path $pasta "$($Perfil.ToLower()).png"
+    $jar = Join-Path $pasta 'aplicar-fundo.jar'
+    if (-not (Test-Path $imagem) -or -not (Test-Path $jar)) { return $false }
+    $antes = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'     # o adb escreve avisos no stderr; o que vale é a resposta do aplicador
+    try {
+        & $P.Adb push $jar '/data/local/tmp/aplicar-fundo.jar' 2>&1 | Out-Null
+        & $P.Adb push $imagem '/data/local/tmp/fundo-informa.png' 2>&1 | Out-Null
+        $saida = (& $P.Adb shell 'CLASSPATH=/data/local/tmp/aplicar-fundo.jar app_process / AplicarFundo /data/local/tmp/fundo-informa.png' 2>&1 | Out-String)
+        & $P.Adb shell 'rm -f /data/local/tmp/aplicar-fundo.jar /data/local/tmp/fundo-informa.png' 2>&1 | Out-Null
+        try { "$(Get-Date -Format 's') $Perfil : $($saida.Trim())" | Add-Content -Path (Join-Path $P.Logs 'fundo.log') -Encoding UTF8 } catch { }
+        return ($saida -match 'ok id=')
+    }
+    finally { $ErrorActionPreference = $antes }
+}
+
+# Árvore de interface da tela do aparelho (uiautomator) como XML, ou $null se não deu para ler.
+function Get-ArvoreDaTela($P) {
+    & $P.Adb shell uiautomator dump /sdcard/ui-informa.xml 2>&1 | Out-Null
+    $txt = (& $P.Adb exec-out cat /sdcard/ui-informa.xml 2>$null) -join "`n"
+    $i = $txt.IndexOf('<?xml')
+    if ($i -lt 0) { return $null }
+    try { $d = New-Object Xml.XmlDocument; $d.LoadXml($txt.Substring($i)); $d } catch { $null }
+}
+
+# Centro (X, Y) de um atributo bounds do uiautomator ("[l,t][r,b]"), ou $null.
+function Get-CentroDosLimites([string]$Limites) {
+    if ($Limites -match '\[(\d+),(\d+)\]\[(\d+),(\d+)\]') {
+        @{ X = [int](([int]$Matches[1] + [int]$Matches[3]) / 2); Y = [int](([int]$Matches[2] + [int]$Matches[4]) / 2) }
+    }
+}
+
+# Tira os widgets que o Pixel Launcher já traz na tela inicial (relógio, Calendar...), em todas as páginas. O launcher não deixa o adb
+# mexer nos favoritos dele sem root, então o gesto é o mesmo de uma pessoa: segurar o widget, arrastar até "Remove" (que só aparece
+# durante o arrasto, no topo; é procurado na própria tela, sem coordenada fixa) e soltar. Os widgets são achados na árvore da tela
+# pela classe (LauncherAppWidgetHostView), então não depende de qual widget a imagem traz. Só mexe em widgets: o "At a glance" (a data
+# no topo) é outra coisa e este gesto não o remove. Devolve $true se, depois de olhar todas as páginas, não sobrou widget.
+function Remove-WidgetsDaTelaInicial($P) {
+    $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    try {
+        $sobrou = 0
+        & $P.Adb shell input keyevent KEYCODE_HOME 2>&1 | Out-Null
+        Start-Sleep -Seconds 2
+        for ($pagina = 0; $pagina -lt 3; $pagina++) {   # o launcher traz no máximo duas páginas; uma a mais por segurança
+            $falhas = 0
+            while ($falhas -lt 5) {
+                & $P.Adb shell input keyevent KEYCODE_HOME 2>&1 | Out-Null      # um toque que abriu algo (o "Sign in" do Calendar) não pode estragar a próxima tentativa
+                $d = Get-ArvoreDaTela $P
+                if (-not $d) { break }
+                $ws = @($d.SelectNodes("//node[contains(@class,'AppWidgetHostView')]"))
+                if ($ws.Count -eq 0) { break }
+                $w = $ws[0]
+                # Onde segurar: nunca no centro, que costuma cair num botão do widget (o "Sign in" do Calendar), onde o toque longo
+                # não inicia o arrasto e ainda vira um clique. Começa pelo canto superior esquerdo e varia a cada falha.
+                $c = $null
+                if ($w.GetAttribute('bounds') -match '\[(\d+),(\d+)\]\[(\d+),(\d+)\]') {
+                    $l = [int]$Matches[1]; $tp = [int]$Matches[2]; $rt = [int]$Matches[3]; $bt = [int]$Matches[4]
+                    $pontos = @(@(0.08, 0.08), @(0.5, 0.12), @(0.92, 0.08), @(0.08, 0.92), @(0.92, 0.92))
+                    $f = $pontos[$falhas % $pontos.Count]
+                    $c = @{ X = [int]($l + ($rt - $l) * $f[0]); Y = [int]($tp + ($bt - $tp) * $f[1]) }
+                }
+                if (-not $c) { break }
+                # Segura (o launcher só inicia o arrasto depois de ~0,5 s parado), sobe em passos e procura o alvo "Remove".
+                & $P.Adb shell input motionevent DOWN $c.X $c.Y 2>&1 | Out-Null
+                Start-Sleep -Milliseconds 1400
+                foreach ($k in 1..5) { & $P.Adb shell input motionevent MOVE $c.X ([int]($c.Y - ($c.Y - 60) * $k / 5)) 2>&1 | Out-Null; Start-Sleep -Milliseconds 100 }
+                $t = Get-ArvoreDaTela $P
+                $alvo = $null
+                if ($t) { $alvo = $t.SelectSingleNode("//node[@text='Remove' or @content-desc='Remove']") }
+                $a = if ($alvo) { Get-CentroDosLimites $alvo.GetAttribute('bounds') } else { $null }
+                if ($a) {
+                    foreach ($k in 1..3) { & $P.Adb shell input motionevent MOVE ([int]($c.X + ($a.X - $c.X) * $k / 3)) ([int](60 + ($a.Y - 60) * $k / 3)) 2>&1 | Out-Null; Start-Sleep -Milliseconds 100 }
+                    & $P.Adb shell input motionevent UP $a.X $a.Y 2>&1 | Out-Null
+                } else {
+                    # Sem alvo: o arrasto não começou. Solta fora do widget (no topo) para não virar clique nele.
+                    & $P.Adb shell input motionevent UP $c.X 60 2>&1 | Out-Null
+                }
+                Start-Sleep -Milliseconds 1500
+                $d2 = Get-ArvoreDaTela $P
+                $depois = if ($d2) { @($d2.SelectNodes("//node[contains(@class,'AppWidgetHostView')]")).Count } else { $ws.Count }
+                if ($depois -lt $ws.Count) { $falhas = 0 } else { $falhas++ }
+            }
+            # Sobrou widget nesta página (não saiu em 6 tentativas)?
+            $d = Get-ArvoreDaTela $P
+            if ($d -and $d.SelectSingleNode("//node[contains(@class,'AppWidgetHostView')]")) { $sobrou++ }
+            # Próxima página: arrasta da direita para a esquerda, pelo meio da tela (na última página nada muda).
+            $tam = if ($d) { Get-CentroDosLimites ($d.SelectSingleNode('//node').GetAttribute('bounds')) } else { $null }
+            if (-not $tam) { break }
+            & $P.Adb shell input swipe ([int]($tam.X * 1.7)) $tam.Y ([int]($tam.X * 0.3)) $tam.Y 250 2>&1 | Out-Null
+            Start-Sleep -Seconds 1
+        }
+        & $P.Adb shell input keyevent KEYCODE_HOME 2>&1 | Out-Null
+        return ($sobrou -eq 0)
+    }
+    finally { $ErrorActionPreference = $antes }
+}
+
+# Espera o launcher carregar a tela inicial (a área de trabalho e os ícones da base na árvore da tela). Logo depois do boot ela ainda
+# está vazia, e "não achei widget" seria um falso negativo. Devolve $true se carregou dentro do prazo.
+function Wait-LauncherPronto($P, [int]$Segundos = 60) {
+    $ate = (Get-Date).AddSeconds($Segundos)
+    while ((Get-Date) -lt $ate) {
+        $d = Get-ArvoreDaTela $P
+        if ($d -and $d.SelectSingleNode("//node[contains(@resource-id,':id/workspace')]") -and $d.SelectSingleNode("//node[contains(@resource-id,':id/hotseat')]")) { return $true }
+        & $P.Adb shell input keyevent KEYCODE_HOME 2>&1 | Out-Null
+        Start-Sleep -Seconds 3
+    }
+    $false
+}
+
+# Deixa a tela inicial do Android limpa: sem os widgets que o launcher traz (relógio, Calendar) e com o "At a Glance" (clima e
+# eventos) desligado. O "At a Glance" é a configuração secure/smartspace=0, a mesma que o interruptor das Home settings grava
+# (o launcher relê ao reiniciar). A data que fica no topo é a parte mínima dele, que o Pixel Launcher não deixa esconder.
+# Devolve $true se o launcher carregou e não sobrou widget; senão $false e quem chamou tenta de novo na próxima abertura.
+function Set-TelaInicialLimpa($P) {
+    $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    try {
+        & $P.Adb shell settings put secure smartspace 0 2>&1 | Out-Null
+        if (-not (Wait-LauncherPronto $P 60)) { return $false }
+        Start-Sleep -Seconds 4          # os widgets são ligados à tela um instante depois do resto
+        $ok = Remove-WidgetsDaTelaInicial $P
+        try { "$(Get-Date -Format 's') widgets : $ok" | Add-Content -Path (Join-Path $P.Logs 'fundo.log') -Encoding UTF8 } catch { }
+        return $ok
+    }
+    finally { $ErrorActionPreference = $antes }
+}
+
 # Ícone da In Forma na janela do emulador (barra de tarefas e Alt+Tab). A janela é do qemu do Google e sempre abre com o ícone
 # padrão do Android Emulator; de fora, só se troca mandando WM_SETICON. Devolve $true se achou a janela do aparelho.
 function Set-IconeDaJanela([string]$Avd, [string]$Icone) {
@@ -328,6 +514,15 @@ public static class InFormaJanela {
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadImage(IntPtr inst, string nome, uint tipo, int cx, int cy, uint flags);
     [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f);
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(POINT p, uint flags);
+    [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO mi);
+    [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
+    [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
+    [StructLayout(LayoutKind.Sequential)] struct POINT { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] struct MONITORINFO { public int Size; public RECT Monitor, Work; public int Flags; }
     static IntPtr grande = IntPtr.Zero, pequeno = IntPtr.Zero;
     static string carregado = null;
     public static bool DefinirPorHandle(IntPtr h, string ico) {
@@ -361,10 +556,46 @@ public static class InFormaJanela {
         }, IntPtr.Zero);
         return achou;
     }
+    // Centraliza a janela do aparelho na área útil do monitor onde está o mouse (a pessoa acabou de clicar no painel, que está
+    // no monitor que ela usa). Não muda o tamanho nem rouba o foco. Se a janela for maior que a área, alinha ao canto superior
+    // esquerdo para a barra de título nunca ficar fora da tela. Devolve true se achou a janela.
+    public static bool Centralizar(string avd) {
+        string prefixo = "Android Emulator - " + avd + ":";
+        IntPtr alvo = IntPtr.Zero;
+        EnumWindows(delegate(IntPtr h, IntPtr l) {
+            StringBuilder sb = new StringBuilder(256);
+            GetWindowText(h, sb, 256);
+            if (IsWindowVisible(h) && sb.ToString().StartsWith(prefixo)) alvo = h;
+            return true;
+        }, IntPtr.Zero);
+        if (alvo == IntPtr.Zero) return false;
+        IntPtr antes = IntPtr.Zero;
+        try { antes = SetThreadDpiAwarenessContext((IntPtr)(-4)); } catch { }       // medidas em pixels reais, em qualquer escala
+        try {
+            RECT r; if (!GetWindowRect(alvo, out r)) return false;
+            POINT p; GetCursorPos(out p);
+            IntPtr mon = MonitorFromPoint(p, 2);                                     // MONITOR_DEFAULTTONEAREST
+            MONITORINFO mi = new MONITORINFO(); mi.Size = Marshal.SizeOf(typeof(MONITORINFO));
+            if (!GetMonitorInfo(mon, ref mi)) return false;
+            int w = r.R - r.L, h2 = r.B - r.T;
+            int x = mi.Work.L + (mi.Work.R - mi.Work.L - w) / 2;
+            int y = mi.Work.T + (mi.Work.B - mi.Work.T - h2) / 2;
+            if (x < mi.Work.L) x = mi.Work.L;
+            if (y < mi.Work.T) y = mi.Work.T;
+            SetWindowPos(alvo, IntPtr.Zero, x, y, 0, 0, 0x0015);                    // NOSIZE | NOZORDER | NOACTIVATE
+            return true;
+        } finally { if (antes != IntPtr.Zero) { try { SetThreadDpiAwarenessContext(antes); } catch { } } }
+    }
 }
 '@
     }
     try { [InFormaJanela]::Definir($Avd, $Icone) } catch { $false }
+}
+
+# Centraliza a janela do aparelho na tela. Devolve $true se achou a janela.
+function Set-JanelaCentralizada([string]$Avd) {
+    [void](Set-IconeDaJanela '' '')           # garante que o tipo C# está compilado
+    try { [InFormaJanela]::Centralizar($Avd) } catch { $false }
 }
 
 # Mesmo ícone, para uma janela nossa (o Form.Icon do .NET estraga .ico com PNG dentro).

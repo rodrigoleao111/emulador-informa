@@ -4,19 +4,22 @@
 #   -Compatibilidade         renderização por software, para PCs com placa de vídeo/driver problemático
 #   -SemAtualizacao          não pergunta por versão nova (quem chama, como o painel, já cuidou disso)
 #   -SemConfirmar            com -Restaurar, não pergunta de novo (o painel já pediu a confirmação)
+#   -Skin <id>               moldura do aparelho (pasta em skins\); sem isso usa a escolhida na tela Aparência
 
 param(
     [ValidateSet('Tablet', 'Celular')][string]$Perfil = 'Tablet',
     [switch]$Restaurar,
     [switch]$Compatibilidade,
     [switch]$SemAtualizacao,
-    [switch]$SemConfirmar
+    [switch]$SemConfirmar,
+    [string]$Skin = ''
 )
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 . "$PSScriptRoot\config.ps1"
 . "$PSScriptRoot\lib.ps1"
+. "$PSScriptRoot\skins.ps1"
 
 function Show-Msg([string]$Texto, [string]$Icone = 'Information', [string]$Botoes = 'OK') {
     [System.Windows.Forms.MessageBox]::Show($Texto, 'Emulador In Forma', $Botoes, $Icone)
@@ -57,6 +60,18 @@ try {
         throw "A aceleração por hardware não está disponível:`n$($acel.Texto)`n`nAtive a 'Plataforma de Hipervisor do Windows' e a virtualização na BIOS, e reinicie o computador."
     }
 
+    # Moldura (skin): gravada no config.ini do aparelho antes de abrir, porque o emulador só a lê ao iniciar. Qualquer problema
+    # com ela (pasta apagada, skin.json quebrado, imagem faltando) cai em "sem moldura": a skin nunca impede o aparelho de abrir.
+    $pref = Get-Preferencias $P
+    if (-not $Skin) { $Skin = $pref.Skin }
+    try {
+        $gerada = New-SkinDoEmulador $P (Get-SkinEscolhida $P $Skin) $avd
+        Set-SkinNoAvd $P $avd $gerada
+    } catch {
+        Add-Content (Join-Path $P.Logs 'skin.log') "$(Get-Date -Format s) skin '$Skin' ignorada: $($_.Exception.Message)" -ErrorAction SilentlyContinue
+        try { Set-SkinNoAvd $P $avd $null } catch { }
+    }
+
     $emuArgs = @('-avd', $avd.Nome, '-no-boot-anim', '-no-audio', '-no-metrics')
     if ($Compatibilidade) { $emuArgs += @('-gpu', 'swiftshader_indirect') } else { $emuArgs += @('-gpu', 'auto') }
     if ($Restaurar) {
@@ -65,10 +80,12 @@ try {
             if ($r -ne 'Yes') { exit 0 }
         }
         $emuArgs += '-wipe-data'
-        Remove-Item (Join-Path $P.Home "animacoes-$($avd.Nome).ok") -ErrorAction SilentlyContinue
+        Remove-Item (Join-Path $P.Home "animacoes-$($avd.Nome).ok"), (Join-Path $P.Home "fundo-$($avd.Nome).ok"), (Join-Path $P.Home "widgets-$($avd.Nome).ok") -ErrorAction SilentlyContinue
     }
 
     $marca = Join-Path $P.Home "animacoes-$($avd.Nome).ok"
+    $marcaFundo = Join-Path $P.Home "fundo-$($avd.Nome).ok"
+    $marcaWidgets = Join-Path $P.Home "widgets-$($avd.Nome).ok"
     $primeira = -not (Test-Path $marca)
     $nomeAparelho = if ($Perfil -eq 'Celular') { 'celular' } else { 'tablet' }
 
@@ -78,13 +95,37 @@ try {
         'Primeira abertura deste aparelho: o Android está se preparando e pode levar alguns minutos. A janela do emulador fica preta nesse tempo, é normal. Nas próximas vezes é bem mais rápido.'
     } else { 'O Android está iniciando. Costuma levar menos de um minuto.' }
     $icone = Join-Path $P.Raiz "icones\$($Perfil.ToLower()).ico"
-    $tela = New-TelaCarregando "Abrindo o $nomeAparelho..." $textoTela $icone
+    $tela = New-TelaCarregando "Abrindo o $nomeAparelho..." $textoTela $icone -Cancelavel
+    # O "x" da tela: fecha o emulador e encerra esta abertura. Depois do boot, pelo console (guarda o estado do aparelho). ANTES do boot
+    # terminar, à força: pelo console o emulador gravaria o snapshot de um Android pela metade, e a abertura seguinte carregaria esse
+    # estado e ficaria com o adb "offline" para sempre (foi o que aconteceu nos testes). $estado é compartilhado de propósito: o
+    # fechamento (closure) guarda uma cópia das variáveis comuns, mas a mesma tabela.
+    $estado = @{ Boot = $false }
+    $tela.AoCancelar = {
+        Set-TelaCarregando $tela 'Encerrando...' 'Fechando o emulador.'
+        if ($estado.Boot) { Stop-Emulador $P { Update-TelaCarregando $tela } }
+        else { Get-EmuladorAtivo $P | Stop-Process -Force -ErrorAction SilentlyContinue }
+        Close-TelaCarregando $tela
+        exit 0
+    }.GetNewClosure()
 
     try {
         $log = Join-Path $P.Logs 'emulador.log'
         Start-Process -FilePath $P.Emulator -ArgumentList $emuArgs -WindowStyle Hidden `
             -RedirectStandardOutput $log -RedirectStandardError (Join-Path $P.Logs 'emulador-erro.log')
         $inicioEmu = Get-Date
+
+        # Barra lateral do emulador escondida, com um botão discreto na barra de título para mostrá-la. O Barra.ps1 roda à parte,
+        # oculto, e termina sozinho quando o emulador fecha (este script não pode ficar vivo: quem o chamou espera por ele).
+        # Também serve ao botão do painel da moldura (a skin gerada traz a posição dele em painel.json).
+        $skinDir = $(if ($gerada) { $gerada.Caminho } else { '' })
+        if ($pref.EsconderBarra -or ($skinDir -and (Test-Path (Join-Path $skinDir 'painel.json')))) {
+            try {
+                Start-Process -FilePath (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -WindowStyle Hidden `
+                    -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$PSScriptRoot\Barra.ps1`"",
+                        '-SkinDir', "`"$skinDir`"", '-EsconderBarra', $(if ($pref.EsconderBarra) { '1' } else { '0' }))
+            } catch { }
+        }
 
         # Espera o Android terminar de iniciar e, uma única vez por aparelho, desliga as animações
         # (a diferença na fluidez em PC fraco é grande e não muda nada do app) e desliga os apps do Google que ninguém usa aqui.
@@ -96,10 +137,12 @@ try {
         $ErrorActionPreference = 'Continue'
         try {
             $limite = $inicioEmu.AddMinutes(8)
-            $bootOk = $false; $animacoesOk = $false; $sumiu = 0
+            $bootOk = $false; $animacoesOk = $false; $sumiu = 0; $centralizada = 0
             while ((Get-Date) -lt $limite) {
                 Wait-ComTela $tela 3
                 [void](Set-IconeDaJanela $avd.Nome $icone)     # a janela só existe depois de alguns segundos; reaplica a cada volta
+                # Centraliza na tela: duas vezes, porque o tamanho da janela ainda pode mudar logo depois que ela aparece.
+                if ($centralizada -lt 2 -and (Set-JanelaCentralizada $avd.Nome)) { $centralizada++ }
                 if (-not $bootOk) {
                     # O emulador fechou sozinho nos primeiros segundos: não adianta esperar, e a pessoa precisa saber.
                     if (@(Get-EmuladorAtivo $P).Count -eq 0) {
@@ -116,8 +159,20 @@ try {
                     $sumiu = 0
                     $pronto = (& $P.Adb shell getprop sys.boot_completed 2>$null | Out-String).Trim()
                     if ($pronto -ne '1') { continue }
-                    $bootOk = $true
+                    $bootOk = $true; $estado.Boot = $true
                     [void](Set-LocalizacaoDoAparelho $P)     # GPS na In Forma (Recife Antigo), em toda abertura
+                    [void](Set-TelaSemRecorte $P)            # sem o furo da câmera do Android (e sem os cantos arredondados da tela)
+                    # Papel de parede da In Forma, uma vez por aparelho (depois a pessoa pode trocar à vontade). A marca só é gravada
+                    # se o Android confirmou; sem ela, a próxima abertura tenta de novo. "Restaurar aparelho" apaga a marca.
+                    if (-not (Test-Path $marcaFundo)) {
+                        Set-TelaCarregando $tela 'Quase pronto...' 'Colocando o papel de parede da In Forma.'
+                        if (Set-FundoDeTela $P $Perfil) { New-Item -ItemType File -Force $marcaFundo | Out-Null }
+                    }
+                    # Tela inicial sem widgets, também uma vez por aparelho (o gesto de remover roda no próprio Android e leva ~1 min).
+                    if (-not (Test-Path $marcaWidgets)) {
+                        Set-TelaCarregando $tela 'Quase pronto...' 'Limpando a tela inicial do Android (só na primeira abertura).'
+                        if (Set-TelaInicialLimpa $P) { New-Item -ItemType File -Force $marcaWidgets | Out-Null }
+                    }
                     if (-not $primeira) { Set-TelaCarregando $tela 'Quase pronto...' 'Abrindo a tela inicial.'; Wait-ComTela $tela 3; break }
                     Set-TelaCarregando $tela 'Quase pronto...' 'Deixando o aparelho mais leve (só na primeira abertura).'
                 }

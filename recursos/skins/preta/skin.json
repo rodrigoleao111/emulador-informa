@@ -1,0 +1,24 @@
+{
+  "nome": "Preta",
+  "descricao": "Moldura preta lisa, estilo tablet e celular modernos.",
+  "ordem": 20,
+  "tipo": "gerada",
+  "corpo": [
+    "#111418"
+  ],
+  "contorno": "#2b3037",
+  "margem": {
+    "tablet": [
+      64,
+      64,
+      64,
+      64
+    ],
+    "celular": [
+      38,
+      56,
+      38,
+      56
+    ]
+  }
+}

@@ -51,6 +51,9 @@ Name: "desktopicon"; Description: "Criar atalho na Área de Trabalho"; Flags: un
 Source: "..\scripts\*.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\scripts\*.cmd"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\recursos\icones\*.ico"; DestDir: "{app}\icones"; Flags: ignoreversion
+Source: "..\recursos\skins\*"; DestDir: "{app}\skins"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\recursos\fundos\*.png"; DestDir: "{app}\fundos"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\recursos\fundos\aplicar-fundo.jar"; DestDir: "{app}\fundos"; Flags: ignoreversion skipifsourcedoesntexist
 
 [Icons]
 ; O painel (Painel.ps1) é a porta de entrada: abre e fecha os aparelhos, restaura e verifica atualizações.

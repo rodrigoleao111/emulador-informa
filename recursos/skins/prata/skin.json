@@ -1,0 +1,28 @@
+{
+  "nome": "Prata",
+  "descricao": "Moldura prateada e clara, com a tela encostada na borda.",
+  "ordem": 30,
+  "tipo": "gerada",
+  "corpo": [
+    "#eceff3",
+    "#c6ccd6"
+  ],
+  "contorno": "#aab1bd",
+  "margem": {
+    "tablet": [
+      66,
+      66,
+      66,
+      66
+    ],
+    "celular": [
+      44,
+      60,
+      44,
+      60
+    ]
+  },
+  "botoes": {
+    "cor": "#3b4250"
+  }
+}

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moldura (skin) no Emulador In Forma — rascunho</title>
+<style>
+  :root {
+    --bg: #f4f6fa; --card: #fff; --linha: #e4e7ec; --texto: #101828; --cinza: #667085;
+    --azul: #2563eb; --azul-esc: #1d4ed8; --verde: #15803d; --ambar: #b45309;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--texto); font: 16px/1.55 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -.01em; }
+  h2 { font-size: 20px; margin: 48px 0 14px; }
+  .sub { color: var(--cinza); margin: 0 0 24px; max-width: 720px; }
+  .resposta { background: #e8f0fe; border: 1px solid #c7d7fb; border-radius: 14px; padding: 16px 20px; max-width: 760px; }
+  .resposta b { color: #1e3a8a; }
+  .rascunho { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+    background: #fef3c7; color: var(--ambar); border-radius: 999px; padding: 3px 10px; margin-bottom: 10px; }
+
+  /* ---------- simulador ---------- */
+  .lab { background: var(--card); border: 1px solid var(--linha); border-radius: 18px; overflow: hidden; }
+  .controles { display: flex; flex-wrap: wrap; gap: 20px 32px; padding: 16px 20px; border-bottom: 1px solid var(--linha); align-items: center; }
+  .grupo { display: flex; align-items: center; gap: 10px; }
+  .grupo > span { font-size: 13px; color: var(--cinza); font-weight: 600; }
+  .seg { display: inline-flex; background: var(--bg); border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button { border: 0; background: transparent; font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 8px; cursor: pointer; color: #344054; }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--azul); font-weight: 600; box-shadow: 0 1px 3px rgba(16,24,40,.15); }
+  .seg button:focus-visible, .check input:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+  .palco { display: grid; place-items: center; min-height: 540px; padding: 60px 20px 20px; position: relative;
+    background: radial-gradient(circle at 50% 40%, #fff 0%, #eef1f6 70%); }
+  .medidas { margin-top: 18px; font-size: 14px; color: var(--cinza); text-align: center; min-height: 44px; }
+  .medidas b { color: var(--texto); font-variant-numeric: tabular-nums; }
+
+  /* ---------- aparelho (CSS) ---------- */
+  .aparelho { position: relative; transition: all .25s ease; }
+  .tela { position: relative; overflow: hidden; background: #fff; width: 100%; height: 100%; }
+  .tablet .aparelho { width: min(600px, calc(100vw - 110px)); }
+  .tablet .tela { aspect-ratio: 16 / 10; }
+  .celular .aparelho { width: 215px; }
+  .celular .tela { aspect-ratio: 9 / 20; }
+
+  /* sem moldura = o que existe hoje */
+  .m-nenhuma .aparelho { padding: 0; background: none; border-radius: 0; box-shadow: 0 0 0 1px #cfd4dc, 0 8px 24px rgba(16,24,40,.12); }
+  .m-nenhuma .tela { border-radius: 0; }
+
+  /* moldura preta */
+  .m-preta .aparelho { background: #111418; padding: 26px; border-radius: 34px; box-shadow: 0 0 0 2px #2b3037, 0 24px 50px rgba(16,24,40,.35); }
+  .m-preta .tela { border-radius: 10px; }
+  .celular.m-preta .aparelho { padding: 14px 12px; border-radius: 34px; }
+  .celular.m-preta .tela { border-radius: 22px; }
+
+  /* moldura prata */
+  .m-prata .aparelho { background: linear-gradient(145deg, #eceff3, #c6ccd6 55%, #e4e8ee); padding: 24px; border-radius: 32px;
+    box-shadow: 0 0 0 1px #aab1bd, inset 0 0 0 5px #0e1116, 0 24px 50px rgba(16,24,40,.30); }
+  .m-prata .tela { border-radius: 6px; box-shadow: 0 0 0 5px #0e1116; }
+  .celular.m-prata .aparelho { padding: 15px 13px; border-radius: 32px; }
+  .celular.m-prata .tela { border-radius: 20px; }
+
+  /* moldura azul In Forma */
+  .m-azul .aparelho { background: linear-gradient(150deg, #1d3f8f, #0f2a5c); padding: 24px 24px 44px; border-radius: 30px;
+    box-shadow: 0 0 0 2px #0a1d42, 0 24px 50px rgba(15,42,92,.40); }
+  .m-azul .tela { border-radius: 8px; box-shadow: 0 0 0 4px #081836; }
+  .celular.m-azul .aparelho { border-radius: 30px; }
+  .celular.m-azul .tela { border-radius: 18px; }
+  /* botões de navegação do Android na faixa inferior da moldura azul: voltar, início, recentes */
+  .nav-moldura { display: none; position: absolute; left: 0; right: 0; bottom: 0; height: 44px; align-items: center; justify-content: center; gap: 36px; }
+  .m-azul .nav-moldura { display: flex; }
+  .nav-moldura svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; opacity: .92; }
+  .celular .nav-moldura { height: 40px; gap: 26px; }
+  /* logo num selo branco no canto (o texto azul-marinho some sobre o azul da moldura) */
+  .selo { display: none; position: absolute; background: #fff; border-radius: 8px; padding: 4px 9px; line-height: 0; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .selo img { height: 20px; width: auto; display: block; }
+  .m-azul .selo { display: block; }
+  .tablet .selo { left: 22px; bottom: 8px; }
+  .celular .selo { left: 12px; top: 8px; padding: 3px 7px; border-radius: 6px; }
+  .celular .selo img { height: 13px; }
+  .celular.m-azul .aparelho { padding: 34px 12px 40px; }
+
+  /* câmera e botões laterais */
+  .camera { display: none; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #1d2530; box-shadow: inset 0 0 0 2px #313a47; }
+  .m-preta .camera, .m-prata .camera, .m-azul .camera { display: block; }
+  .tablet .camera { left: 9px; top: 50%; margin-top: -4px; }
+  .celular .camera { top: 4px; left: 50%; margin-left: -4px; }
+  .m-azul.tablet .camera { left: 9px; }
+  .botao-lateral { display: none; position: absolute; background: #2b3037; border-radius: 2px; }
+  .m-preta .botao-lateral { display: block; } .m-prata .botao-lateral { display: block; background: #aab1bd; } .m-azul .botao-lateral { display: block; background: #0a1d42; }
+  .tablet .botao-lateral { right: 70px; top: -4px; width: 46px; height: 4px; }
+  .celular .botao-lateral { right: -4px; top: 100px; width: 4px; height: 46px; }
+
+  /* ---------- tela simulada do EqM Móvel ---------- */
+  .app { position: absolute; inset: 0; display: flex; flex-direction: column; font-size: 12px; background: #f3f5f9; }
+  .app .status { height: 18px; background: #0f2a5c; color: #cfdaf3; display: flex; justify-content: space-between; padding: 2px 10px; font-size: 10px; }
+  .app .topo { background: #1d4ed8; color: #fff; padding: 10px 12px; font-weight: 600; font-size: 14px; }
+  .app .lista { padding: 10px; display: grid; gap: 8px; }
+  .tablet .app .lista { grid-template-columns: 1fr 1fr; }
+  .app .os { background: #fff; border-radius: 8px; padding: 9px 10px; border-left: 4px solid var(--azul); box-shadow: 0 1px 2px rgba(16,24,40,.08); }
+  .app .os:nth-child(2) { border-color: #f59e0b; } .app .os:nth-child(3) { border-color: var(--verde); }
+  .app .os b { display: block; font-size: 12px; } .app .os span { color: var(--cinza); font-size: 11px; }
+  .app .nav { margin-top: auto; height: 34px; background: #fff; border-top: 1px solid var(--linha); display: flex; justify-content: space-around; align-items: center; color: var(--cinza); font-size: 10px; }
+
+  /* ---------- barra lateral do emulador (janela separada, ao lado da janela principal) ---------- */
+  #cena { display: flex; align-items: stretch; justify-content: center; gap: 6px; position: relative; }
+  .barra { display: none; flex-direction: column; align-items: center; justify-content: space-between; width: 40px; flex: none;
+    background: #f1f2f4; border: 1px solid #cfd4dc; border-radius: 4px; padding: 4px 0 10px; box-shadow: 0 6px 18px rgba(16,24,40,.18); }
+  .com-barra .barra { display: flex; }
+  .barra .topo-janela { width: 100%; display: flex; justify-content: flex-end; gap: 7px; padding: 0 6px 2px; color: #667085; font-size: 11px; line-height: 1; }
+  .barra svg { width: 17px; height: 17px; fill: none; stroke: #4a5a6a; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  .barra .nav-grupo { display: flex; flex-direction: column; gap: 14px; padding: 6px 7px; border-radius: 8px; }
+  .barra .mais { font-size: 16px; color: #4a5a6a; line-height: .6; letter-spacing: 1px; }
+  .tablet.com-barra .aparelho { width: min(600px, calc(100vw - 172px)); }
+  .celular .barra { max-height: 100%; }
+  /* botão flutuante discreto: só um ícone pequeno e neutro no canto de cima da janela do emulador; o rótulo aparece ao passar o mouse */
+  .alca { position: absolute; top: -30px; right: 0; height: 24px; min-width: 24px; display: flex; align-items: center; justify-content: center; gap: 0; padding: 0 5px;
+    border: 1px solid #d0d5dd; border-radius: 12px; background: rgba(255,255,255,.75); color: #667085; font: 500 12px/1 "Segoe UI", system-ui, sans-serif; cursor: pointer;
+    opacity: .75; transition: opacity .15s, background .15s, color .15s; }
+  .alca:hover, .alca:focus-visible { opacity: 1; background: #fff; color: #344054; gap: 6px; padding: 0 9px 0 6px; }
+  .alca:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  .alca[aria-pressed="true"] { color: #2563eb; border-color: #bfd0f8; }
+  .alca svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; flex: none; }
+  .alca span { max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width .18s, opacity .18s; }
+  .alca:hover span, .alca:focus-visible span { max-width: 110px; opacity: 1; }
+  /* aviso de botões repetidos: moldura azul + barra */
+  .dup .barra .nav-grupo, .dup .nav-moldura { outline: 2px dashed #f59e0b; outline-offset: 2px; }
+  .dup .nav-moldura { outline-offset: -6px; border-radius: 10px; left: 50%; right: auto; transform: translateX(-50%); padding: 0 22px; }
+  .celular.dup .nav-moldura { padding: 0 14px; }
+  .alerta { display: none; margin: 10px auto 0; max-width: 560px; background: #fef3c7; color: #92400e; border-radius: 10px; padding: 8px 14px; font-size: 14px; text-align: center; }
+  .alerta.visivel { display: block; }
+
+  /* ---------- cartões de conteúdo ---------- */
+  .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .cartao { background: var(--card); border: 1px solid var(--linha); border-radius: 16px; padding: 20px; }
+  .cartao h3 { margin: 0 0 8px; font-size: 16px; }
+  .cartao p, .cartao li { color: #344054; font-size: 15px; }
+  .cartao ul { padding-left: 20px; margin: 8px 0 0; }
+  .tag { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 9px; }
+  .ok { background: #dcfce7; color: var(--verde); } .atencao { background: #fef3c7; color: var(--ambar); }
+  pre { background: #0f172a; color: #e2e8f0; border-radius: 14px; padding: 18px 20px; overflow-x: auto; font: 13.5px/1.6 "Cascadia Code", Consolas, monospace; margin: 0; }
+  pre .c { color: #7f8ea8; } pre .k { color: #7dd3fc; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--linha); border-radius: 14px; overflow: hidden; font-size: 15px; }
+  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  th { background: #f9fafb; font-size: 13px; color: var(--cinza); text-transform: uppercase; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: 0; }
+  ol.passos { counter-reset: p; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  ol.passos li { counter-increment: p; background: var(--card); border: 1px solid var(--linha); border-radius: 14px; padding: 14px 16px 14px 56px; position: relative; }
+  ol.passos li::before { content: counter(p); position: absolute; left: 16px; top: 14px; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--azul); color: #fff; font-weight: 600; display: grid; place-items: center; font-size: 14px; }
+  .decisoes li { margin-bottom: 6px; }
+  @media (prefers-reduced-motion: reduce) { .aparelho { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <span class="rascunho">Rascunho de ideia</span>
+  <h1>Moldura (skin) no Emulador In Forma</h1>
+  <p class="sub">Hoje o emulador abre só a tela do aparelho, sem enfeite. Dá para vestir o tablet e o celular com uma moldura, o que deixa a apresentação para o cliente mais com cara de produto.</p>
+
+  <div class="resposta"><b>É possível.</b> O emulador do Google aceita uma <i>skin</i>: uma pasta com a imagem da moldura e um arquivo <code>layout</code> que diz em que ponto da imagem fica a tela. Esta máquina usa hoje a skin "vazia" <code>1280x800</code> (<code>skin.name</code> e <code>showDeviceFrame = no</code> no <code>config.ini</code>). O SDK não traz molduras prontas, então criaríamos as nossas, inclusive com a marca da In Forma.</div>
+
+  <h2>Simulador: como ficaria</h2>
+  <div class="lab">
+    <div class="controles">
+      <div class="grupo"><span>Aparelho</span>
+        <div class="seg" id="seg-aparelho" role="group" aria-label="Aparelho">
+          <button data-v="tablet" aria-pressed="true">Tablet</button>
+          <button data-v="celular" aria-pressed="false">Celular</button>
+        </div></div>
+      <div class="grupo"><span>Moldura</span>
+        <div class="seg" id="seg-moldura" role="group" aria-label="Moldura">
+          <button data-v="nenhuma" aria-pressed="false">Sem moldura (hoje)</button>
+          <button data-v="preta" aria-pressed="true">Preta</button>
+          <button data-v="prata" aria-pressed="false">Prata</button>
+          <button data-v="azul" aria-pressed="false">Azul In Forma</button>
+        </div></div>
+    </div>
+    <div class="palco" id="palco">
+      <div id="cena" class="tablet m-preta">
+        <button class="alca" id="alca" type="button" aria-pressed="false" title="Mostrar ou ocultar a barra lateral do emulador">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span id="alca-texto">Mostrar barra</span>
+        </button>
+        <div class="aparelho">
+          <i class="botao-lateral"></i><i class="camera"></i>
+          <div class="tela">
+            <div class="app">
+              <div class="status"><span>10:42</span><span>Wi-Fi 100%</span></div>
+              <div class="topo">EqM Móvel · Ordens de serviço</div>
+              <div class="lista">
+                <div class="os"><b>OS 48213 · Inspeção</b><span>Subestação Recife Antigo</span></div>
+                <div class="os"><b>OS 48217 · Manutenção</b><span>Transformador TR-02</span></div>
+                <div class="os"><b>OS 48230 · Defeito</b><span>Religador RL-114</span></div>
+              </div>
+              <div class="nav"><span>Início</span><span>Mapa</span><span>Sincronizar</span></div>
+            </div>
+          </div>
+          <span class="selo"><img src="img/logo-informa.png" alt="In Forma"></span>
+          <div class="nav-moldura" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M17 4 6 12l11 8z"/></svg>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>
+            <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>
+          </div>
+        </div>
+        <div class="barra" aria-label="Barra lateral do emulador (simulada)">
+          <div class="topo-janela"><span>&#8211;</span><span>&#215;</span></div>
+          <svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M5 9v6h4l5 4V5L9 9z"/><path d="M17 9.5a3.5 3.5 0 0 1 0 5"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/><path d="M10.5 8v5M8 10.5h5"/></svg>
+          <svg viewBox="0 0 24 24"><rect x="6" y="6" width="10" height="14" rx="1.5"/><path d="M19 11V7a3 3 0 0 0-3-3h-3"/><path d="m14.5 2.5-1.5 1.5 1.5 1.5"/></svg>
+          <svg viewBox="0 0 24 24"><rect x="8" y="6" width="10" height="14" rx="1.5"/><path d="M5 11V7a3 3 0 0 1 3-3h3"/><path d="m9.5 2.5 1.5 1.5-1.5 1.5"/></svg>
+          <div class="nav-grupo">
+            <svg viewBox="0 0 24 24"><path d="M17 4 6 12l11 8z"/></svg>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>
+            <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>
+          </div>
+          <span class="mais">&middot;&middot;&middot;</span>
+        </div>
+      </div>
+      <div class="alerta" id="alerta">Atenção: voltar, início e recentes aparecem duas vezes, na moldura e na barra.</div>
+      <div class="medidas" id="medidas"></div>
+    </div>
+  </div>
+  <p class="sub" style="margin-top:12px">O desenho acima é só uma simulação em CSS. A moldura real seria uma imagem (PNG) feita por nós; a faixa azul leva os três botões do Android (voltar, início e recentes) e a logo da In Forma num selo branco no canto.</p>
+
+  <h2>Barra lateral: esconder e reabrir com um botão</h2>
+  <div class="grade">
+    <div class="cartao"><h3>Como funcionaria</h3>
+      <ul>
+        <li>A barra é uma janela separada do emulador (classe Qt <code>ToolSaveBits</code>, título "Emulator"). Dá para escondê-la e mostrá-la de fora, com <code>ShowWindow</code>.</li>
+        <li>O botão é uma janelinha nossa, no canto de cima da janela do emulador. Um clique mostra ou oculta a barra. Ele é discreto: só um ícone pequeno e translúcido, e o rótulo ("Mostrar barra" ou "Ocultar barra") aparece ao passar o mouse.</li>
+        <li>Quem cuida disso é o próprio <code>Iniciar.ps1</code>: em vez de terminar depois do boot, ele fica rodando até o emulador fechar e acompanha a posição da janela.</li>
+        <li>Sugestão de padrão: <b>barra escondida</b>. A janela fica mais limpa e, na moldura azul, deixa de repetir voltar, início e recentes.</li>
+      </ul></div>
+    <div class="cartao"><h3>O que já sei e o que falta</h3>
+      <ul>
+        <li><span class="tag ok">testado</span> Escondi a barra por 6 segundos num emulador aberto: ela não voltou sozinha, e devolvida ficou no mesmo lugar.</li>
+        <li><span class="tag atencao">a testar</span> Mover a janela, girar o aparelho e minimizar/restaurar com a barra escondida: o Qt pode reposicioná-la ou mostrá-la de novo.</li>
+        <li><span class="tag atencao">custo</span> Cerca de 60 MB de memória a mais enquanto o emulador está aberto (o PowerShell fica residente).</li>
+        <li><span class="tag atencao">alternativa</span> Atalho de teclado global no lugar do botão: mais simples, mas ninguém descobre sozinho.</li>
+        <li>Rotação e captura de tela só existem nessa barra, então o botão precisa ficar sempre à mão.</li>
+      </ul></div>
+  </div>
+
+  <h2>Como funciona por baixo</h2>
+  <div class="grade">
+    <div class="cartao"><h3>O que o emulador pede</h3>
+      <ul>
+        <li>Uma pasta de skin com a imagem da moldura e um arquivo <code>layout</code>.</li>
+        <li>O <code>layout</code> diz o tamanho total da janela e o retângulo onde a tela do Android aparece.</li>
+        <li>O AVD aponta para essa pasta (<code>skin.path</code> no <code>config.ini</code>) e liga <code>showDeviceFrame = yes</code>.</li>
+        <li>A moldura vale para retrato e paisagem, cada um com a sua imagem.</li>
+      </ul></div>
+    <div class="cartao"><h3>O que muda no pacote</h3>
+      <ul>
+        <li>Uma pasta <code>skins\</code> com as molduras, instalada ao lado dos ícones.</li>
+        <li>O <code>Instalar.ps1</code> grava o <code>skin.path</code> nos dois aparelhos (como já faz com <code>hw.keyboard</code> e <code>hw.gps</code>).</li>
+        <li>O painel ganha uma opção <b>Moldura</b> (liga/desliga e escolhe o estilo), lembrada em <code>painel.json</code>.</li>
+        <li>O <code>Iniciar.ps1</code> aplica a escolha ao abrir.</li>
+      </ul></div>
+  </div>
+  <h3 style="margin:24px 0 10px;font-size:16px">Exemplo do arquivo <code>layout</code> do tablet (esboço, ainda não testado)</h3>
+<pre><span class="c"># tablet 1280x800 com 70 px de moldura em volta: janela de 1420x940</span>
+<span class="k">parts</span> {
+  <span class="k">device</span> { display { width 1280  height 800  x 0  y 0 } }
+  <span class="k">landscape</span> { background { image moldura-tablet.png } }
+}
+<span class="k">layouts</span> {
+  <span class="k">landscape</span> {
+    width 1420  height 940
+    part1 { name landscape  x 0   y 0 }
+    part2 { name device     x 70  y 70 }
+  }
+}</pre>
+
+  <h2>Prós e contras</h2>
+  <table>
+    <thead><tr><th>Ponto</th><th>Avaliação</th></tr></thead>
+    <tbody>
+      <tr><td><b>Peso no PC fraco</b></td><td><span class="tag ok">baixo</span> A moldura é uma imagem fixa por cima; o custo de processamento é quase zero. O que pesa é a janela ficar maior (mais pixels). Por isso a moldura seria <b>opcional</b> e a sugestão é deixar desligada por padrão.</td></tr>
+      <tr><td><b>Janela maior que a tela</b></td><td><span class="tag atencao">atenção</span> Tablet 1280×800 com moldura passa de 1400×900, e o celular (720×1600) fica mais alto que muita tela de notebook. O emulador já reduz a janela para caber, mas a moldura reduz junto, então o ganho de "cara de produto" diminui em tela pequena.</td></tr>
+      <tr><td><b>Apresentação para o cliente</b></td><td><span class="tag ok">alto</span> Moldura com a marca da In Forma passa a impressão de aparelho de verdade e dá identidade ao material de venda.</td></tr>
+      <tr><td><b>Barra lateral do emulador</b></td><td><span class="tag atencao">a validar</span> Continua sendo uma <b>janela separada, colada ao lado</b> da janela com a moldura (a skin não a controla) e soma largura. O emulador não tem opção para escondê-la, mas dá para esconder por fora e reabrir com um botão (veja acima; testado só com a janela parada). Na moldura azul, voltar, início e recentes ficam duplicados enquanto a barra aparece; os botões da moldura poderiam ser clicáveis no <code>layout</code> da skin (a testar).</td></tr>
+      <tr><td><b>Cantos arredondados</b></td><td><span class="tag atencao">a validar</span> Não sei ainda se o emulador respeita transparência nos cantos da imagem ou pinta de preto. Descobrimos num protótipo de uma imagem só.</td></tr>
+      <tr><td><b>Trabalho de arte</b></td><td><span class="tag atencao">atenção</span> As imagens (tablet e celular, retrato e paisagem) precisam ser desenhadas. Um gerador simples em script resolve as molduras lisas; a azul com logotipo pede o arquivo do logo.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Como entregaria</h2>
+  <ol class="passos">
+    <li><b>Protótipo de uma imagem:</b> uma moldura preta lisa no tablet, só para confirmar transparência, botões da barra lateral e rotação.</li>
+    <li><b>Gerador das molduras:</b> um script que desenha as imagens (preta, prata e azul) nos tamanhos certos e escreve o <code>layout</code> de cada uma.</li>
+    <li><b>Opção no painel:</b> "Moldura" com desligada, preta, prata ou azul, lembrada entre aberturas.</li>
+    <li><b>Teste em PC fraco:</b> medir a diferença de uso de memória e de fluidez com e sem moldura, antes de decidir o padrão.</li>
+  </ol>
+
+  <h2>O que preciso saber de você</h2>
+  <ul class="decisoes">
+    <li><b>Estilos:</b> os três do simulador servem, ou há algum aparelho de referência (por exemplo, um tablet que o cliente costuma usar)?</li>
+    <li><b>Marca:</b> a logo do site (PNG de 666×375, margem aparada) já está em <code>docs\img\logo-informa.png</code> e serve para o rascunho. Para a moldura final, uma versão em SVG ou um PNG bem maior deixaria o selo mais nítido, principalmente no tablet em tela grande.</li>
+    <li><b>Padrão:</b> moldura desligada por padrão (mais leve) ou ligada (mais bonita)?</li>
+  </ul>
+</main>
+
+<script>
+  const cena = document.getElementById('cena');
+  const medidas = document.getElementById('medidas');
+  const estado = { aparelho: 'tablet', moldura: 'preta', barra: false };
+  // espessura da moldura, em pixels reais do emulador (esboço)
+  const espessura = { tablet: { nenhuma: [0, 0], preta: [70, 70], prata: [66, 66], azul: [60, 90] },
+                      celular: { nenhuma: [0, 0], preta: [40, 40], prata: [44, 44], azul: [40, 125] } };
+  const tela = { tablet: [1280, 800], celular: [720, 1600] };
+
+  function atualizar() {
+    cena.className = estado.aparelho + ' m-' + estado.moldura + (estado.barra ? ' com-barra' : '') + (estado.barra && estado.moldura === 'azul' ? ' dup' : '');
+    document.getElementById('alerta').classList.toggle('visivel', estado.barra && estado.moldura === 'azul');
+    const [w, h] = tela[estado.aparelho];
+    const [ex, ey] = espessura[estado.aparelho][estado.moldura];
+    const total = [w + ex * 2, h + ey * 2];
+    const nome = estado.aparelho === 'tablet' ? 'Tablet' : 'Celular';
+    const extra = estado.barra
+      ? ' A barra lateral é outra janela, colada ao lado, e soma uns <b>60 px</b> de largura.'
+      : ' Com a barra escondida, a janela fica só com a tela e a moldura; o botão no canto reabre a barra.';
+    document.getElementById('alca-texto').textContent = estado.barra ? 'Ocultar barra' : 'Mostrar barra';
+    document.getElementById('alca').setAttribute('aria-pressed', estado.barra ? 'true' : 'false');
+    medidas.innerHTML = (estado.moldura === 'nenhuma'
+      ? nome + ': janela de <b>' + w + ' × ' + h + '</b> (só a tela, como hoje).'
+      : nome + ': tela de <b>' + w + ' × ' + h + '</b> dentro de uma janela de <b>' + total[0] + ' × ' + total[1] + '</b> com a moldura.') + extra;
+  }
+  function ligar(id, chave) {
+    document.querySelectorAll('#' + id + ' button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        estado[chave] = b.dataset.v;
+        document.querySelectorAll('#' + id + ' button').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+        atualizar();
+      });
+    });
+  }
+  ligar('seg-aparelho', 'aparelho'); ligar('seg-moldura', 'moldura');
+  document.getElementById('alca').addEventListener('click', function () { estado.barra = !estado.barra; atualizar(); });
+  atualizar();
+</script>
+</body>
+</html>

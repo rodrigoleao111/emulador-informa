@@ -9,6 +9,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 . "$PSScriptRoot\config.ps1"
 . "$PSScriptRoot\lib.ps1"
+. "$PSScriptRoot\skins.ps1"
 
 # Uma janela só: se já há um painel aberto, este termina em silêncio.
 $script:Mutex = New-Object Threading.Mutex($false, 'Local\InFormaEmuladorPainel')
@@ -152,19 +153,9 @@ $P = Get-Pastas (Split-Path $PSScriptRoot -Parent)
 Initialize-Ambiente $P
 New-Item -ItemType Directory -Force $P.Logs, $P.Home | Out-Null
 
-$script:ArqPref = Join-Path $P.Home 'painel.json'
 $script:Ocupado = $false
 $script:Nova = $null          # versão nova encontrada pela checagem em segundo plano
 $script:Cartoes = @{}
-
-# ---------------------------------------------------------------- preferências
-function Get-Preferencias {
-    try { $j = Get-Content $script:ArqPref -Raw | ConvertFrom-Json; @{ Compatibilidade = [bool]$j.Compatibilidade } }
-    catch { @{ Compatibilidade = $false } }
-}
-function Save-Preferencias([bool]$Compat) {
-    try { (@{ Compatibilidade = $Compat } | ConvertTo-Json) | Set-Content $script:ArqPref -Encoding UTF8 } catch { }
-}
 
 # ---------------------------------------------------------------- aparência
 function Cor([int]$r, [int]$g, [int]$b) { [Drawing.Color]::FromArgb($r, $g, $b) }
@@ -201,8 +192,7 @@ function New-Botao([string]$Texto, [int]$X, [int]$Y, [int]$Larg, [int]$Alt, [boo
 
 $f = New-Object System.Windows.Forms.Form
 $f.Text = 'Emulador In Forma'
-$f.AutoScaleDimensions = New-Object Drawing.SizeF 96, 96
-$f.AutoScaleMode = 'Dpi'
+$f.AutoScaleMode = 'None'      # a escala por DPI é feita à mão (Set-EscalaDoFormulario), logo antes de mostrar
 $f.FormBorderStyle = 'FixedSingle'; $f.MaximizeBox = $false
 $f.StartPosition = 'CenterScreen'
 $f.BackColor = $corFundo; $f.Font = $fonte
@@ -246,13 +236,15 @@ New-Cartao 'Celular' 'Celular' (Join-Path $P.Raiz 'icones\celular.ico') 300
 
 $linha = New-Object System.Windows.Forms.Panel
 $linha.SetBounds(28, 322, 524, 1); $linha.BackColor = $corLinha
-$btnRestaurar = New-Botao 'Restaurar aparelho...' 28 338 190 38 $false $corFundo
-$btnVerificar = New-Botao 'Verificar atualizações' 230 338 190 38 $false $corFundo
+$btnRestaurar = New-Botao 'Restaurar aparelho' 28 338 166 38 $false $corFundo
+$btnVerificar = New-Botao 'Verificar atualizações' 206 338 166 38 $false $corFundo
+$btnAparencia = New-Botao 'Aparência' 386 338 166 38 $false $corFundo
 $chkCompat = New-Object System.Windows.Forms.CheckBox
 $chkCompat.Text = 'Modo compatibilidade'; $chkCompat.Font = $fonte; $chkCompat.ForeColor = $corTexto; $chkCompat.BackColor = $corFundo
-$chkCompat.SetBounds(28, 390, 300, 26); $chkCompat.Checked = (Get-Preferencias).Compatibilidade
+$chkCompat.SetBounds(28, 390, 300, 26); $chkCompat.Checked = (Get-Preferencias $P).Compatibilidade
 $lblCompat = New-Rotulo 'Use só se o emulador não abrir ou a tela ficar quebrada.' $fontePequena $corCinza 49 416 500 22
-$corpo.Controls.AddRange(@($linha, $btnRestaurar, $btnVerificar, $chkCompat, $lblCompat))
+$corpo.Controls.AddRange(@($linha, $btnRestaurar, $btnVerificar, $btnAparencia, $chkCompat, $lblCompat))
+. "$PSScriptRoot\aparencia.ps1"
 
 $menuRestaurar = New-Object System.Windows.Forms.ContextMenuStrip
 $menuRestaurar.Font = $fonte
@@ -280,14 +272,14 @@ function Update-Painel {
         }
         $c.Botao.Invalidate()
     }
-    $btnRestaurar.Enabled = $btnVerificar.Enabled = (-not $script:Ocupado)
+    $btnRestaurar.Enabled = $btnVerificar.Enabled = $btnAparencia.Enabled = (-not $script:Ocupado)
 }
 
 function Set-Ocupado([bool]$Sim, [string]$Chave = '', [string]$Texto = '') {
     $script:Ocupado = $Sim
     if ($Sim -and $Chave) { $script:Cartoes[$Chave].Status.Definir($Texto, $corAzul) }
     foreach ($k in $script:Cartoes.Keys) { $script:Cartoes[$k].Botao.Enabled = (-not $Sim) }
-    $btnRestaurar.Enabled = $btnVerificar.Enabled = (-not $Sim)
+    $btnRestaurar.Enabled = $btnVerificar.Enabled = $btnAparencia.Enabled = (-not $Sim)
     $f.Cursor = $(if ($Sim) { 'AppStarting' } else { 'Default' })
     [System.Windows.Forms.Application]::DoEvents()
 }
@@ -392,7 +384,14 @@ $timer.Add_Tick({
     }
 })
 
-$chkCompat.Add_CheckedChanged({ Save-Preferencias $chkCompat.Checked })
+$chkCompat.Add_CheckedChanged({ $pref = Get-Preferencias $P; $pref.Compatibilidade = $chkCompat.Checked; Save-Preferencias $P $pref })
+$btnAparencia.Add_Click({
+    if ($script:Ocupado) { return }
+    $aberto = Get-AparelhoAberto $P
+    if (Show-TelaAparencia $P $f) {
+        if ($aberto) { [void][System.Windows.Forms.MessageBox]::Show($f, "Pronto. A nova aparência aparece na próxima vez que o aparelho for aberto: feche o $($aberto.ToLower()) e abra de novo.", 'Emulador In Forma', 'OK', 'Information') }
+    }
+})
 $btnRestaurar.Add_Click({ $menuRestaurar.Show($btnRestaurar, (New-Object Drawing.Point 0, $btnRestaurar.Height)) })
 
 $f.Add_Shown({
@@ -412,6 +411,7 @@ if (-not (Test-Path $P.Emulator)) {
     [void][System.Windows.Forms.MessageBox]::Show('O emulador não está instalado. Rode o instalador novamente.', 'Emulador In Forma', 'OK', 'Error')
     exit 1
 }
+Set-EscalaDoFormulario $f
 try { [void]$f.ShowDialog() }
 finally {
     $timer.Dispose()

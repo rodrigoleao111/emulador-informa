@@ -6,4 +6,8 @@ param([Parameter(Mandatory)][string]$Pasta)
 Get-Process -ErrorAction SilentlyContinue |
     Where-Object { $_.Path -and $_.Path.StartsWith($Pasta, [StringComparison]::OrdinalIgnoreCase) } |
     Stop-Process -Force -ErrorAction SilentlyContinue
+# O Barra.ps1 (acompanhante que esconde a barra lateral do emulador) roda no powershell.exe do Windows, fora da pasta: acha-se pela linha de comando.
+Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -and $_.CommandLine.IndexOf($Pasta, [StringComparison]::OrdinalIgnoreCase) -ge 0 -and $_.CommandLine -like '*Barra.ps1*' } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Seconds 2
