@@ -45,7 +45,7 @@ UninstallDisplayIcon={app}\icones\tablet.ico
 Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "Criar atalhos na Área de Trabalho"; Flags: unchecked
+Name: "desktopicon"; Description: "Criar atalho na Área de Trabalho"; Flags: unchecked
 
 [Files]
 Source: "..\scripts\*.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
@@ -53,20 +53,24 @@ Source: "..\scripts\*.cmd"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\recursos\icones\*.ico"; DestDir: "{app}\icones"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\Emulador In Forma - Tablet"; Filename: "{#PS}"; Parameters: "{#PSArgs} -WindowStyle Hidden -File ""{app}\scripts\Iniciar.ps1"" -Perfil Tablet"; IconFilename: "{app}\icones\tablet.ico"; Flags: runminimized
-Name: "{group}\Emulador In Forma - Celular"; Filename: "{#PS}"; Parameters: "{#PSArgs} -WindowStyle Hidden -File ""{app}\scripts\Iniciar.ps1"" -Perfil Celular"; IconFilename: "{app}\icones\celular.ico"; Flags: runminimized
-Name: "{group}\Emulador In Forma - Modo compatibilidade (sem placa de video)"; Filename: "{#PS}"; Parameters: "{#PSArgs} -WindowStyle Hidden -File ""{app}\scripts\Iniciar.ps1"" -Perfil Tablet -Compatibilidade"; IconFilename: "{app}\icones\tablet.ico"; Flags: runminimized
-Name: "{group}\Emulador In Forma - Restaurar tablet ao estado de fabrica"; Filename: "{#PS}"; Parameters: "{#PSArgs} -WindowStyle Hidden -File ""{app}\scripts\Iniciar.ps1"" -Perfil Tablet -Restaurar"; IconFilename: "{app}\icones\tablet.ico"; Flags: runminimized
-Name: "{group}\Emulador In Forma - Restaurar celular ao estado de fabrica"; Filename: "{#PS}"; Parameters: "{#PSArgs} -WindowStyle Hidden -File ""{app}\scripts\Iniciar.ps1"" -Perfil Celular -Restaurar"; IconFilename: "{app}\icones\celular.ico"; Flags: runminimized
+; O painel (Painel.ps1) é a porta de entrada: abre e fecha os aparelhos, restaura e verifica atualizações.
+Name: "{group}\Emulador In Forma"; Filename: "{#PS}"; Parameters: "{#PSArgs} -WindowStyle Hidden -File ""{app}\scripts\Painel.ps1"""; IconFilename: "{app}\icones\tablet.ico"; AppUserModelID: "InForma.Emulador.Painel"; Flags: runminimized
 ; "Reparar" roda no console de propósito: é o caminho de quem já está com problema e precisa ver o que acontece.
 Name: "{group}\Reparar instalacao do Emulador In Forma"; Filename: "{#PS}"; Parameters: "{#PSArgs} -File ""{app}\scripts\Instalar.ps1"" -Pasta ""{app}"" -AceitouLicencas -Forcar"
-Name: "{group}\Verificar atualizacoes do Emulador In Forma"; Filename: "{#PS}"; Parameters: "{#PSArgs} -WindowStyle Hidden -File ""{app}\scripts\Atualizar.ps1"""; IconFilename: "{app}\icones\tablet.ico"; Flags: runminimized
-Name: "{autodesktop}\Emulador In Forma - Tablet"; Filename: "{#PS}"; Parameters: "{#PSArgs} -WindowStyle Hidden -File ""{app}\scripts\Iniciar.ps1"" -Perfil Tablet"; IconFilename: "{app}\icones\tablet.ico"; Flags: runminimized; Tasks: desktopicon
-Name: "{autodesktop}\Emulador In Forma - Celular"; Filename: "{#PS}"; Parameters: "{#PSArgs} -WindowStyle Hidden -File ""{app}\scripts\Iniciar.ps1"" -Perfil Celular"; IconFilename: "{app}\icones\celular.ico"; Flags: runminimized; Tasks: desktopicon
+Name: "{autodesktop}\Emulador In Forma"; Filename: "{#PS}"; Parameters: "{#PSArgs} -WindowStyle Hidden -File ""{app}\scripts\Painel.ps1"""; IconFilename: "{app}\icones\tablet.ico"; AppUserModelID: "InForma.Emulador.Painel"; Flags: runminimized; Tasks: desktopicon
 
-[Run]
-; Só aparece quando a atualização automática (Iniciar.ps1 / Atualizar.ps1) chamou o instalador com /ABRIR=Tablet|Celular.
-Filename: "{#PS}"; Parameters: "{#PSArgs} -WindowStyle Hidden -File ""{app}\scripts\Iniciar.ps1"" -Perfil {param:ABRIR|Tablet}"; Description: "Abrir o emulador agora"; Flags: postinstall nowait runhidden skipifsilent; Check: OfereceAbrir
+[InstallDelete]
+; Atalhos das versões 1.0.x e 1.1.0, trocados pelo painel. O Inno não apaga sozinho o que uma versão anterior criou.
+Type: files; Name: "{group}\Emulador In Forma - Tablet.lnk"
+Type: files; Name: "{group}\Emulador In Forma - Celular.lnk"
+Type: files; Name: "{group}\Emulador In Forma - Modo compatibilidade (sem placa de video).lnk"
+Type: files; Name: "{group}\Emulador In Forma - Restaurar tablet ao estado de fabrica.lnk"
+Type: files; Name: "{group}\Emulador In Forma - Restaurar celular ao estado de fabrica.lnk"
+Type: files; Name: "{group}\Verificar atualizacoes do Emulador In Forma.lnk"
+Type: files; Name: "{autodesktop}\Emulador In Forma - Tablet.lnk"
+Type: files; Name: "{autodesktop}\Emulador In Forma - Celular.lnk"
+
+; (Sem seção [Run]: quem abre o emulador ao fim da instalação é o código abaixo, que pergunta Tablet, Celular ou nenhum.)
 
 [UninstallRun]
 Filename: "{#PS}"; Parameters: "{#PSArgs} -File ""{app}\scripts\Desinstalar.ps1"" -Pasta ""{app}"""; Flags: runhidden waituntilterminated; RunOnceId: "EncerraEmulador"
@@ -80,6 +84,9 @@ var
   ArqStatus, ArqResultado: String;
   InstalacaoFalhou: Boolean;
   MensagemFalha, UltimaLinha: String;
+  SemAceleracao, SoSimulacao: Boolean;    { nesses dois casos o emulador não abriria: a escolha da última página some }
+  LblAbrir: TNewStaticText;
+  RbTablet, RbCelular, RbNenhum: TNewRadioButton;
 
 { Lê logs\progresso.txt e move a barra e os textos do assistente. }
 procedure AtualizarTela;
@@ -157,6 +164,7 @@ begin
 
   if Codigo = 'ACEL' then
   begin
+    SemAceleracao := True;
     if SuppressibleMsgBox('O emulador foi instalado, mas a aceleração por hardware do Windows (Plataforma de Hipervisor) não está ativa, e sem ela o emulador não abre.' + #13#10#13#10 +
               'Ativar agora? O Windows vai pedir permissão de administrador e depois será preciso reiniciar o computador.', mbConfirmation, MB_YESNO, IDNO) = IDYES then
     begin
@@ -220,6 +228,7 @@ begin
   Sim := ExpandConstant('{param:SIMULAR|}');
   if (Sim <> 'OK') and (Sim <> 'ERRO') and (Sim <> 'ACEL') then
     Sim := '';
+  SoSimulacao := Sim <> '';
 
   WizardForm.ProgressGauge.Min := 0;
   WizardForm.ProgressGauge.Max := 100;
@@ -264,19 +273,89 @@ begin
               (PageID = wpSelectProgramGroup) or (PageID = wpReady);
 end;
 
-{ Só aceita exatamente Tablet ou Celular: o valor vai parar na linha de comando do PowerShell. }
-function OfereceAbrir: Boolean;
+{ Escolha da última página: "Qual emulador você quer abrir agora?" (Tablet, Celular ou nenhum). Os controles são criados
+  uma vez e só aparecem quando a instalação terminou de um jeito em que o emulador abriria. }
+procedure CriarEscolhaDeAbertura;
+begin
+  LblAbrir := TNewStaticText.Create(WizardForm);
+  LblAbrir.Parent := WizardForm.FinishedPage;
+  LblAbrir.Caption := 'Qual emulador você quer abrir agora?';
+  LblAbrir.Font.Style := [fsBold];
+
+  RbTablet := TNewRadioButton.Create(WizardForm);
+  RbTablet.Parent := WizardForm.FinishedPage;
+  RbTablet.Caption := 'Tablet (tela grande, bom para apresentar)';
+
+  RbCelular := TNewRadioButton.Create(WizardForm);
+  RbCelular.Parent := WizardForm.FinishedPage;
+  RbCelular.Caption := 'Celular';
+
+  RbNenhum := TNewRadioButton.Create(WizardForm);
+  RbNenhum.Parent := WizardForm.FinishedPage;
+  RbNenhum.Caption := 'Não abrir agora (abro depois pelo menu Iniciar)';
+
+  LblAbrir.Visible := False;
+  RbTablet.Visible := False;
+  RbCelular.Visible := False;
+  RbNenhum.Visible := False;
+end;
+
+procedure MostrarEscolhaDeAbertura;
+var
+  Topo, Esq, Larg, Passo: Integer;
+  Pre: String;
+begin
+  if WizardSilent or InstalacaoFalhou or SemAceleracao or SoSimulacao then Exit;
+
+  Esq := WizardForm.FinishedLabel.Left;
+  Larg := WizardForm.FinishedLabel.Width;
+  Topo := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + ScaleY(14);
+  Passo := ScaleY(22);
+
+  LblAbrir.SetBounds(Esq, Topo, Larg, ScaleY(16));
+  RbTablet.SetBounds(Esq, Topo + Passo, Larg, ScaleY(18));
+  RbCelular.SetBounds(Esq, Topo + 2 * Passo, Larg, ScaleY(18));
+  RbNenhum.SetBounds(Esq, Topo + 3 * Passo, Larg, ScaleY(18));
+
+  { Numa atualização, o aparelho que a pessoa estava abrindo já vem marcado (/ABRIR=Tablet|Celular). }
+  Pre := ExpandConstant('{param:ABRIR|}');
+  RbTablet.Checked := Pre <> 'Celular';
+  RbCelular.Checked := Pre = 'Celular';
+  RbNenhum.Checked := False;
+
+  LblAbrir.Visible := True;
+  RbTablet.Visible := True;
+  RbCelular.Visible := True;
+  RbNenhum.Visible := True;
+end;
+
+{ Depois de "Concluir": abre o aparelho escolhido. O valor do perfil é fixo no código (nunca vem de texto digitado). }
+procedure AbrirEscolhido;
 var
   Perfil: String;
+  Rc: Integer;
 begin
-  Perfil := ExpandConstant('{param:ABRIR|}');
-  Result := ((Perfil = 'Tablet') or (Perfil = 'Celular')) and not InstalacaoFalhou;
+  if WizardSilent or InstalacaoFalhou or SemAceleracao or SoSimulacao then Exit;
+  if not RbTablet.Visible then Exit;
+  if RbTablet.Checked then Perfil := 'Tablet'
+  else if RbCelular.Checked then Perfil := 'Celular'
+  else Exit;
+  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+       '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + ExpandConstant('{app}') + '\scripts\Iniciar.ps1" -Perfil ' + Perfil,
+       '', SW_HIDE, ewNoWait, Rc);
+end;
+
+procedure InitializeWizard;
+begin
+  CriarEscolhaDeAbertura;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
     ExecutarInstalacao;
+  if CurStep = ssDone then
+    AbrirEscolhido;
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
@@ -291,4 +370,6 @@ begin
     WizardForm.FinishedLabel.Caption := MensagemFalha + #13#10#13#10 +
       'Feche este assistente e execute o instalador de novo: o que já foi baixado é aproveitado.';
   end;
+  if CurPageID = wpFinished then
+    MostrarEscolhaDeAbertura;
 end;

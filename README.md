@@ -17,6 +17,8 @@ Versão atual: **1.1.0**, a primeira com atualização automática (ver a seçã
 >
 > O que **não** foi verificado: máquina fraca (nenhuma medida de desempenho real), o desfecho da aceleração numa máquina **sem** WHPX (só simulado), atrás de proxy corporativo, o instalador com a interface gráfica numa instalação real (a real foi silenciosa; a gráfica só foi dirigida em simulação, antes das mudanças de progresso), o app EqM Móvel em si (o APK vem de outro caminho) e o mapa embutido dele, que depende de uma chave de API do Maps.
 
+Ideias de melhoria e pendências: [docs/ideias.md](docs/ideias.md).
+
 ## Como gerar o instalador
 
 ```powershell
@@ -50,9 +52,24 @@ Passe `/LOG=arquivo` para ver no log do Inno cada linha de progresso que o assis
 5. Se a aceleração faltar, o assistente pergunta se pode ativar a "Plataforma de Hipervisor do Windows" (pede UAC; exige reiniciar o PC). Em instalação silenciosa a resposta padrão é "Não".
 6. Apaga o JDK e os temporários. Cria atalhos no menu Iniciar.
 
+## Painel de controle (a partir da 1.1.1)
+
+O menu Iniciar tem um atalho só, **Emulador In Forma** (mais "Reparar instalação"), que abre o `Painel.ps1`: uma janela com dois cartões, Tablet e Celular, cada um com o estado (Aberto ou Fechado) e um botão (**Abrir**, **Fechar** ou **Trocar para este**, que fecha o aparelho aberto e abre o outro). Embaixo ficam **Restaurar aparelho...** (pergunta qual e confirma antes de apagar), **Verificar atualizações** e a opção **Modo compatibilidade**, que o painel lembra em `home\painel.json`. Quando há versão nova, uma faixa azul no topo oferece **Atualizar**; a checagem roda em segundo plano, então a janela abre na hora mesmo sem internet.
+
+**O painel não tem lógica de boot:** chama o `Iniciar.ps1` (com `-SemAtualizacao`, porque o próprio painel já cuidou disso, e `-SemConfirmar` no restaurar, porque o painel já perguntou). Assim a tela de carregando, o ícone da barra, o GPS e o resto continuam num lugar só. Depois que o emulador abre, o painel **se fecha sozinho**: um PowerShell residente custaria ~70 MB de RAM num PC que já é fraco. Reabrir o atalho mostra o estado na hora (`Get-AparelhoAberto` lê o `-avd` da linha de comando do qemu). Só pode haver um painel aberto (mutex `Local\InFormaEmuladorPainel`).
+
+Os atalhos antigos (Tablet, Celular, Modo compatibilidade, Restaurar, Verificar atualizações) são apagados na atualização pela seção `[InstallDelete]` do instalador.
+
+**Visual:** controles desenhados à mão em C# (`RoundButton`, `Card`, `StatusPill`, compilados com `Add-Type` na abertura) para ter cantos arredondados com suavização, que o WinForms não faz; fonte Segoe UI 10,5 (títulos 13 e 18 em Semibold); o processo se declara "DPI aware" e a janela usa `AutoScaleMode = Dpi`, para não ficar borrada em telas com escala de 125% ou mais (**não testado** em escala diferente de 100%).
+
+**Armadilhas deste painel:**
+- **Janela invisível:** o atalho abre o PowerShell oculto, e o Windows aplica esse estado à **primeira janela do processo**: o painel existia (`Visible = True`, aparecia no `EnumWindows`) mas sem `WS_VISIBLE`. Só aparece com o console visível. O `Add_Shown` do painel chama `ShowWindow` e `SetForegroundWindow` para forçar. Sintoma enganoso: captura por tela inteira mostra o que estiver por cima, e `PrintWindow` e `BM_CLICK` funcionam mesmo com a janela invisível.
+- **Nome e ícone na barra de tarefas:** o Windows agrupa por executável, então sem identificador o botão vira "Windows PowerShell". O processo chama `SetCurrentProcessExplicitAppUserModelID('InForma.Emulador.Painel')` e o atalho carrega o mesmo `AppUserModelID`; com os dois, a barra mostra "Emulador In Forma" com o ícone do tablet. Abrir o `Painel.ps1` direto (sem o atalho) continua mostrando "Windows PowerShell".
+- **Variáveis do PowerShell não diferenciam maiúsculas:** um parâmetro `$L` colidiu com a variável `$l` (Label) e a janela nem abria.
+
 ## Atualização automática (a partir da 1.1.0)
 
-**Como o usuário vê:** toda vez que abre um emulador (atalho Tablet ou Celular), o `Iniciar.ps1` pergunta ao GitHub qual é o último release. Se for mais novo que o instalado, aparece uma janela "Há uma versão nova... Atualizar agora?". **Sim:** baixa o instalador e o `.sha256`, confere o SHA-256, roda o instalador novo (que mostra só a barra de progresso, ~10 s) e, no fim, oferece abrir o emulador. **Não:** o emulador abre normalmente e a pergunta volta na próxima vez. Sem internet, sem release publicado ou qualquer falha na checagem: abre em silêncio (a checagem tem teto de 4 s). Falha ao baixar ou checksum que não confere: mensagem de erro e o emulador abre na versão atual. O atalho "Verificar atualizacoes" faz a mesma checagem sob demanda e responde também quando já está na última.
+**Como o usuário vê:** toda vez que abre um emulador (direto pelo `Iniciar.ps1`) ou o painel, ele pergunta ao GitHub qual é o último release. Se for mais novo que o instalado, aparece uma janela "Há uma versão nova... Atualizar agora?". **Sim:** baixa o instalador e o `.sha256`, confere o SHA-256, roda o instalador novo (que mostra só a barra de progresso, ~10 s) e, no fim, oferece abrir o emulador. **Não:** o emulador abre normalmente e a pergunta volta na próxima vez. Sem internet, sem release publicado ou qualquer falha na checagem: abre em silêncio (a checagem tem teto de 4 s). Falha ao baixar ou checksum que não confere: mensagem de erro e o emulador abre na versão atual. O atalho "Verificar atualizacoes" faz a mesma checagem sob demanda e responde também quando já está na última.
 
 **Como a checagem funciona:** `Get-AtualizacaoRemota` (`lib.ps1`) faz um `HEAD` em `<RepoUrl>/releases/latest` sem seguir o redirecionamento e lê a tag em `Location` (`.../releases/tag/v1.2.0`). Não usa a API do GitHub, então não há limite de consultas por IP. O release precisa ter como anexos `Instalar-Emulador-InForma-<versão>.exe` e `Instalar-Emulador-InForma-<versão>.exe.sha256` (o `build.ps1` gera os dois em `dist\`). A tag é `v<versão>`.
 
@@ -69,6 +86,20 @@ Passe `/LOG=arquivo` para ver no log do Inno cada linha de progresso que o assis
 **Como foi testado (18/12/2026):** servidor HTTP local que imita o redirecionamento do GitHub, apontado pela variável de ambiente `INFORMA_EMU_REPO_URL` (só existe para teste). Verificado: sem release, abre direto; com release novo, a janela aparece; **Não** abre o emulador; **Sim** baixa, confere o hash, atualiza em ~8 s, preserva o aparelho (arquivo marcador dentro do AVD sobreviveu) e oferece abrir; hash falso mostra erro, não executa o instalador e abre o emulador; o atalho de verificação responde nos três casos (emulador aberto, última versão, sem release). **Não foi testado contra o GitHub de verdade** (isso só acontece depois do primeiro release) nem atrás de proxy.
 
 Detalhe do instalador: o Inno não deixa pular a página "Pronto pra instalar" por `ShouldSkipPage`; numa atualização (`/ATUALIZACAO=1`) um relógio dá o clique em "Instalar" meio segundo depois de a página aparecer. Clicar direto dentro do `CurPageChanged` não faz nada.
+
+## Última página do instalador: qual emulador abrir
+
+Na última página o assistente pergunta "Qual emulador você quer abrir agora?" (Tablet marcado por padrão, Celular, ou "Não abrir agora"). Os botões de opção são criados no `[Code]` do `instalador.iss` (`CriarEscolhaDeAbertura`) dentro da página final do Inno, e o emulador é aberto em `CurStepChanged(ssDone)`, depois do clique em Concluir (`AbrirEscolhido`, que roda o `Iniciar.ps1 -Perfil <Tablet|Celular>`; o perfil vem de valores fixos no código, nunca de texto digitado). O instalador não tem mais seção `[Run]`. A escolha não aparece em instalação silenciosa, com falha, sem aceleração (o emulador não abriria) nem em `/SIMULAR`. Numa atualização o aparelho que estava sendo aberto (`/ABRIR`) já vem marcado.
+
+## Tela de carregando ao abrir o emulador
+
+O `Iniciar.ps1` cria uma janela de carregando (`New-TelaCarregando`, no `lib.ps1`) **antes** de abrir o emulador e a fecha quando o Android terminou de iniciar (`sys.boot_completed=1`) e, na primeira abertura de cada aparelho, depois do ajuste de animações e apps do Google. Ela não tem laço próprio: o `Iniciar.ps1` espera em passos de 3 s com `Wait-ComTela`, que deixa o Windows desenhar a janela (um `Start-Sleep` comum a congelaria). A janela não tem botão de fechar (só o script a fecha), fica sempre na frente e **não tem botão na barra de tarefas** (`ShowInTaskbar = $false`): como ela pertence ao `powershell.exe` oculto, o Windows mostrava ali um ícone azul do PowerShell ao lado do botão do emulador. Verificado pela árvore de acessibilidade da barra: com `ShowInTaskbar = $true` aparece "Windows PowerShell - 1 janela em execução"; com `$false` não aparece nada do PowerShell. Se o emulador some nos primeiros 60 s, ela fecha e aparece "O emulador fechou logo depois de abrir" com o caminho dos registros; se a pessoa fecha o emulador depois disso, nada é mostrado. O limite total de espera é de 8 minutos, para PC fraco.
+
+Armadilhas encontradas: o `System.Drawing.Icon` mostra ruído para `.ico` com PNG dentro (usa-se `Get-ImagemDoIcone`, que lê o PNG direto do arquivo); e sem `Application.EnableVisualStyles()` a barra "marquee" fica parada como uma linha.
+
+## Ícone da In Forma na janela do emulador
+
+A janela do emulador é do `qemu-system-x86_64.exe` do Google e abre com o ícone padrão do Android Emulator. O `Set-IconeDaJanela` (`lib.ps1`) acha a janela pelo título (`Android Emulator - <AVD>:<porta>`) com um pequeno código C# compilado na hora (`Add-Type`) e manda `WM_SETICON` grande e pequeno com o `.ico` do perfil, carregado por `LoadImage` (que lê `.ico` com PNG dentro). O `Iniciar.ps1` reaplica a cada volta da espera do boot, porque a janela só existe depois de alguns segundos, e uma última vez ao terminar. O ícone continua depois que o launcher sai e depois de girar a tela. O botão na barra ainda se chama "qemu-system-x86_64" (nome do executável).
 
 ## Como a barra de progresso funciona
 
@@ -88,7 +119,7 @@ O atalho "Reparar instalação" roda o mesmo script **no console**, sem `-Silenc
 | Animações desligadas no primeiro boot | Muito mais fluido em PC fraco |
 | Sem moldura de aparelho, sem áudio, sem métricas | Menos coisa para renderizar |
 | Disco de dados de 4 GB, JDK e Android CLI removidos no fim | Menos espaço |
-| Atalho "Modo compatibilidade" (renderização por software) | Saída para PC com driver de vídeo problemático |
+| Opção "Modo compatibilidade" no painel (renderização por software) | Saída para PC com driver de vídeo problemático |
 
 A imagem é `google_apis_playstore` (com serviços do Google e Play Store) porque o EqM Móvel usa o Google Maps de duas formas: o mapa embutido (`play-services-maps`, precisa dos Play Services) e o **app Google Maps**, que `GoogleNavigatorUtil` e `FragmentEquipmentDetail` abrem por intent para traçar rota (componente `com.google.android.apps.maps/com.google.android.maps.MapsActivity`). O app Maps foi conferido numa imagem android-35 com Play Store; a variante `google_apis` (sem Play Store), que o pacote usava até a 1.0.2, não foi conferida e por isso foi abandonada. A imagem AOSP pura não tem nenhum dos dois.
 
@@ -102,8 +133,8 @@ As fontes são `recursos\icones\tablet.png` e `celular.png` (512x512, fundo tran
 
 | Onde | Ícone |
 |---|---|
-| Atalhos Tablet, Modo compatibilidade e Restaurar tablet (menu Iniciar e Área de Trabalho) | `tablet.ico` |
-| Atalhos Celular e Restaurar celular | `celular.ico` |
+| Atalho "Emulador In Forma" (menu Iniciar e Área de Trabalho) | `tablet.ico` |
+| Cartões Tablet e Celular dentro do painel | `tablet.ico` e `celular.ico` |
 | O `.exe` do instalador e a entrada em "Aplicativos instalados" | `tablet.ico` (escolha arbitrária: um ícone só para o produto) |
 | Atalho "Reparar instalação" | nenhum próprio: fica o do PowerShell |
 
@@ -121,8 +152,9 @@ Os `.ico` são instalados em `{app}\icones`, então existem desde o momento em q
 | `scripts\Instalar.ps1` | A instalação e a atualização (idempotente; silenciosa pelo `.exe`; no console pelo "Reparar" com `-Forcar`; `-Simular` para testar a tela) |
 | `scripts\Instalar-Oculto.cmd` | Roda o `Instalar.ps1` sem janela e garante o `resultado.txt`. Só ASCII, sem BOM |
 | `scripts\AtivarVirtualizacao.ps1` | Liga a Plataforma de Hipervisor (precisa de administrador; chamado com UAC) |
-| `scripts\Iniciar.ps1` | Abre o emulador (`-Perfil`, `-Restaurar`, `-Compatibilidade`) |
-| `scripts\Atualizar.ps1` | Atalho "Verificar atualizações" (mesma checagem do `Iniciar.ps1`, sob demanda) |
+| `scripts\Painel.ps1` | A janela de controle (atalho "Emulador In Forma"): abre, fecha, troca, restaura e atualiza |
+| `scripts\Iniciar.ps1` | Abre o emulador (`-Perfil`, `-Restaurar`, `-Compatibilidade`, `-SemAtualizacao`, `-SemConfirmar`) |
+| `scripts\Atualizar.ps1` | Botão "Verificar atualizações" do painel (mesma checagem do `Iniciar.ps1`, sob demanda) |
 | `scripts\Desinstalar.ps1` | Encerra os processos antes de apagar a pasta |
 | `instalador\instalador.iss` | Definição do `.exe` do Inno Setup, com o código da barra de progresso |
 | `recursos\licenca.txt` | Texto da tela de aceite |
@@ -139,6 +171,8 @@ Os `.ico` são instalados em `{app}\icones`, então existem desde o momento em q
 - **Se o script falhar no meio, o `sdkmanager` filho continuava baixando órfão.** O `Invoke-SdkManager` agora mata a árvore de processos em um `finally`.
 - **Logo depois de fechar a janela, o `emulator.exe` ainda leva alguns segundos para sair.** O `Iniciar.ps1` espera até 25 s se só ele sobrou, em vez de avisar que "já está aberto".
 - **Argumentos do `sdkmanager` com `;` precisam de aspas** (o `.bat` os quebra): `system-images;android-35;...` virava quatro pacotes inexistentes. O `Invoke-SdkManager` já aspeia.
+- **Botões Voltar/Início/Recentes da barra lateral do emulador não funcionavam** (achado em 18/12/2026 na 1.1.0). Causa: o `avdmanager` grava `hw.keyboard=no` no `config.ini` dos dois aparelhos (`pixel_tablet` e `pixel_7`); o Android Studio grava `yes`. Com `no`, os cliques da barra não chegam ao Android, embora `adb shell input keyevent` funcione (por isso a falha engana). Reproduzido com o aparelho real e confirmado com uma cópia do `config.ini` só com essa linha em `yes`: HOME e BACK passam a funcionar. O teclado na tela continua aparecendo (`show_ime_with_hard_keyboard=1`). Corrigido no `Instalar.ps1` (`hw.keyboard = yes`); como a atualização reaplica o `config.ini` dos aparelhos existentes, a próxima versão conserta quem já instalou. **Ainda não publicado:** falta subir a versão e fazer o release.
+- **GPS do aparelho nunca recebia posição** (achado em 18/12/2026, ao implementar a localização na In Forma). O `avdmanager` grava `hw.gps=no` no `config.ini`; com isso o `adb emu geo fix` responde `OK`, mas `dumpsys location` mostra `last location=null` e o Maps não acha a pessoa. O instalador grava `hw.gps=yes` (a atualização reaplica nos aparelhos existentes). A posição inicial vem de `Cfg.Localizacao` no `config.ps1` (R. da Guia, Recife Antigo; ponto da rua, não do número) e é aplicada pelo `Iniciar.ps1` em toda abertura, porque o emulador volta à Califórnia a cada abertura.
 - **Dois instalador com o mesmo AppId se sobrescrevem** no registro de desinstalação e nos atalhos. Por isso o `build.ps1 -Teste` usa outro AppId e outro grupo do menu.
 
 ## Pontos de atenção

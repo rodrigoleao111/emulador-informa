@@ -217,6 +217,168 @@ function Invoke-PerguntaAtualizacao($P, $Info, [string]$Abrir = '') {
     }
 }
 
+# ---------------------------------------------------------------- Tela de "carregando" ao abrir o emulador
+# A janela do emulador fica preta até o Android terminar de iniciar (69 a 80 s medidos no primeiro boot, mais em PC fraco).
+# Esta tela mostra que algo está acontecendo. Quem a usa precisa chamar Update-TelaCarregando com frequência (ela não tem
+# laço próprio: o Iniciar.ps1 espera o boot em pequenos passos e, entre eles, deixa o Windows desenhar a janela).
+# Lê do .ico a imagem PNG de tamanho mais próximo de $Lado. O System.Drawing.Icon estraga ícones com PNG dentro (vira ruído).
+function Get-ImagemDoIcone([string]$Caminho, [int]$Lado) {
+    Add-Type -AssemblyName System.Drawing
+    $b = [IO.File]::ReadAllBytes($Caminho)
+    $n = [BitConverter]::ToUInt16($b, 4)
+    $melhor = $null
+    for ($i = 0; $i -lt $n; $i++) {
+        $o = 6 + 16 * $i
+        $w = if ($b[$o] -eq 0) { 256 } else { [int]$b[$o] }
+        $tam = [BitConverter]::ToUInt32($b, $o + 8); $pos = [BitConverter]::ToUInt32($b, $o + 12)
+        if (-not $melhor -or [math]::Abs($w - $Lado) -lt [math]::Abs($melhor.W - $Lado)) { $melhor = @{ W = $w; Tam = $tam; Pos = $pos } }
+    }
+    $ms = New-Object IO.MemoryStream (, $b[$melhor.Pos..($melhor.Pos + $melhor.Tam - 1)])
+    New-Object Drawing.Bitmap $ms
+}
+
+function New-TelaCarregando([string]$Titulo, [string]$Detalhe, [string]$Icone) {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    # Sem isto a barra "marquee" aparece como uma linha parada (o PowerShell não liga os estilos visuais do Windows sozinho).
+    [System.Windows.Forms.Application]::EnableVisualStyles()
+    $t = @{ Inicio = Get-Date; Fechar = $false }
+    $f = New-Object System.Windows.Forms.Form
+    $f.Text = 'Emulador In Forma'
+    $f.FormBorderStyle = 'FixedDialog'; $f.ControlBox = $false; $f.MinimizeBox = $false; $f.MaximizeBox = $false
+    $f.StartPosition = 'CenterScreen'; $f.TopMost = $true
+    # Sem botão na barra de tarefas: como a janela é do powershell.exe (que roda oculto), o Windows mostraria ali o ícone azul do
+    # PowerShell, e o único botão que a pessoa deve ver é o do emulador.
+    $f.ShowInTaskbar = $false
+    $f.ClientSize = New-Object Drawing.Size 460, 200
+    $f.BackColor = [Drawing.Color]::White
+    $f.Font = New-Object Drawing.Font 'Segoe UI', 9
+    # Fechar a tela não pode deixar o script sem ela no meio da espera: só o próprio script fecha.
+    $f.Add_FormClosing({ param($s, $e) if (-not $t.Fechar) { $e.Cancel = $true } }.GetNewClosure())
+
+    if ($Icone -and (Test-Path $Icone)) {
+        try {
+            $pb = New-Object System.Windows.Forms.PictureBox
+            $pb.Image = Get-ImagemDoIcone $Icone 64
+            $pb.SizeMode = 'Zoom'; $pb.SetBounds(20, 24, 64, 64); $f.Controls.Add($pb)
+            $f.Icon = New-Object Drawing.Icon $Icone
+        } catch { }
+    }
+    $lt = New-Object System.Windows.Forms.Label
+    $lt.Text = $Titulo; $lt.Font = New-Object Drawing.Font 'Segoe UI Semibold', 13
+    $lt.SetBounds(100, 22, 340, 30); $f.Controls.Add($lt)
+    $ld = New-Object System.Windows.Forms.Label
+    $ld.Text = $Detalhe; $ld.ForeColor = [Drawing.Color]::FromArgb(70, 70, 70)
+    $ld.SetBounds(100, 56, 345, 76); $f.Controls.Add($ld)
+    $bar = New-Object System.Windows.Forms.ProgressBar
+    $bar.Style = 'Marquee'; $bar.MarqueeAnimationSpeed = 30
+    $bar.SetBounds(20, 140, 420, 14); $f.Controls.Add($bar)
+    $lm = New-Object System.Windows.Forms.Label
+    $lm.ForeColor = [Drawing.Color]::Gray; $lm.Text = 'Tempo: 0:00'
+    $lm.SetBounds(20, 164, 420, 22); $f.Controls.Add($lm)
+
+    $t.Form = $f; $t.Titulo = $lt; $t.Detalhe = $ld; $t.Tempo = $lm
+    $f.Show()
+    $f.Activate()
+    $t
+}
+
+# Deixa o Windows desenhar e atualiza o relógio. Barato: pode ser chamado a cada ~100 ms.
+function Update-TelaCarregando($T) {
+    if (-not $T -or $T.Form.IsDisposed) { return }
+    $s = [int]((Get-Date) - $T.Inicio).TotalSeconds
+    $T.Tempo.Text = 'Tempo: {0}:{1:00}' -f [math]::Floor($s / 60), ($s % 60)
+    [System.Windows.Forms.Application]::DoEvents()
+}
+
+function Set-TelaCarregando($T, [string]$Titulo, [string]$Detalhe) {
+    if (-not $T -or $T.Form.IsDisposed) { return }
+    if ($Titulo)  { $T.Titulo.Text = $Titulo }
+    if ($Detalhe) { $T.Detalhe.Text = $Detalhe }
+    Update-TelaCarregando $T
+}
+
+function Close-TelaCarregando($T) {
+    if (-not $T -or $T.Form.IsDisposed) { return }
+    $T.Fechar = $true
+    $T.Form.Close(); $T.Form.Dispose()
+}
+
+# Põe o GPS do aparelho na posição de $Cfg.Localizacao (o emulador recomeça na Califórnia a cada abertura). Nota: o console do
+# emulador pede a ordem longitude, latitude. Devolve $true se o comando foi aceito.
+function Set-LocalizacaoDoAparelho($P) {
+    $l = $Cfg.Localizacao
+    if (-not $l) { return $false }
+    $saida = (& $P.Adb emu geo fix $l.Longitude $l.Latitude 2>&1 | Out-String)
+    ($saida -match 'OK')
+}
+
+# Ícone da In Forma na janela do emulador (barra de tarefas e Alt+Tab). A janela é do qemu do Google e sempre abre com o ícone
+# padrão do Android Emulator; de fora, só se troca mandando WM_SETICON. Devolve $true se achou a janela do aparelho.
+function Set-IconeDaJanela([string]$Avd, [string]$Icone) {
+    if (-not ('InFormaJanela' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class InFormaJanela {
+    delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc p, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadImage(IntPtr inst, string nome, uint tipo, int cx, int cy, uint flags);
+    [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
+    static IntPtr grande = IntPtr.Zero, pequeno = IntPtr.Zero;
+    static string carregado = null;
+    public static bool DefinirPorHandle(IntPtr h, string ico) {
+        Carregar(ico);
+        if (grande == IntPtr.Zero && pequeno == IntPtr.Zero) return false;
+        if (grande != IntPtr.Zero) SendMessage(h, 0x80, (IntPtr)1, grande);
+        if (pequeno != IntPtr.Zero) SendMessage(h, 0x80, (IntPtr)0, pequeno);
+        return true;
+    }
+    static void Carregar(string ico) {
+        if (carregado != ico) {
+            grande = LoadImage(IntPtr.Zero, ico, 1, GetSystemMetrics(11), GetSystemMetrics(12), 0x10);
+            pequeno = LoadImage(IntPtr.Zero, ico, 1, GetSystemMetrics(49), GetSystemMetrics(50), 0x10);
+            carregado = ico;
+        }
+    }
+    public static bool Definir(string avd, string ico) {
+        Carregar(ico);   // IMAGE_ICON, SM_CXICON/SM_CXSMICON, LR_LOADFROMFILE
+        if (grande == IntPtr.Zero && pequeno == IntPtr.Zero) return false;
+        bool achou = false;
+        string prefixo = "Android Emulator - " + avd + ":";
+        EnumWindows(delegate(IntPtr h, IntPtr l) {
+            StringBuilder sb = new StringBuilder(256);
+            GetWindowText(h, sb, 256);
+            if (IsWindowVisible(h) && sb.ToString().StartsWith(prefixo)) {
+                if (grande != IntPtr.Zero) SendMessage(h, 0x80, (IntPtr)1, grande);     // WM_SETICON, ICON_BIG
+                if (pequeno != IntPtr.Zero) SendMessage(h, 0x80, (IntPtr)0, pequeno);   // ICON_SMALL
+                achou = true;
+            }
+            return true;
+        }, IntPtr.Zero);
+        return achou;
+    }
+}
+'@
+    }
+    try { [InFormaJanela]::Definir($Avd, $Icone) } catch { $false }
+}
+
+# Mesmo ícone, para uma janela nossa (o Form.Icon do .NET estraga .ico com PNG dentro).
+function Set-IconeDoHandle([IntPtr]$Handle, [string]$Icone) {
+    [void](Set-IconeDaJanela '' $Icone)       # garante que o tipo C# está compilado (não acha janela nenhuma e tudo bem)
+    try { [InFormaJanela]::DefinirPorHandle($Handle, $Icone) } catch { $false }
+}
+
+# Espera $Segundos deixando a tela viva (no lugar de Start-Sleep, que a congelaria).
+function Wait-ComTela($T, [double]$Segundos) {
+    $ate = (Get-Date).AddSeconds($Segundos)
+    while ((Get-Date) -lt $ate) { Start-Sleep -Milliseconds 100; Update-TelaCarregando $T }
+}
+
 # Roda o sdkmanager capturando a saída em blocos (ela usa retorno de carro para redesenhar a barra, então não vem em linhas).
 # $AoSaida recebe cada bloco de texto, já sem códigos ANSI. Devolve @{ Codigo; Final } (Final = últimos ~4 KB, para diagnóstico).
 # Bytes recebidos pela rede (placas físicas). Serve de medidor de progresso do sdkmanager: com a saída redirecionada ele
@@ -286,4 +448,29 @@ function Test-Aceleracao($P) {
 function Get-EmuladorAtivo($P) {
     Get-Process -Name 'qemu-system-x86_64*', 'emulator*' -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -and $_.Path.StartsWith($P.Raiz, [StringComparison]::OrdinalIgnoreCase) }
+}
+
+# Qual aparelho está aberto: 'Tablet', 'Celular' ou $null. Lê o -avd da linha de comando do qemu (só desta instalação).
+function Get-AparelhoAberto($P) {
+    $q = @(Get-Process -Name 'qemu-system-x86_64*' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($P.Raiz, [StringComparison]::OrdinalIgnoreCase) })
+    if ($q.Count -eq 0) { return $null }       # barato: só consulta o WMI quando há um qemu nosso
+    foreach ($id in $q.Id) {
+        $w = Get-CimInstance Win32_Process -Filter "ProcessId = $id" -ErrorAction SilentlyContinue
+        if ($w -and $w.CommandLine -match '-avd\s+(\S+)') {
+            $a = $Cfg.Avds | Where-Object { $_.Nome -eq $Matches[1] } | Select-Object -First 1
+            if ($a) { return $a.Chave }
+        }
+    }
+    $null
+}
+
+# Fecha o emulador pelo console (guarda o estado do aparelho) e espera sair; se não sair em 40 s, força.
+function Stop-Emulador($P, [scriptblock]$AoEsperar = $null) {
+    $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    try {
+        & $P.Adb emu kill 2>&1 | Out-Null
+        $ate = (Get-Date).AddSeconds(40)
+        while (@(Get-EmuladorAtivo $P).Count -gt 0 -and (Get-Date) -lt $ate) { Start-Sleep -Milliseconds 200; if ($AoEsperar) { & $AoEsperar } }
+        Get-EmuladorAtivo $P | Stop-Process -Force -ErrorAction SilentlyContinue
+    } finally { $ErrorActionPreference = $antes }
 }

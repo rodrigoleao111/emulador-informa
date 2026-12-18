@@ -6,11 +6,16 @@
 # O mesmo vale para o celular: 720x1600 a 320 dpi = 360x800 dp.
 
 $Cfg = @{
-    Versao           = '1.1.0'
+    Versao           = '1.1.1'
 
     # Atualização: a cada abertura do emulador, pergunta ao GitHub qual é o último release (página /releases/latest, que
     # responde com um redirecionamento para a tag; não usa a API, então não tem limite de consultas por IP). Os releases
     # trazem o instalador e o .sha256 dele. Em teste, a variável de ambiente INFORMA_EMU_REPO_URL aponta para um servidor local.
+    # Posição inicial do GPS dos aparelhos: R. da Guia, 142, Bairro do Recife (CEP 50030-210). Coordenadas do OpenStreetMap para a
+    # rua nesse CEP (o mapa não localiza o número 142: o ponto é da rua, a algumas dezenas de metros). Texto, e não número, para
+    # o ponto decimal nunca virar vírgula na linha de comando. O padrão do emulador é a Califórnia.
+    Localizacao = @{ Latitude = '-8.0618788'; Longitude = '-34.8720034'; Descricao = 'In Forma, R. da Guia, 142, Recife' }
+
     RepoUrl              = 'https://github.com/rodrigoleao111/emulador-informa'
     AtualizacaoTimeoutMs = 4000
 
@@ -47,3 +52,4 @@ $Cfg = @{
         @{ Chave = 'Celular'; Nome = 'InForma_Celular'; Dispositivo = 'pixel_7';      Largura = 720;  Altura = 1600; Densidade = 320; Orientacao = 'portrait';  RamMB = 2048; Nucleos = 2; DiscoDados = '4G' }
     )
 }
+
