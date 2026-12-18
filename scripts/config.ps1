@@ -1,0 +1,49 @@
+﻿# Configuração única do pacote "Emulador In Forma".
+# Para trocar a versão do Android, o tamanho da RAM ou a resolução, mexa só aqui.
+#
+# Por que resolução menor: o app foi validado em 1920x1200 a 320 dpi (960x600 dp). Em 1280x800 a 213 dpi
+# a tela tem as mesmas dimensões em dp (o layout não muda), com menos da metade dos pixels para renderizar.
+# O mesmo vale para o celular: 720x1600 a 320 dpi = 360x800 dp.
+
+$Cfg = @{
+    Versao           = '1.1.0'
+
+    # Atualização: a cada abertura do emulador, pergunta ao GitHub qual é o último release (página /releases/latest, que
+    # responde com um redirecionamento para a tag; não usa a API, então não tem limite de consultas por IP). Os releases
+    # trazem o instalador e o .sha256 dele. Em teste, a variável de ambiente INFORMA_EMU_REPO_URL aponta para um servidor local.
+    RepoUrl              = 'https://github.com/rodrigoleao111/emulador-informa'
+    AtualizacaoTimeoutMs = 4000
+
+    # Baixados na instalação (não vão dentro do instalador: os termos do SDK do Google restringem redistribuição).
+    JdkUrl           = 'https://aka.ms/download-jdk/microsoft-jdk-17-windows-x64.zip'
+    CmdlineToolsUrl  = 'https://dl.google.com/android/repository/commandlinetools-win-17093898_latest.zip'
+    CmdlineToolsSha1 = '967ec3b35648fec8bb5720e2745b04073767a1ce'
+
+    # google_apis_playstore = traz o app Google Maps (com.google.android.apps.maps), que o EqM Móvel abre para traçar rota.
+    # Conferido numa imagem android-35 google_apis_playstore; a variante google_apis (sem Play Store) NÃO foi conferida.
+    Imagem           = 'system-images;android-35;google_apis_playstore;x86_64'
+
+    # Apps do Google que vêm na imagem e o CS não usa; são desligados no primeiro boot de cada aparelho (consomem RAM).
+    # Maps, Chrome, Play Store, Play Services, busca, agenda e contatos ficam.
+    AppsDesligar     = @(
+        'com.google.android.youtube', 'com.google.android.apps.youtube.music', 'com.google.android.apps.youtube.kids',
+        'com.google.android.apps.photos', 'com.google.android.apps.docs', 'com.google.android.gm',
+        'com.google.android.apps.chromecast.app'
+    )
+    Pacotes          = @('platform-tools', 'emulator')
+    # Soma aproximada do que o sdkmanager baixa (platform-tools 8 MB + emulador 436 MB + imagem 1,6 GB, medido em 17/12/2026).
+    # Só calibra a barra de progresso; se a imagem mudar, ajuste aqui.
+    DownloadMB       = 2100
+
+    # Requisitos da máquina
+    # Medido: depois de abrir os dois aparelhos uma vez a pasta chegou a 10,8 GB (SDK 3,4 GB + o resto nos AVDs, provavelmente
+    # o snapshot do quick boot, ~2 GB por aparelho com 2 GB de RAM), mais ~2,5 GB de downloads temporários durante a instalação.
+    EspacoMinimoGB   = 15
+    RamMinimaGB      = 4
+    RamRecomendadaGB = 8
+
+    Avds = @(
+        @{ Chave = 'Tablet';  Nome = 'InForma_Tablet';  Dispositivo = 'pixel_tablet'; Largura = 1280; Altura = 800;  Densidade = 213; Orientacao = 'landscape'; RamMB = 2048; Nucleos = 2; DiscoDados = '4G' },
+        @{ Chave = 'Celular'; Nome = 'InForma_Celular'; Dispositivo = 'pixel_7';      Largura = 720;  Altura = 1600; Densidade = 320; Orientacao = 'portrait';  RamMB = 2048; Nucleos = 2; DiscoDados = '4G' }
+    )
+}

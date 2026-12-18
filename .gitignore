@@ -1,0 +1,12 @@
+# Instaladores gerados (vão como anexo do release, não no repositório)
+dist/
+*.exe
+*.sha256
+
+# Os .ico saem dos PNGs em recursos/icones pelo build.ps1
+recursos/icones/*.ico
+
+# Sobras de teste
+logs/
+tmp/
+*.log

@@ -1,0 +1,19 @@
+﻿EMULADOR IN FORMA - TERMOS DE USO DOS COMPONENTES
+
+Este instalador monta um emulador Android para uso interno da In Forma (testes e demonstrações). Ele NÃO contém software do Google: durante a instalação ele baixa os componentes diretamente dos servidores oficiais.
+
+O que será baixado e instalado no seu computador:
+
+  1. Android command-line tools, Android Emulator, Platform-Tools e a imagem de sistema "Google APIs Intel x86_64 Atom" (Android 15), do Google.
+     Sujeitos ao Android Software Development Kit License Agreement, disponível em:
+     https://developer.android.com/studio/terms
+
+  2. Microsoft Build of OpenJDK 17, usado só durante a instalação e removido ao final.
+     Licença GPLv2 com Classpath Exception:
+     https://www.microsoft.com/openjdk
+
+Ao clicar em "Eu aceito o acordo", você declara que leu e aceita os termos acima em relação aos componentes do Google e da Microsoft.
+
+Requisitos: acesso à internet durante a instalação (cerca de 2 GB de download), pelo menos 15 GB livres em disco, 4 GB de memória (8 GB recomendado) e a virtualização do processador ativada. Se o Windows pedir, será necessário ativar o recurso "Plataforma de Hipervisor do Windows" e reiniciar o computador.
+
+Desinstalar remove o emulador, os aparelhos virtuais e todos os dados que estiverem dentro deles.
