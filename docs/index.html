@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emulador In Forma — baixar</title>
+<meta name="description" content="Tablet e celular Android prontos para apresentar e testar o EqM Móvel, sem Android Studio e sem anúncios. Baixe a versão mais recente.">
+<style>
+  :root {
+    --azul: #003b72; --azul-escuro: #022a52; --azul-claro: #e8eff7;
+    --verde: #b4d11b; --verde-escuro: #94ad10;
+    --texto: #1c2733; --suave: #5b6b7b; --linha: #d9e1ea; --fundo: #f6f8fb;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 16px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: var(--texto); background: #fff; }
+  a { color: var(--azul); }
+  code { font: 0.9em Consolas, "Cascadia Mono", monospace; background: var(--azul-claro); padding: 0.1em 0.4em; border-radius: 4px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  header.topo { background: #fff; border-bottom: 1px solid var(--linha); }
+  header.topo .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
+  header.topo img { height: 38px; width: auto; display: block; }
+  header.topo nav a { margin-left: 22px; text-decoration: none; font-size: 15px; color: var(--suave); }
+  header.topo nav a:hover { color: var(--azul); }
+
+  .heroi { background: linear-gradient(135deg, var(--azul-escuro), var(--azul) 60%, #0a5aa6); color: #fff; }
+  .heroi .wrap { display: grid; grid-template-columns: 1.15fr 1fr; gap: 48px; align-items: center; padding-top: 64px; padding-bottom: 72px; }
+  .heroi h1 { font-size: clamp(32px, 5vw, 46px); line-height: 1.12; margin: 0 0 16px; letter-spacing: -0.02em; }
+  .heroi p.sub { font-size: 19px; color: #d3e2f2; margin: 0 0 20px; max-width: 34em; }
+  .heroi ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; color: #e8f0f9; }
+  .heroi li { position: relative; padding-left: 22px; }
+  .heroi li::before { content: ""; position: absolute; left: 0; top: 0.65em; width: 8px; height: 8px; border-radius: 50%; background: var(--verde); }
+
+  .cartao { background: #fff; color: var(--texto); border-radius: 14px; padding: 28px; box-shadow: 0 18px 50px rgba(0, 20, 50, 0.35); }
+  .cartao .rotulo { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--suave); margin: 0 0 4px; }
+  .cartao .versao { font-size: 30px; font-weight: 600; margin: 0 0 2px; color: var(--azul); }
+  .cartao .meta { color: var(--suave); font-size: 14px; margin: 0 0 20px; min-height: 1.5em; }
+  .botao { display: block; text-align: center; background: var(--verde); color: var(--azul-escuro); font-weight: 700; font-size: 18px; text-decoration: none; padding: 15px 20px; border-radius: 10px; transition: background 0.15s; }
+  .botao:hover, .botao:focus-visible { background: var(--verde-escuro); }
+  .botao:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
+  .cartao .rodape { margin: 16px 0 0; font-size: 14px; color: var(--suave); }
+  .cartao .rodape a { white-space: nowrap; }
+  .aviso-consulta { display: none; margin: 14px 0 0; font-size: 14px; color: #7a4b00; background: #fff4de; border-radius: 8px; padding: 8px 12px; }
+
+  section { padding: 56px 0; }
+  section.cinza { background: var(--fundo); }
+  h2 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; color: var(--azul); letter-spacing: -0.01em; }
+  h2 + .grade, h2 + details { margin-top: 24px; }
+  .intro { color: var(--suave); margin: 0 0 28px; max-width: 42em; }
+
+  ol.passos { list-style: none; counter-reset: p; padding: 0; margin: 0; display: grid; gap: 14px; }
+  ol.passos li { counter-increment: p; position: relative; background: #fff; border: 1px solid var(--linha); border-radius: 12px; padding: 16px 20px 16px 68px; }
+  section.cinza ol.passos li { background: #fff; }
+  ol.passos li::before { content: counter(p); position: absolute; left: 20px; top: 16px; width: 34px; height: 34px; border-radius: 50%; background: var(--azul); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  ol.passos strong { display: block; color: var(--azul); }
+
+  .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .item { border: 1px solid var(--linha); border-radius: 12px; padding: 18px 20px; background: #fff; }
+  .item h3 { margin: 0 0 6px; font-size: 17px; color: var(--azul); }
+  .item p { margin: 0; color: var(--suave); font-size: 15px; }
+
+  table.req { border-collapse: collapse; width: 100%; background: #fff; border: 1px solid var(--linha); border-radius: 12px; overflow: hidden; }
+  table.req th, table.req td { text-align: left; padding: 12px 18px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  table.req th { width: 34%; color: var(--azul); font-weight: 600; background: #fbfcfe; }
+  table.req tr:last-child th, table.req tr:last-child td { border-bottom: 0; }
+
+  details { background: #fff; border: 1px solid var(--linha); border-radius: 12px; padding: 14px 20px; margin-bottom: 10px; }
+  details summary { cursor: pointer; font-weight: 600; color: var(--azul); }
+  details p { margin: 10px 0 0; color: var(--texto); }
+
+  #notas ul { margin: 0.4em 0 0.8em; padding-left: 1.2em; }
+  #notas h4 { margin: 1em 0 0.2em; color: var(--azul); }
+  #notas li { margin: 0.25em 0; }
+  .vazio { color: var(--suave); }
+
+  footer { background: var(--azul-escuro); color: #b9cbe0; padding: 32px 0; font-size: 14px; }
+  footer a { color: #fff; }
+
+  @media (max-width: 800px) {
+    .heroi .wrap { grid-template-columns: 1fr; gap: 32px; padding-top: 40px; padding-bottom: 48px; }
+    header.topo nav { display: none; }
+    section { padding: 40px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="wrap">
+    <img src="img/logo-informa.png" alt="In Forma">
+    <nav aria-label="Seções">
+      <a href="#instalar">Como instalar</a>
+      <a href="#requisitos">Requisitos</a>
+      <a href="#duvidas">Dúvidas</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="heroi">
+    <div class="wrap">
+      <div>
+        <h1>Emulador In Forma</h1>
+        <p class="sub">Tablet e celular Android prontos para apresentar e testar o EqM Móvel, sem Android Studio e sem anúncios.</p>
+        <ul>
+          <li>Um tablet e um celular, leves o bastante para PCs simples</li>
+          <li>Molduras, papel de parede da In Forma e localização já configurados</li>
+          <li>Google Maps e Play Store inclusos</li>
+          <li>Avisa quando sai versão nova</li>
+        </ul>
+      </div>
+
+      <div class="cartao" aria-live="polite">
+        <p class="rotulo">Versão mais recente</p>
+        <p class="versao" id="versao">&nbsp;</p>
+        <p class="meta" id="meta">Consultando…</p>
+        <a class="botao" id="baixar" href="https://github.com/rodrigoleao111/emulador-informa/releases/latest">Baixar o instalador para Windows</a>
+        <p class="aviso-consulta" id="aviso">Não consegui consultar a versão agora. O botão acima abre a página do release mais recente, de onde o arquivo também pode ser baixado.</p>
+        <p class="rodape" id="rodape">Windows 10 ou 11, 64 bits. O instalador baixa o Android dos servidores do Google.</p>
+      </div>
+    </div>
+  </div>
+
+  <section id="instalar">
+    <div class="wrap">
+      <h2>Como instalar</h2>
+      <p class="intro">Leva alguns minutos e só é feito uma vez. Não precisa de administrador, exceto para ligar a virtualização do Windows, se ela estiver desligada.</p>
+      <ol class="passos">
+        <li><strong>Baixe e abra o instalador</strong>O Windows pode mostrar "O Windows protegeu o computador", porque o instalador ainda não tem assinatura digital. Clique em <em>Mais informações</em> e depois em <em>Executar assim mesmo</em>.</li>
+        <li><strong>Aceite os termos</strong>São os termos do Google e da Microsoft. Os componentes do Android não vão dentro do instalador: são baixados dos servidores oficiais do Google, cerca de 2,5 GB, então é preciso estar com internet.</li>
+        <li><strong>Espere a instalação</strong>A barra de progresso aparece no próprio assistente. Se o Windows pedir para ativar a <em>Plataforma de Hipervisor</em>, aceite (pede permissão de administrador) e reinicie o computador antes de abrir o emulador.</li>
+        <li><strong>Escolha qual emulador abrir</strong>Na última página, escolha Tablet, Celular ou nenhum. Na primeira abertura de cada aparelho o Android se prepara e a janela fica preta por alguns minutos: é normal. Nas próximas vezes abre em cerca de um minuto.</li>
+        <li><strong>Use o painel</strong>O atalho <em>Emulador In Forma</em> no menu Iniciar abre o painel: abrir e fechar o tablet ou o celular, trocar a moldura em <em>Aparência</em>, restaurar o aparelho e verificar atualizações.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="cinza" id="requisitos">
+    <div class="wrap">
+      <h2>Requisitos</h2>
+      <p class="intro">Foi pensado para computadores simples: só um aparelho fica aberto por vez.</p>
+      <table class="req">
+        <tr><th>Sistema</th><td>Windows 10 ou 11, 64 bits</td></tr>
+        <tr><th>Memória</th><td>4 GB de RAM no mínimo; 8 GB recomendado</td></tr>
+        <tr><th>Espaço em disco</th><td>15 GB livres (depois de usar os dois aparelhos, a instalação ocupa cerca de 11 GB)</td></tr>
+        <tr><th>Virtualização</th><td>Ativa na BIOS (VT-x ou AMD-V) e a Plataforma de Hipervisor do Windows ligada. O instalador confere e oferece ligar</td></tr>
+        <tr><th>Internet</th><td>Acesso a <code>dl.google.com</code> durante a instalação</td></tr>
+      </table>
+      <p class="intro" style="margin-top:16px">O aplicativo EqM Móvel (APK) não faz parte do pacote: instale-o no emulador pelo caminho de sempre.</p>
+    </div>
+  </section>
+
+  <section id="novidades">
+    <div class="wrap">
+      <h2>O que tem de novo</h2>
+      <p class="intro" id="novidades-titulo">Notas da versão mais recente.</p>
+      <div id="notas" class="vazio">Carregando…</div>
+      <p><a href="https://github.com/rodrigoleao111/emulador-informa/releases">Todas as versões</a></p>
+    </div>
+  </section>
+
+  <section class="cinza">
+    <div class="wrap">
+      <h2>O que vem no pacote</h2>
+      <div class="grade">
+        <div class="item"><h3>Tablet e celular</h3><p>Tablet de 1280x800 e celular de 720x1600, com Android 15 e Play Store.</p></div>
+        <div class="item"><h3>Molduras</h3><p>Escolha a moldura (preta, prata, azul In Forma ou nenhuma) em <em>Aparência</em>. Dá para criar outras copiando uma pasta.</p></div>
+        <div class="item"><h3>Pronto para apresentar</h3><p>Papel de parede da In Forma, tela inicial sem widgets e GPS já na In Forma, no Recife Antigo.</p></div>
+        <div class="item"><h3>Atualiza sozinho</h3><p>Ao abrir o emulador, o painel avisa quando há versão nova e atualiza sem apagar os aparelhos.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="duvidas">
+    <div class="wrap">
+      <h2>Dúvidas comuns</h2>
+      <details>
+        <summary>O emulador não abre ou fecha logo depois de abrir</summary>
+        <p>Quase sempre é a virtualização. Confira se ela está ativa na BIOS e se a <em>Plataforma de Hipervisor do Windows</em> está ligada (reinicie o PC depois de ligá-la). Se ainda assim não abrir, o painel tem a opção de <em>modo compatibilidade</em>, que usa um desenho de tela mais simples.</p>
+      </details>
+      <details>
+        <summary>A janela fica preta ao abrir</summary>
+        <p>Na primeira abertura de cada aparelho o Android leva alguns minutos para se preparar, e a janela fica preta nesse tempo. Uma janela de "Abrindo…" acompanha o processo. Se quiser desistir, use o "x" dela.</p>
+      </details>
+      <details>
+        <summary>O Google Maps abre pedindo login</summary>
+        <p>Num aparelho novo o Maps mostra uma tela "Make it your map". Toque em <em>SKIP</em> uma vez e ele funciona normalmente. Isso se repete só depois de <em>Restaurar aparelho</em>.</p>
+      </details>
+      <details>
+        <summary>Como volto o aparelho ao estado de fábrica?</summary>
+        <p>No painel, use <em>Restaurar aparelho</em>. Isso apaga tudo o que foi feito nele (apps, dados e logins) e o aparelho volta como no primeiro dia.</p>
+      </details>
+      <details>
+        <summary>Como atualizo para uma versão nova?</summary>
+        <p>Ao abrir o emulador, o painel avisa e pergunta "Atualizar agora?". Também dá para baixar o instalador novo aqui e executá-lo por cima da instalação existente; os aparelhos são mantidos.</p>
+      </details>
+      <details>
+        <summary>Como confiro que o arquivo baixado está íntegro?</summary>
+        <p>Ao lado do instalador há um arquivo <code>.sha256</code> na página do release. No PowerShell, rode <code id="cmd-hash">Get-FileHash .\Instalar-Emulador-InForma-X.Y.Z.exe -Algorithm SHA256</code> e compare o resultado com o conteúdo desse arquivo.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Emulador In Forma · <a href="https://github.com/rodrigoleao111/emulador-informa">código e documentação no GitHub</a> ·
+    <a href="https://github.com/rodrigoleao111/emulador-informa/releases">versões anteriores</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var REPO = "rodrigoleao111/emulador-informa";
+  var $ = function (id) { return document.getElementById(id); };
+
+  // Texto simples com **negrito** e `código`, sem innerHTML: o texto vem do GitHub e é tratado só como texto.
+  function comFormato(el, texto) {
+    var partes = texto.split(/(\*\*[^*]+\*\*|`[^`]+`)/);
+    partes.forEach(function (p) {
+      if (!p) return;
+      if (p.indexOf("**") === 0) { var s = document.createElement("strong"); s.textContent = p.slice(2, -2); el.appendChild(s); }
+      else if (p.charAt(0) === "`") { var c = document.createElement("code"); c.textContent = p.slice(1, -1); el.appendChild(c); }
+      else el.appendChild(document.createTextNode(p));
+    });
+  }
+
+  function mostrarNotas(corpo) {
+    var alvo = $("notas");
+    alvo.textContent = "";
+    alvo.className = "";
+    var lista = null, titulos = 0, fim = false;
+    (corpo || "").split(/\r?\n/).forEach(function (linha) {
+      if (fim) return;
+      linha = linha.replace(/\s+$/, "");
+      var m;
+      if ((m = linha.match(/^#{1,6}\s+(.*)$/))) {
+        lista = null;
+        titulos++;
+        if (titulos > 1) { fim = true; return; }
+      } else if ((m = linha.match(/^[-*]\s+(.*)$/))) {
+        if (!lista) { lista = document.createElement("ul"); alvo.appendChild(lista); }
+        var li = document.createElement("li"); comFormato(li, m[1]); lista.appendChild(li);
+      } else if (linha) {
+        lista = null;
+        var p = document.createElement("p"); comFormato(p, linha); alvo.appendChild(p);
+      }
+    });
+    if (!alvo.children.length) { alvo.className = "vazio"; alvo.textContent = "Esta versão não traz notas."; }
+  }
+
+  function falhou() {
+    $("versao").textContent = "Última versão";
+    $("meta").textContent = "";
+    $("aviso").style.display = "block";
+    $("notas").className = "vazio";
+    $("notas").textContent = "Não consegui carregar as notas agora. Elas estão na página do release.";
+  }
+
+  var pedido = new XMLHttpRequest();
+  pedido.open("GET", "https://api.github.com/repos/" + REPO + "/releases/latest");
+  pedido.setRequestHeader("Accept", "application/vnd.github+json");
+  pedido.onload = function () {
+    try {
+      if (pedido.status !== 200) throw new Error("status " + pedido.status);
+      var r = JSON.parse(pedido.responseText);
+      var exe = (r.assets || []).filter(function (a) { return /\.exe$/i.test(a.name); })[0];
+      if (!exe) throw new Error("sem instalador");
+      var versao = String(r.tag_name || "").replace(/^v/i, "");
+      var data = r.published_at ? new Date(r.published_at).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" }) : "";
+      var mb = (exe.size / (1024 * 1024)).toFixed(1).replace(".", ",");
+      $("versao").textContent = "Versão " + versao;
+      $("meta").textContent = [data && "publicada em " + data, mb + " MB"].filter(Boolean).join(" · ");
+      var botao = $("baixar");
+      botao.href = exe.browser_download_url;
+      botao.textContent = "Baixar o instalador " + versao;
+      var sha = (r.assets || []).filter(function (a) { return /\.sha256$/i.test(a.name); })[0];
+      if (sha) {
+        var rodape = $("rodape");
+        rodape.appendChild(document.createTextNode(" "));
+        var a = document.createElement("a"); a.href = sha.browser_download_url; a.textContent = "Conferir o SHA-256"; rodape.appendChild(a);
+      }
+      $("cmd-hash").textContent = "Get-FileHash .\\" + exe.name + " -Algorithm SHA256";
+      $("novidades-titulo").textContent = "Notas da versão " + versao + ".";
+      mostrarNotas(r.body);
+    } catch (e) { falhou(); }
+  };
+  pedido.onerror = falhou;
+  pedido.send();
+})();
+</script>
+</body>
+</html>
