@@ -23,6 +23,11 @@
 # botão ou pelo da barra lateral do emulador) a janela é conferida: em pé ela fica bem mais alta e pode passar da borda do monitor, então,
 # se não couber na área útil (com o espaço dos botões em cima), é reduzida na mesma proporção e puxada para dentro.
 #
+# Quinto serviço: o passeio pelos botões. Quando a apresentação (Apresentacao.ps1) deixa o recado home\passeio.sinal (a pessoa aceitou ver os
+# botões), e o Iniciar.ps1 já terminou de preparar o aparelho, este script mostra um balão por vez apontando para o botão de verdade, com um
+# anel que pulsa em volta dele (passeio-logica.ps1 decide os passos e a posição; passeio-janelas.ps1 desenha). Ao concluir ou pular, o
+# passeio deixa de estar pendente; se o emulador fechar no meio, ele fica pendente e recomeça na próxima abertura.
+#
 # Os botões, da direita para a esquerda: fechar o emulador (X), configurações (engrenagem: abre as "Extended Controls", o botão "..." da
 # barra lateral, que continua escondida: o clique é mandado à janela dela por mensagem), print e girar.
 #
@@ -36,6 +41,8 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 . "$PSScriptRoot\config.ps1"
 . "$PSScriptRoot\lib.ps1"
+. "$PSScriptRoot\apresentacao-logica.ps1"
+. "$PSScriptRoot\passeio-logica.ps1"
 
 # Uma barra só por emulador: se já há um acompanhante rodando (emulador anterior ainda fechando), espera ele sair.
 $script:Mutex = New-Object Threading.Mutex($false, 'Local\InFormaEmuladorBarra')
@@ -426,6 +433,111 @@ function Set-JanelaNaTela($Janela, [double]$Esc, $Area = $null) {
     Write-Log "janela ajustada ao monitor: ${w}x$h (escala $([Math]::Round($r, 2))) em $x,$y; área $($Area.Width)x$($Area.Height)"
 }
 
+# ---------------------------------------------------------------- O passeio pelos botões
+$script:Passeio = $null; $script:Balao = $null; $script:Anel = $null; $script:Cartao = $null
+$script:ProximoSinal = Get-Date; $script:PassoMostrado = ''; $script:UltimaPosicao = ''
+
+# O Iniciar.ps1 deixa home\iniciando.flag enquanto prepara o aparelho (tela de carregando aberta). O passeio espera ela sumir, para os balões
+# não aparecerem por cima de um Android ainda ligando. Uma marca com mais de 10 minutos é de uma abertura que morreu: não vale.
+function Test-IniciandoAparelho {
+    $f = Join-Path $P.Home 'iniciando.flag'
+    try { (Test-Path -LiteralPath $f) -and (((Get-Date) - (Get-Item -LiteralPath $f).LastWriteTime).TotalMinutes -lt 10) } catch { $false }
+}
+function Get-RetDoControle($C) { @{ L = $C.Left; T = $C.Top; R = $C.Left + $C.Width; B = $C.Top + $C.Height } }
+
+# O retângulo (na tela) e o tipo do alvo de um passo; $null se ele não existe agora (o passo é então descartado).
+function Get-AlvoDoPasseio([string]$Alvo, $Rm, [double]$K) {
+    $botoes = @{ 'btn-girar' = $btnGirar; 'btn-print' = $btnPrint; 'btn-config' = $btn; 'btn-fechar' = $btnFechar }
+    if ($botoes.ContainsKey($Alvo)) { $c = $botoes[$Alvo]; if ($c.Visible) { return @{ Ret = (Get-RetDoControle $c); Tipo = 'botao' } } else { return $null } }
+    $janela = @{ L = $Rm.L; T = $Rm.T; R = $Rm.R; B = $Rm.B }
+    if ($Alvo -eq 'janela-emulador') { return @{ Ret = $janela; Tipo = 'janela' } }
+    # Os balões da moldura só existem com moldura: sem ela (skin "sem moldura") não há botão do painel nem faixa de navegação desenhada,
+    # e apontar para a parte de baixo da tela do Android não explicaria nada. O passo é descartado.
+    if ($Alvo -eq 'moldura-painel') { if ($ov.Visible) { return @{ Ret = (Get-RetDoControle $ov); Tipo = 'botao' } } else { return $null } }
+    if ($Alvo -eq 'moldura-navegacao') {
+        if (-not $ov.Visible) { return $null }
+        return @{ Ret = (Get-RetanguloDaNavegacao $janela (Get-RetDoControle $ov) $K); Tipo = 'navegacao' }
+    }
+    # A quina de baixo, à direita: onde se segura para redimensionar a janela do emulador.
+    if ($Alvo -eq 'canto-da-janela') {
+        $lado = [int](40 * $K)
+        return @{ Ret = @{ L = $Rm.R - $lado; T = $Rm.B - $lado; R = $Rm.R; B = $Rm.B }; Tipo = 'botao' }
+    }
+    $null
+}
+
+# Os cliques do balão só marcam a ação; quem fecha e descarta as janelas é a volta seguinte do laço (não se descarta uma janela de dentro do evento dela).
+function Invoke-AcaoDoPasseio([string]$Acao) { if ($script:Passeio) { [void](Step-Passeio $script:Passeio $Acao); $script:PassoMostrado = '' } }
+
+function Start-Passeio {
+    $s = Read-SinalDoPasseio $P
+    if (-not $s) { return }
+    $baloes = @(Get-BaloesDoRecado $P $s.Ids)
+    if ($baloes.Count -eq 0) { Write-Log 'passeio: o recado não tem nenhum passo válido, dispensado' 'AVISO'; [void](Set-PasseioConcluido $P); return }
+    try {
+        . "$PSScriptRoot\passeio-janelas.ps1"      # só compila quando há passeio: quem nunca o faz não paga o tempo
+        $script:Balao = New-Object InForma.BalaoPasseio
+        $script:Anel = New-Object InForma.AnelPasseio
+        $script:Balao.Add_Proximo({ Invoke-AcaoDoPasseio 'Proximo' })
+        $script:Balao.Add_Voltar({ Invoke-AcaoDoPasseio 'Voltar' })
+        $script:Balao.Add_Pular({ Invoke-AcaoDoPasseio 'Pular' })
+    } catch {
+        Write-LogErro 'passeio: não consegui criar as janelas' $_
+        $script:Balao = $null; $script:Anel = $null; return
+    }
+    $script:Passeio = New-Passeio $baloes; $script:PassoMostrado = ''; $script:UltimaPosicao = ''
+    Write-Log "passeio: começou com $($baloes.Count) passos"
+}
+
+function Hide-Passeio { foreach ($z in @($script:Balao, $script:Anel)) { if ($z -and $z.Visible) { $z.Hide() } } }
+
+# $Como: 'Concluido' | 'Pulado' (a pessoa terminou ou dispensou: não volta mais) | 'Interrompido' (o emulador fechou: fica pendente).
+function Stop-Passeio([string]$Como) {
+    Write-Log "passeio: $Como"
+    if ($Como -ne 'Interrompido') { [void](Set-PasseioConcluido $P) }
+    foreach ($z in @($script:Balao, $script:Anel)) { if ($z) { try { $z.Hide(); $z.Dispose() } catch { } } }
+    $script:Balao = $null; $script:Anel = $null; $script:Passeio = $null
+}
+
+# Chamado a cada volta do laço com a janela do emulador visível e os botões já no lugar.
+function Update-Passeio($Principal, $Rm, [double]$K) {
+    if ($script:Passeio) {
+        if ($script:Passeio.Fim) { Stop-Passeio $script:Passeio.Fim; return }
+    } else {
+        if ((Get-Date) -lt $script:ProximoSinal) { return }
+        $script:ProximoSinal = (Get-Date).AddSeconds(1)
+        if (-not (Test-Path -LiteralPath (Get-ArquivoDoSinal $P))) { return }
+        if (Test-IniciandoAparelho) { return }
+        Start-Passeio
+        if (-not $script:Passeio) { return }
+    }
+    $passo = Get-PassoDoPasseio $script:Passeio
+    $alvo = Get-AlvoDoPasseio $passo.Alvo $Rm $K
+    if (-not $alvo) {
+        Write-Log "passeio: o alvo '$($passo.Alvo)' não existe agora, passo descartado" 'AVISO'
+        [void](Remove-PassoDoPasseio $script:Passeio); $script:PassoMostrado = ''; return
+    }
+    $n = $script:Passeio.Passos.Count; $i = $script:Passeio.Indice
+    if ("$i/$n" -ne $script:PassoMostrado) {
+        $b = $script:Balao
+        $b.Titulo = $passo.Titulo; $b.Texto = $passo.Texto; $b.Contador = "$($i + 1) de $n"; $b.TemVoltar = ($i -gt 0)
+        $b.TextoPrimario = Get-TextoDoBotaoPrincipal $script:Passeio
+        $script:Cartao = $b.Preparar(); $script:PassoMostrado = "$i/$n"; $script:UltimaPosicao = ''
+        Write-Log "passeio: passo $($i + 1) de $n ($($passo.Id))"
+    }
+    $wa = [System.Windows.Forms.Screen]::FromHandle($Principal).WorkingArea
+    $area = @{ L = $wa.Left; T = $wa.Top; R = $wa.Right; B = $wa.Bottom }
+    $pos = Get-PosicaoDoBalao $alvo.Ret @{ W = $script:Cartao.Width; H = $script:Cartao.Height } $area $K $alvo.Tipo
+    $assinatura = "$($pos.X),$($pos.Y),$($pos.Lado),$($pos.Seta)"
+    if ($assinatura -ne $script:UltimaPosicao) { $script:Balao.Colocar($pos.X, $pos.Y, $pos.Lado, $pos.Seta); $script:UltimaPosicao = $assinatura }
+    $r = $alvo.Ret
+    $script:Anel.Definir((New-Object Drawing.Rectangle $r.L, $r.T, ($r.R - $r.L), ($r.B - $r.T)), ($alvo.Tipo -eq 'janela'))
+    if (-not $script:Anel.Visible) { $script:Anel.Show() }
+    if (-not $script:Balao.Visible) { $script:Balao.Show() }
+    # Ordem na pilha: balão, anel e só então os botões (a cada chamada a janela vai para logo acima da principal, então o primeiro fica no topo).
+    foreach ($z in @($script:Balao, $script:Anel, $btnFechar, $btn, $btnPrint, $btnGirar)) { if ($z.Visible) { [InForma.Janelas]::ColocarAcima($z.Handle, $Principal) } }
+}
+
 try {
     while ($true) {
         Start-Sleep -Milliseconds 120
@@ -448,6 +560,7 @@ try {
             if ($btnPrint.Visible) { $btnPrint.Hide() }
             if ($btnGirar.Visible) { $btnGirar.Hide() }
             if ($ov.Visible) { $ov.Hide() }
+            Hide-Passeio
             continue
         }
         $rm = [InForma.Janelas]::Retangulo($principal)
@@ -486,6 +599,7 @@ try {
             [InForma.Janelas]::ColocarAcima($bb.Handle, $principal)
             $x -= [int](6 * $k)
         }
+        try { Update-Passeio $principal $rm $k } catch { Write-LogErro 'passeio' $_; if ($script:Passeio) { Stop-Passeio 'Interrompido' } }
         # a orientação de agora é a da janela (mais larga que alta = deitado): o ícone e a dica mostram para onde o botão leva
         $emPe = (($rm.B - $rm.T) -gt ($rm.R - $rm.L))
         # mudou a orientação (por qualquer botão): confere se a janela ainda cabe no monitor, quando o emulador terminar de redimensioná-la
@@ -515,6 +629,7 @@ try {
     }
 }
 finally {
+    if ($script:Passeio) { Stop-Passeio 'Interrompido' }      # o emulador fechou no meio: o passeio segue pendente
     $ov.Dispose()
     $btnFechar.Dispose()
     $btnGirar.Dispose()

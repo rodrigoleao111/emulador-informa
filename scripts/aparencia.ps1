@@ -1,6 +1,6 @@
-﻿# Tela "Aparência": a pessoa escolhe a moldura (skin) dos aparelhos e se a barra lateral do emulador fica escondida.
-# Carregado com ponto pelo Painel.ps1, DEPOIS de ele compilar os controles InForma.Card e InForma.RoundButton e de definir as
-# cores e fontes ($corAzul, $fonte...). Lê as skins de {app}\skins (ver skins.ps1) a cada vez que abre: uma skin nova copiada
+﻿# Tela "Aparência": a pessoa escolhe a moldura (skin) dos aparelhos.
+# Carregado com ponto pelo Painel.ps1, DEPOIS de ele carregar o ui.ps1 (os controles InForma.Card e InForma.RoundButton, as cores e as
+# fontes: $corAzul, $fonte...). Lê as skins de {app}\skins (ver skins.ps1) a cada vez que abre: uma skin nova copiada
 # para lá aparece sozinha, sem reinstalar nada.
 #
 # A escolha é gravada em home\painel.json e vale na próxima abertura de um aparelho (o emulador lê a skin ao iniciar).

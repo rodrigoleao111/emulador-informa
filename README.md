@@ -4,9 +4,9 @@ Pacote que instala o emulador oficial do Android (AVD do Google, sem anúncios) 
 
 **Baixar a versão mais recente:** https://rodrigoleao111.github.io/emulador-informa (a página lê o último release do GitHub, então se atualiza sozinha a cada versão nova; o código dela está em `docs\index.html`).
 
-## Estado (18/12/2026)
+## Estado (21/12/2026)
 
-Versão atual: **1.2.0** (molduras e barra lateral escondida, papel de parede da In Forma, tela inicial sem widgets e "x" para cancelar a abertura; seções próprias abaixo). A atualização automática existe desde a 1.1.0; instalações 1.0.x não têm o atualizador e precisam rodar o instalador novo uma vez à mão.
+Versão em preparação: **1.3.0** (aparelho em português, fileira de botões, print, girar, manutenção e apresentação; seções próprias abaixo), ainda sem release. A última publicada é a **1.2.0** (molduras e barra lateral escondida, papel de parede da In Forma, tela inicial sem widgets e "x" para cancelar a abertura; seções próprias abaixo). A atualização automática existe desde a 1.1.0; instalações 1.0.x não têm o atualizador e precisam rodar o instalador novo uma vez à mão.
 
 > [!success] Teste completo feito em 17/12/2026, na máquina de desenvolvimento (31 GB de RAM, WHPX ativo, rede cabeada)
 > Versão 1.0.4, instalador de teste (`-Teste`, outro AppId), pasta isolada. Resultado: **instalação real com download concluída (289 s, `OK`), tablet e celular abrem pelos atalhos e funcionam, restaurar e desinstalar funcionam.** O que foi observado:
@@ -56,7 +56,7 @@ Passe `/LOG=arquivo` para ver no log do Inno cada linha de progresso que o assis
 
 ## Painel de controle (a partir da 1.1.1)
 
-O menu Iniciar tem um atalho só, **Emulador In Forma** (mais "Reparar instalação"), que abre o `Painel.ps1`: uma janela com dois cartões, Tablet e Celular, cada um com o estado (Aberto ou Fechado) e um botão (**Abrir**, **Fechar** ou **Trocar para este**, que fecha o aparelho aberto e abre o outro). Embaixo ficam **Restaurar aparelho** (pergunta qual e confirma antes de apagar), **Verificar atualizações** e a opção **Modo compatibilidade**, que o painel lembra em `home\painel.json`. Quando há versão nova, uma faixa azul no topo oferece **Atualizar**; a checagem roda em segundo plano, então a janela abre na hora mesmo sem internet.
+O menu Iniciar tem um atalho só, **Emulador In Forma** (mais "Reparar instalação"), que abre o `Painel.ps1`: uma janela com dois cartões, Tablet e Celular, cada um com o estado (Aberto ou Fechado) e um botão (**Abrir**, **Fechar** ou **Trocar para este**, que fecha o aparelho aberto e abre o outro). Embaixo ficam **Ver apresentação** (as boas-vindas de novo, a pedido; ver a seção da apresentação), **Restaurar aparelho** (pergunta qual e confirma antes de apagar), **Verificar atualizações** e a opção **Modo compatibilidade**, que o painel lembra em `home\painel.json`. Quando há versão nova, uma faixa azul no topo oferece **Atualizar**; a checagem roda em segundo plano, então a janela abre na hora mesmo sem internet.
 
 **O painel não tem lógica de boot:** chama o `Iniciar.ps1` (com `-SemAtualizacao`, porque o próprio painel já cuidou disso, e `-SemConfirmar` no restaurar, porque o painel já perguntou). Assim a tela de carregando, o ícone da barra, o GPS e o resto continuam num lugar só. Depois que o emulador abre, o painel **se fecha sozinho**: um PowerShell residente custaria ~70 MB de RAM num PC que já é fraco. Reabrir o atalho mostra o estado na hora (`Get-AparelhoAberto` lê o `-avd` da linha de comando do qemu). Só pode haver um painel aberto (mutex `Local\InFormaEmuladorPainel`).
 
@@ -71,7 +71,7 @@ Os atalhos antigos (Tablet, Celular, Modo compatibilidade, Restaurar, Verificar 
 
 ## Aparência: molduras (skins) e barra lateral escondida (a partir da 1.2.0)
 
-O botão **Aparência** do painel abre uma tela para escolher a moldura dos aparelhos: **Sem moldura** (padrão, a mais leve), **Preta**, **Prata** e **Azul In Forma** (com a logo da In Forma num selo branco no canto). A escolha vale na próxima abertura do aparelho e fica em `home\painel.json` (`Skin`). **Criar uma skin nova é copiar uma pasta e editar o `skin.json`**, sem mexer em código: ver `docs\criar-skin.md`.
+O botão **Aparência** do painel abre uma tela para escolher a moldura dos aparelhos: **Preta** (padrão desde a 1.3.0, porque o passeio pelos botões da apresentação aponta para a moldura), **Sem moldura** (a mais leve), **Prata** e **Azul In Forma** (com a logo da In Forma num selo branco no canto). A escolha vale na próxima abertura do aparelho e fica em `home\painel.json` (`Skin`). **Criar uma skin nova é copiar uma pasta e editar o `skin.json`**, sem mexer em código: ver `docs\criar-skin.md`.
 
 Como funciona: o emulador só lê skins em formato próprio (imagem + arquivo `layout`), então o `skins.ps1` gera essa pasta a partir do `skin.json` (desenho com System.Drawing) em `home\skins\<id>-<aparelho>\` e o `Iniciar.ps1` aponta o `config.ini` do aparelho para ela antes de abrir. A pasta é refeita só quando algo na skin muda (hash dos arquivos). Se a skin der erro, o aparelho abre sem moldura e o motivo vai para `logs\skin.log`.
 
@@ -146,6 +146,46 @@ O emulador do Google aceita arquivo arrastado do Windows para a janela dele: o a
 
 **Testado em 21/12/2026** no tablet real, com a barra lateral escondida: um `.txt`, e um `.png` com espaço e acento no nome (soltos no meio da tela), e o mesmo `.png` solto na moldura (borda esquerda). Os três chegaram em menos de 1 s, com o mesmo hash do PC, e apareceram no app Arquivos. Como não dá para arrastar com o mouse daqui, o teste foi um script que faz um arrastar e soltar do Windows (`DoDragDrop`, janelinha de origem com o botão do mouse apertado, cursor levado até a janela do emulador e solto), validado antes soltando numa janela de teste própria. **O Windows mostra "soltura não aceita" mesmo com o arquivo copiado** (o emulador responde com efeito nenhum e copia assim mesmo), e o emulador não mostra confirmação na tela do PC. **Não testado:** soltar um `.apk` (a documentação do emulador diz que instala o app), o celular e o arrastar feito com o mouse de verdade. Duas tentativas do teste falharam por a janela do Claude estar na frente do emulador na hora da soltura (a segunda, por suspeita; o ponto onde se solta tem de ser da janela do emulador).
 
+## Apresentação: boas-vindas, novidades e passeio pelos botões (a partir da 1.3.0)
+
+Na primeira instalação, uma janela de boas-vindas explica o emulador enquanto o Android liga (a pessoa lê em vez de esperar). A cada versão nova, a mesma janela mostra só as novidades. Nos dois casos, a última página oferece um **passeio pelos botões**: balões que apontam, um por vez, para os botões de verdade acima da janela do emulador, com um anel que pulsa em volta do botão. O botão **Ver apresentação** do painel repete tudo a pedido.
+
+**Quem vê o quê** (`Get-PlanoDaApresentacao`, em `apresentacao-logica.ps1`). O estado fica em `home\apresentacao.json` (`UltimaVersaoVista` e `BaloesPendentes`).
+
+- **Instalação nova** (sem estado, sem marca de aparelho): modo *Completa*, tudo até a versão instalada, na ordem do arquivo.
+- **Atualização:** modo *Novidades*, só os passos com `desde` maior que a última versão vista, com um resumo na primeira página. A última versão vista vem, nesta ordem, do estado, de `home\versao-anterior.txt` (o instalador anota a versão que estava instalada antes de copiar os arquivos novos) ou, para quem já usava o pacote antes da apresentação existir (marca `animacoes-*.ok`), da 1.2.0.
+- **Versão nova sem novidade visível:** nada aparece e a versão é gravada em silêncio.
+- **Passeio pendente** (o emulador fechou no meio dele): modo *Passeio*, recomeça direto, sem janela, até a pessoa concluir ou pular. Não há limite de tentativas.
+
+**Quando o estado é gravado.** Ao ABRIR a apresentação, não ao terminar: fechar a janela no meio não a faz voltar toda vez. A exceção é cancelar a abertura do aparelho pelo "x" da tela de carregando antes de a pessoa ler: o `Iniciar.ps1` fecha a janela e desfaz a gravação (`Stop-Apresentacao`), e na próxima vez a pessoa vê tudo.
+
+**Como as peças conversam.**
+
+1. O `Iniciar.ps1` abre o `Apresentacao.ps1` (oculto, sem esperar por ele) logo depois de iniciar o emulador. A tela de carregando vai para o canto da tela quando há janela de apresentação.
+2. Se a pessoa aceita o passeio, o `Apresentacao.ps1` grava `home\passeio.sinal` (os ids dos balões; vale 30 minutos) e sai.
+3. O `Barra.ps1`, que já roda em toda abertura, olha o recado a cada segundo. Ele só começa o passeio depois que `home\iniciando.flag` some (o `Iniciar.ps1` a deixa enquanto a tela de carregando existe; marca com mais de 10 minutos é de uma abertura que morreu e não vale). Concluir ou pular dispensa o passeio para sempre; fechar o emulador no meio o deixa pendente.
+4. Um passo cujo alvo não existe na hora é descartado e o passeio segue. Os dois balões da moldura (`moldura-navegacao` e `moldura-painel`) só existem com moldura: na skin "sem moldura" não há botão do painel nem faixa de navegação desenhada, e o passeio os pula.
+
+**Como editar o conteúdo:** `recursos\apresentacao\passos.json`, `{ "esquema": 1, "passos": [ ... ] }`. Cada passo tem `id` (minúsculas e hífens, único), `desde` (a versão do pacote em que entrou), `tipo` (`janela` ou `balao`), `alvo` (só balão: `btn-girar`, `btn-print`, `btn-config`, `btn-fechar`, `moldura-navegacao`, `moldura-painel` (o botão ▦ da moldura, que abre o painel), `canto-da-janela` (a quina de baixo à direita, onde se segura para redimensionar) ou `janela-emulador`), `titulo` (até 48 caracteres) e `texto` (até 260, numa linha só: a janela quebra sozinha). A ordem do arquivo é a ordem das páginas e dos balões; os balões andam pela tela, então a ordem dos balões vale sempre, e a das novidades é por versão. Para uma versão com novidade visível, acrescente passos com `desde` igual à versão nova. **Os textos de hoje são um rascunho a aprovar.**
+
+**Conferência no build.** O `build.ps1` confere o arquivo antes de compilar (`Test-ConteudoDaApresentacao`). É **erro** (o build para): id vazio, repetido ou fora do padrão, `desde` ilegível ou MAIOR que a versão do pacote (o passo nunca apareceria), tipo inválido, balão sem alvo ou com alvo desconhecido, janela com alvo, título ou texto vazio ou acima do limite, quebra de linha no texto. É **aviso**: nenhum passo com `desde` igual à versão do pacote (quem atualizar não verá novidade; certo se a versão não tem novidade visível).
+
+**Testes** (em `testes\`, não vão no instalador). Cada um sai com código 0 se tudo passou:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File testes\apresentacao.testes.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File testes\passeio.testes.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\apresentacao.janela.testes.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\passeio.janelas.testes.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\apresentacao.processo.testes.ps1
+```
+
+A primeira e a segunda são só lógica (56 e 32 casos); a terceira e a quarta desenham as janelas e testam as áreas de clique em várias escalas (39 e 20); a quinta abre o `Apresentacao.ps1` de verdade em pasta temporária, guiado por mensagens do Windows, e mostra janelas na tela por alguns segundos (20 casos). Para ver como ficou: `testes\ver-apresentacao.ps1` (`-Modo Completa|Novidades`, `-Escala`, `-CapturarEm`) e `testes\ver-passeio.ps1 -Saida <pasta>` (um PNG por balão).
+
+**Testado de ponta a ponta em 21/12/2026**, com o emulador real do tablet e uma instalação "espelho" no scratchpad (scripts copiados, `config.ps1` com a versão 1.3.0, junções para o `sdk` e o `avd` reais; apague as junções com `[IO.Directory]::Delete` ANTES de apagar o espelho, senão o `Remove-Item -Recurse` apaga o SDK de verdade): boas-vindas na primeira abertura, aceitar o passeio, o passeio inteiro com cliques reais (Próximo, Voltar, Concluir; eram seis balões na época do teste, hoje são oito: os da moldura e da quina ainda NÃO foram vistos com o emulador de verdade), Pular, fechar o emulador no meio e retomar, cancelar a abertura pelo "x" e o mutex (uma apresentação por vez). O painel foi aberto no espelho e o **Ver apresentação** clicado de verdade; o instalador foi testado com duas versões de teste (`/DAppGuid` próprio, `/SIMULAR=OK`, instaladas numa pasta temporária), conferindo a anotação da versão anterior.
+
+**Não testado:** instalação real em PC limpo ou fraco (todos os testes são nesta máquina, de dois monitores), o celular, escala de tela acima de 150% no passeio com o emulador de verdade (a janela do balão foi testada de 100% a 200% só em desenho e em área de clique) e o `Barra.ps1` sob testes de mutação. Captura de tela no monitor da direita (125%) sai ampliada em cerca de 1,27 vez e não bate com as coordenadas das janelas: confira o passeio a olho, não por foto de tela cheia.
+
 ## Manutenção: registros, relatório de suporte e liberar espaço (a partir da 1.3.0)
 
 O botão **Manutenção** do painel abre uma tela com três cartões: Liberar espaço em disco, Relatório de suporte e Registros (abre a pasta `logs`).
@@ -168,9 +208,12 @@ O botão **Manutenção** do painel abre uma tela com três cartões: Liberar es
 
 **Como publicar uma versão nova:**
 
-1. Suba `Versao` em `scripts\config.ps1` e rode `.\build.ps1`.
-2. Crie o release com a tag `v<versão>` anexando o `.exe` e o `.sha256` de `dist\`. Pelo `gh`: `gh release create v1.2.0 dist\Instalar-Emulador-InForma-1.2.0.exe dist\Instalar-Emulador-InForma-1.2.0.exe.sha256 --title "1.2.0" --notes "..."`.
-3. Quem abrir o emulador depois disso recebe a pergunta.
+1. **Conteúdo da apresentação:** se a versão tem novidade visível, acrescente os passos em `recursos\apresentacao\passos.json` com `desde` igual à versão nova (e aprove os textos). Sem novidade visível, nada a fazer: quem atualizar não vê nada e a versão é gravada em silêncio.
+2. Suba `Versao` em `scripts\config.ps1`.
+3. Rode as cinco suítes de `testes\` (comandos na seção da apresentação). Todas devem terminar com "Todos os N casos passaram".
+4. Rode `.\build.ps1`. Ele confere o `passos.json` (erro para o build, aviso só avisa) e gera `dist\Instalar-Emulador-InForma-<versão>.exe` e o `.sha256`. Anote o hash que ele imprime.
+5. Crie o release com a tag `v<versão>` anexando o `.exe` e o `.sha256` de `dist\`. O corpo começa com a lista de novidades sob um título e traz "Como atualizar" sob outro (é o que o site lê). Pelo `gh`: `gh release create v1.3.0 dist\Instalar-Emulador-InForma-1.3.0.exe dist\Instalar-Emulador-InForma-1.3.0.exe.sha256 --title "1.3.0" --notes-file notas.md`.
+6. Confira a página de download e, numa instalação anterior, a pergunta "Atualizar agora?". Quem abrir o emulador depois disso recebe a pergunta.
 
 **Segurança:** o `.sha256` vem do mesmo release que o `.exe`, então protege contra download corrompido ou interceptado no caminho, mas **não** contra quem controlar a conta do GitHub: a confiança do mecanismo é a conta dona do repositório (use autenticação em dois fatores). O instalador não tem assinatura de código.
 
@@ -250,14 +293,22 @@ Os `.ico` são instalados em `{app}\icones`, então existem desde o momento em q
 | `scripts\manutencao.ps1` | Lógica da manutenção, sem janela: itens de limpeza, `Invoke-Limpeza`, relatório de suporte, troca de dados pessoais |
 | `scripts\tela-manutencao.ps1` | As telas "Manutenção" e "Liberar espaço" |
 | `scripts\Relatorio.ps1` | Gera o `.zip` do relatório de suporte (roda oculto, chamado pela tela Manutenção) |
-| `scripts\Barra.ps1` | Roda em toda abertura, oculto: mantém a barra lateral do emulador escondida, põe a área clicável do painel na moldura e a fileira de botões acima da janela (fechar, configurações, print e girar) |
+| `scripts\Barra.ps1` | Roda em toda abertura, oculto: mantém a barra lateral do emulador escondida, põe a área clicável do painel na moldura e a fileira de botões acima da janela (fechar, configurações, print e girar); também conduz o passeio pelos botões |
+| `scripts\Apresentacao.ps1` | A janela de boas-vindas e novidades (aberta pelo `Iniciar.ps1`; `-Rever` para o botão do painel) |
+| `scripts\apresentacao-logica.ps1` | Sem janela: quem vê o quê, estado, páginas, recado do passeio, conferência do conteúdo |
+| `scripts\apresentacao-janela.ps1` | A janela das páginas |
+| `scripts\passeio-logica.ps1` | Sem janela: os passos do passeio, o recado, a posição do balão em relação ao alvo |
+| `scripts\passeio-janelas.ps1` | O balão e o anel (janelas em camadas, com transparência por pixel); só compila quando há passeio |
+| `scripts\ui.ps1` | Paleta, fontes e controles redondos compartilhados (painel, aparência, manutenção, apresentação) |
 | `scripts\Atualizar.ps1` | Botão "Verificar atualizações" do painel (mesma checagem do `Iniciar.ps1`, sob demanda) |
 | `scripts\Desinstalar.ps1` | Encerra os processos antes de apagar a pasta |
 | `mcp\` | Servidor MCP para o Claude Code operar o emulador (ler a tela, tocar, digitar, log, banco). É ferramenta de quem desenvolve, não vai no instalador. Ver `mcp\README.md` |
 | `instalador\instalador.iss` | Definição do `.exe` do Inno Setup, com o código da barra de progresso |
 | `recursos\skins\` | Uma pasta por skin, com `skin.json` (ver `docs\criar-skin.md`) |
 | `recursos\fundos\` | Papéis de parede (`tablet.png`, `celular.png`), o aplicador (`aplicar-fundo.jar`, `AplicarFundo.java`), o do idioma (`aplicar-idioma.jar`, `AplicarIdioma.java`) e os scripts que os geram e compilam |
+| `recursos\apresentacao\passos.json` | O conteúdo da apresentação (janelas e balões) |
 | `recursos\licenca.txt` | Texto da tela de aceite |
+| `testes\` | Testes da apresentação e do passeio, e scripts para ver o resultado. Não vão no instalador |
 | `recursos\icones\` | PNGs de origem e os `.ico` gerados |
 
 ## Armadilhas que já custaram tempo

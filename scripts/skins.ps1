@@ -48,7 +48,7 @@ $script:VersaoGeradorSkin = 15
 
 # ---------------------------------------------------------------- Preferências do painel (home\painel.json)
 function Get-Preferencias($P) {
-    $pref = @{ Compatibilidade = $false; Skin = 'sem-moldura'; BootRapido = $true }
+    $pref = @{ Compatibilidade = $false; Skin = 'preta'; BootRapido = $true }
     try {
         $j = Get-Content (Join-Path $P.Home 'painel.json') -Raw -Encoding UTF8 | ConvertFrom-Json
         if ($null -ne $j.Compatibilidade) { $pref.Compatibilidade = [bool]$j.Compatibilidade }

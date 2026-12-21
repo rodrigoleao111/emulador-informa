@@ -6,7 +6,7 @@ O jeito mais rápido: copie uma pasta que já existe (`preta`, `prata` ou `azul-
 
 ## Tipos
 
-- **`nenhuma`**: sem moldura, só a tela. É a skin `sem-moldura` (a padrão, a mais leve).
+- **`nenhuma`**: sem moldura, só a tela. É a skin `sem-moldura` (a mais leve; a padrão, desde a 1.3.0, é a `preta`, porque o passeio pelos botões da apresentação aponta para a moldura).
 - **`gerada`**: o programa desenha a moldura a partir das cores, margens e logo do `skin.json`. É o caminho recomendado.
 - **`imagem`**: você traz o PNG da moldura (com fundo transparente nos cantos) e diz onde fica a tela.
 

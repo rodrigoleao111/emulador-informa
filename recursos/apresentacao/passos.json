@@ -1,0 +1,90 @@
+﻿{
+  "esquema": 1,
+  "passos": [
+    {
+      "id": "boas-vindas",
+      "desde": "1.0.0",
+      "tipo": "janela",
+      "titulo": "Bem-vindo ao Emulador In Forma",
+      "texto": "Aqui você abre um tablet ou um celular Android já preparado para apresentar e testar o EqM Móvel, sem instalar o Android Studio. Enquanto o Android liga, veja como tudo funciona."
+    },
+    {
+      "id": "abrir-e-fechar",
+      "desde": "1.0.0",
+      "tipo": "janela",
+      "titulo": "Abrir e fechar",
+      "texto": "Use o atalho Emulador In Forma, no menu Iniciar, para abrir o tablet ou o celular. Para fechar, use o X acima da janela: o aparelho guarda o estado e a próxima abertura é bem mais rápida."
+    },
+    {
+      "id": "android-em-portugues",
+      "desde": "1.3.0",
+      "tipo": "janela",
+      "titulo": "Android em português",
+      "texto": "O aparelho passa a usar o Android em português. O ajuste é feito uma vez por aparelho, na primeira abertura depois de instalar ou atualizar, e por isso essa abertura demora um pouco mais."
+    },
+    {
+      "id": "girar-aparelho",
+      "desde": "1.3.0",
+      "tipo": "balao",
+      "alvo": "btn-girar",
+      "titulo": "Girar o aparelho",
+      "texto": "Alterna entre deitado e em pé. A janela se ajusta sozinha para caber no monitor."
+    },
+    {
+      "id": "print-da-tela",
+      "desde": "1.3.0",
+      "tipo": "balao",
+      "alvo": "btn-print",
+      "titulo": "Print da tela",
+      "texto": "Copia a tela do aparelho para a área de transferência. Depois é só colar com Ctrl+V no e-mail, no Teams ou no Word."
+    },
+    {
+      "id": "configuracoes-do-emulador",
+      "desde": "1.3.0",
+      "tipo": "balao",
+      "alvo": "btn-config",
+      "titulo": "Configurações do emulador",
+      "texto": "A engrenagem abre os controles avançados do emulador, como localização, bateria e rede."
+    },
+    {
+      "id": "fechar-o-emulador",
+      "desde": "1.3.0",
+      "tipo": "balao",
+      "alvo": "btn-fechar",
+      "titulo": "Fechar o emulador",
+      "texto": "O X fecha o emulador e guarda o estado do aparelho. Não pede confirmação."
+    },
+    {
+      "id": "botoes-de-navegacao",
+      "desde": "1.2.0",
+      "tipo": "balao",
+      "alvo": "moldura-navegacao",
+      "titulo": "Voltar, Início e Recentes",
+      "texto": "Na faixa de baixo da moldura ficam os botões de navegação do Android: voltar, tela inicial e apps recentes."
+    },
+    {
+      "id": "abrir-o-painel",
+      "desde": "1.3.0",
+      "tipo": "balao",
+      "alvo": "moldura-painel",
+      "titulo": "Abrir o painel",
+      "texto": "O botão de quadradinhos na moldura abre o painel do Emulador In Forma: de lá você troca entre tablet e celular, muda a aparência, restaura o aparelho e revê esta apresentação."
+    },
+    {
+      "id": "redimensionar-a-janela",
+      "desde": "1.3.0",
+      "tipo": "balao",
+      "alvo": "canto-da-janela",
+      "titulo": "Mude o tamanho do aparelho",
+      "texto": "Segure uma das quinas da janela do emulador e arraste para aumentar ou diminuir o tamanho do aparelho na tela."
+    },
+    {
+      "id": "arrastar-arquivos",
+      "desde": "1.3.0",
+      "tipo": "balao",
+      "alvo": "janela-emulador",
+      "titulo": "Arraste arquivos para cá",
+      "texto": "Para levar uma foto ou um documento ao aparelho, arraste o arquivo do Windows e solte na janela do emulador. Ele aparece no app Arquivos, na pasta Downloads."
+    }
+  ]
+}

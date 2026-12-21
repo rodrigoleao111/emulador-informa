@@ -311,9 +311,11 @@ function Get-ImagemDoIcone([string]$Caminho, [int]$Lado) {
     New-Object Drawing.Bitmap $ms
 }
 
+# Com -Canto, a tela abre no canto inferior direito da tela em que está o mouse (e não no centro): é o que a apresentação usa, para não
+# ficar uma por cima da outra.
 # Com -Cancelavel, a tela ganha um "x" no canto. O clique só marca $T.Cancelado; quem chamou define $T.AoCancelar (um scriptblock) e
 # ele roda de dentro de Update-TelaCarregando, na próxima vez que a tela for atualizada (a tela não tem laço próprio).
-function New-TelaCarregando([string]$Titulo, [string]$Detalhe, [string]$Icone, [switch]$Cancelavel) {
+function New-TelaCarregando([string]$Titulo, [string]$Detalhe, [string]$Icone, [switch]$Cancelavel, [switch]$Canto) {
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
     # Sem isto a barra "marquee" aparece como uma linha parada (o PowerShell não liga os estilos visuais do Windows sozinho).
     [System.Windows.Forms.Application]::EnableVisualStyles()
@@ -326,6 +328,11 @@ function New-TelaCarregando([string]$Titulo, [string]$Detalhe, [string]$Icone, [
     # PowerShell, e o único botão que a pessoa deve ver é o do emulador.
     $f.ShowInTaskbar = $false
     $f.ClientSize = New-Object Drawing.Size 460, 200
+    if ($Canto) {
+        $area = [System.Windows.Forms.Screen]::FromPoint([System.Windows.Forms.Cursor]::Position).WorkingArea
+        $f.StartPosition = 'Manual'
+        $f.Location = New-Object Drawing.Point ($area.Right - $f.Width - 16), ($area.Bottom - $f.Height - 16)
+    }
     $f.BackColor = [Drawing.Color]::White
     $f.Font = New-Object Drawing.Font 'Segoe UI', 9
     # Fechar a tela não pode deixar o script sem ela no meio da espera: só o próprio script fecha.

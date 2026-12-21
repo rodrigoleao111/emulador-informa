@@ -18,6 +18,19 @@ foreach ($f in $arquivos) {
     [IO.File]::WriteAllText($f.FullName, $txt, $utf8bom)
 }
 
+# O conteúdo da apresentação (recursos\apresentacao\passos.json) é conferido antes de gerar o instalador. ERRO impede o build: id repetido, alvo
+# de balão que não existe, texto grande demais, ou "desde" MAIOR que a versão do pacote (esse passo nunca apareceria para ninguém). AVISO só avisa:
+# nenhum passo com "desde" igual à versão do pacote (quem atualizar não verá novidade; certo se a versão não tem novidade visível).
+. "$raiz\scripts\apresentacao-logica.ps1"
+$passosApresentacao = Get-PassosDaApresentacao @{ Raiz = "$raiz\recursos"; Home = "$raiz\recursos" }
+$conferencia = Test-ConteudoDaApresentacao $passosApresentacao ([version]$Cfg.Versao)
+foreach ($aviso in $conferencia.Avisos) { Write-Warning "apresentacao: $aviso" }
+if ($conferencia.Erros.Count -gt 0) {
+    foreach ($erro in $conferencia.Erros) { Write-Host "ERRO na apresentacao: $erro" -ForegroundColor Red }
+    throw "recursos\apresentacao\passos.json tem $($conferencia.Erros.Count) erro(s): corrija antes de gerar o instalador."
+}
+"apresentacao: $(@($passosApresentacao).Count) passos conferidos para a versao $($Cfg.Versao)"
+
 # Ícones: a fonte são os PNGs 512x512 com fundo transparente em recursos\icones; os .ico saem deles (16 a 256 px, em PNG dentro do .ico).
 function New-Icone([string]$Png, [string]$Ico) {
     Add-Type -AssemblyName System.Drawing

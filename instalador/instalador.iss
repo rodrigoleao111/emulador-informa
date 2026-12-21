@@ -52,6 +52,7 @@ Source: "..\scripts\*.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\scripts\*.cmd"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\recursos\icones\*.ico"; DestDir: "{app}\icones"; Flags: ignoreversion
 Source: "..\recursos\skins\*"; DestDir: "{app}\skins"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\recursos\apresentacao\*"; DestDir: "{app}\apresentacao"; Flags: ignoreversion
 Source: "..\recursos\fundos\*.png"; DestDir: "{app}\fundos"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\recursos\fundos\aplicar-fundo.jar"; DestDir: "{app}\fundos"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\recursos\fundos\aplicar-idioma.jar"; DestDir: "{app}\fundos"; Flags: ignoreversion skipifsourcedoesntexist
@@ -354,8 +355,31 @@ begin
   CriarEscolhaDeAbertura;
 end;
 
+{ Numa atualização, anota a versão que estava instalada ANTES de copiar os arquivos novos: é a partir dela que a apresentação decide
+  quais novidades mostrar (home\versao-anterior.txt; só vale enquanto a pessoa ainda não tem o estado dela). Instalação nova: não há
+  chave de desinstalação, então não anota nada. O AppId do .iss tem a chave de escape "{{", que não existe no registro. }
+procedure AnotarVersaoAnterior;
+var
+  Id, Chave, Versao, Pasta: String;
+begin
+  Id := '{#AppGuid}';
+  StringChangeEx(Id, '{{', '{', True);
+  Chave := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' + Id + '_is1';
+  Versao := '';
+  if not RegQueryStringValue(HKCU, Chave, 'DisplayVersion', Versao) then
+    if not RegQueryStringValue(HKLM, Chave, 'DisplayVersion', Versao) then
+      Versao := '';
+  if Versao = '' then
+    Exit;
+  Pasta := ExpandConstant('{app}') + '\home';
+  ForceDirectories(Pasta);
+  SaveStringToFile(Pasta + '\versao-anterior.txt', Versao, False);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  if CurStep = ssInstall then
+    AnotarVersaoAnterior;
   if CurStep = ssPostInstall then
     ExecutarInstalacao;
   if CurStep = ssDone then

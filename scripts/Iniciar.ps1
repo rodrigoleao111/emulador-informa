@@ -20,6 +20,7 @@ Add-Type -AssemblyName System.Windows.Forms
 . "$PSScriptRoot\config.ps1"
 . "$PSScriptRoot\lib.ps1"
 . "$PSScriptRoot\skins.ps1"
+. "$PSScriptRoot\apresentacao-logica.ps1"
 
 function Show-Msg([string]$Texto, [string]$Icone = 'Information', [string]$Botoes = 'OK') {
     [System.Windows.Forms.MessageBox]::Show($Texto, 'Emulador In Forma', $Botoes, $Icone)
@@ -97,20 +98,36 @@ try {
     $primeira = -not (Test-Path $marca)
     $nomeAparelho = if ($Perfil -eq 'Celular') { 'celular' } else { 'tablet' }
 
+    # Há apresentação a mostrar (boas-vindas, novidades da versão, ou um passeio que ficou pela metade)? Decide antes de criar a tela de
+    # carregando, porque com a janela de apresentação aberta a tela vai para o canto, e não para o centro, onde as duas se cobririam.
+    # Qualquer falha aqui só tira a apresentação: ela nunca impede o aparelho de abrir.
+    $planoAp = $null
+    try {
+        $planoAp = Get-PlanoDaApresentacao $P ([version]$Cfg.Versao)
+        Write-Log "apresentação: modo=$($planoAp.Modo) ($($planoAp.Motivo))"
+    } catch { Write-LogErro 'plano da apresentação' $_ }
+    $abreApresentacao = [bool]($planoAp -and ($planoAp.Modo -ne 'Nenhuma' -or $planoAp.GravarVersao))
+    $comJanelaAp = [bool]($planoAp -and ($planoAp.Modo -eq 'Completa' -or $planoAp.Modo -eq 'Novidades'))
+
     # A janela do emulador fica preta até o Android iniciar. Esta tela explica o que está acontecendo e some quando o aparelho
     # está pronto. Ela é criada ANTES de abrir o emulador, para aparecer já no clique.
     $textoTela = if ($primeira) {
         'Primeira abertura deste aparelho: o Android está se preparando e pode levar alguns minutos. A janela do emulador fica preta nesse tempo, é normal. Nas próximas vezes é bem mais rápido.'
     } else { 'O Android está iniciando. Costuma levar menos de um minuto.' }
     $icone = Join-Path $P.Raiz "icones\$($Perfil.ToLower()).ico"
-    $tela = New-TelaCarregando "Abrindo o $nomeAparelho..." $textoTela $icone -Cancelavel
+    # Enquanto a tela de carregando existe, o aparelho ainda está sendo preparado: o Barra.ps1 só começa o passeio pelos botões depois disto sumir.
+    $marcaIniciando = Join-Path $P.Home 'iniciando.flag'
+    try { [IO.File]::WriteAllText($marcaIniciando, (Get-Date).ToString('s')) } catch { }
+    $tela = New-TelaCarregando "Abrindo o $nomeAparelho..." $textoTela $icone -Cancelavel -Canto:$comJanelaAp
     # O "x" da tela: fecha o emulador e encerra esta abertura. Depois do boot, pelo console (guarda o estado do aparelho). ANTES do boot
     # terminar, à força: pelo console o emulador gravaria o snapshot de um Android pela metade, e a abertura seguinte carregaria esse
     # estado e ficaria com o adb "offline" para sempre (foi o que aconteceu nos testes). $estado é compartilhado de propósito: o
     # fechamento (closure) guarda uma cópia das variáveis comuns, mas a mesma tabela.
-    $estado = @{ Boot = $false }
+    $estado = @{ Boot = $false; Apresentacao = $null; EstadoAntes = $null }
     $tela.AoCancelar = {
         Write-Log "cancelado pelo usuário (x): boot_completo=$($estado.Boot)"
+        # A apresentação ainda aberta (a pessoa não leu) fecha junto, e o que ela gravou ao abrir é desfeito.
+        if (Stop-Apresentacao $P $estado.Apresentacao $estado.EstadoAntes) { Write-Log 'apresentação fechada junto (e o estado dela desfeito)' }
         Set-TelaCarregando $tela 'Encerrando...' 'Fechando o emulador.'
         if ($estado.Boot) { Stop-Emulador $P { Update-TelaCarregando $tela } }
         else { Get-EmuladorAtivo $P | Stop-Process -Force -ErrorAction SilentlyContinue }
@@ -138,6 +155,18 @@ try {
                     '-SkinDir', "`"$skinDir`"")
         } catch { Write-Log "Barra.ps1 não iniciou: $($_.Exception.Message)" 'AVISO' }
 
+        # A apresentação também roda à parte e oculta: a janela de boas-vindas (ou de novidades) abre agora, enquanto o Android liga, e
+        # quem a lê não espera por nada. A cópia do estado serve para desfazer se a pessoa cancelar a abertura antes de ler.
+        if ($abreApresentacao) {
+            try {
+                $estado.EstadoAntes = Get-CopiaDoEstado $P
+                Remove-SinalDoPasseio $P
+                $estado.Apresentacao = Start-Process -FilePath (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -WindowStyle Hidden -PassThru `
+                    -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$PSScriptRoot\Apresentacao.ps1`"")
+                Write-Log "apresentação aberta: modo=$($planoAp.Modo) pid=$($estado.Apresentacao.Id)"
+            } catch { Write-Log "Apresentacao.ps1 não iniciou: $($_.Exception.Message)" 'AVISO' }
+        }
+
         # Espera o Android terminar de iniciar e, uma única vez por aparelho, desliga as animações
         # (a diferença na fluidez em PC fraco é grande e não muda nada do app) e desliga os apps do Google que ninguém usa aqui.
         # Isto é só conforto: nada aqui pode abrir caixa de erro nem travar o script. O adb escreve erros no stderr o tempo
@@ -161,6 +190,7 @@ try {
                         if ($sumiu -ge 3) {
                             Write-Log "o emulador fechou sozinho: segundos=$([int]((Get-Date) - $inicioEmu).TotalSeconds)" 'ERRO'
                             if (((Get-Date) - $inicioEmu).TotalSeconds -lt 60) {
+                                [void](Stop-Apresentacao $P $estado.Apresentacao $estado.EstadoAntes)   # a pessoa não chegou a ver o aparelho
                                 Close-TelaCarregando $tela
                                 Show-Msg "O emulador fechou logo depois de abrir.`n`nOs registros estão em:`n$($P.Logs)" 'Warning' | Out-Null
                             }
@@ -220,11 +250,13 @@ try {
     }
     finally {
         Close-TelaCarregando $tela
+        Remove-Item -LiteralPath $marcaIniciando -Force -ErrorAction SilentlyContinue
         [void](Set-IconeDaJanela $avd.Nome $icone)
     }
     Write-Log 'abertura encerrada'
 }
 catch {
+    if ($marcaIniciando) { Remove-Item -LiteralPath $marcaIniciando -Force -ErrorAction SilentlyContinue }
     Write-LogErro 'abertura' $_
     Show-Msg $_.Exception.Message 'Error' | Out-Null
     exit 1

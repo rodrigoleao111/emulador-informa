@@ -1,5 +1,5 @@
-﻿# Telas "Manutenção" e "Liberar espaço". Carregado com ponto pelo Painel.ps1, DEPOIS de ele compilar os controles InForma.Card e
-# InForma.RoundButton e de definir as cores e fontes ($corAzul, $fonte...), e depois do manutencao.ps1 (a lógica).
+﻿# Telas "Manutenção" e "Liberar espaço". Carregado com ponto pelo Painel.ps1, DEPOIS de ele carregar o ui.ps1 (os controles
+# InForma.Card e InForma.RoundButton, as cores e as fontes: $corAzul, $fonte...), e depois do manutencao.ps1 (a lógica).
 #
 # Os eventos dos controles rodam fora das funções e não enxergam as variáveis locais nem as funções aninhadas: o que eles usam fica
 # em $script:Mn* e em funções do nível do arquivo.
