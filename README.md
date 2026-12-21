@@ -140,6 +140,12 @@ Um botão da fileira, à esquerda do de câmera, põe o aparelho em pé (vertica
 
 **Testado em 21/12/2026** no tablet real: giro nos dois sentidos pelo script (0 ↔ 90, e o pedido repetido não faz nada), quatro giros seguidos com a janela sempre dentro da área útil (monitor de 1920x1032), e o ajuste com um monitor simulado de 1000x900 (a janela em pé reduziu de 673x1022 para 563x854 e subiu para dar espaço aos botões), ícones nos dois estados conferidos no bitmap. **Não testado:** o clique no botão de verdade (o app do Claude cobria a região na hora do teste), o celular, um segundo monitor com escala diferente e girar com a janela minimizada.
 
+## Enviar arquivos para o aparelho: arrastar para a janela (já funciona, sem código nosso)
+
+O emulador do Google aceita arquivo arrastado do Windows para a janela dele: o arquivo cai em `/sdcard/Download` e aparece no app Arquivos (Downloads). Imagens entram também no índice de mídia (galeria). Não existe pasta compartilhada com o Windows; o disco do aparelho é uma imagem à parte. Para script, o equivalente é `adb push <arquivo> /sdcard/Download/`.
+
+**Testado em 21/12/2026** no tablet real, com a barra lateral escondida: um `.txt`, e um `.png` com espaço e acento no nome (soltos no meio da tela), e o mesmo `.png` solto na moldura (borda esquerda). Os três chegaram em menos de 1 s, com o mesmo hash do PC, e apareceram no app Arquivos. Como não dá para arrastar com o mouse daqui, o teste foi um script que faz um arrastar e soltar do Windows (`DoDragDrop`, janelinha de origem com o botão do mouse apertado, cursor levado até a janela do emulador e solto), validado antes soltando numa janela de teste própria. **O Windows mostra "soltura não aceita" mesmo com o arquivo copiado** (o emulador responde com efeito nenhum e copia assim mesmo), e o emulador não mostra confirmação na tela do PC. **Não testado:** soltar um `.apk` (a documentação do emulador diz que instala o app), o celular e o arrastar feito com o mouse de verdade. Duas tentativas do teste falharam por a janela do Claude estar na frente do emulador na hora da soltura (a segunda, por suspeita; o ponto onde se solta tem de ser da janela do emulador).
+
 ## Manutenção: registros, relatório de suporte e liberar espaço (a partir da 1.3.0)
 
 O botão **Manutenção** do painel abre uma tela com três cartões: Liberar espaço em disco, Relatório de suporte e Registros (abre a pasta `logs`).
