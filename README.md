@@ -205,6 +205,7 @@ Os `.ico` são instalados em `{app}\icones`, então existem desde o momento em q
 | `scripts\Barra.ps1` | Esconde a barra lateral do emulador e mantém o botão que a mostra |
 | `scripts\Atualizar.ps1` | Botão "Verificar atualizações" do painel (mesma checagem do `Iniciar.ps1`, sob demanda) |
 | `scripts\Desinstalar.ps1` | Encerra os processos antes de apagar a pasta |
+| `mcp\` | Servidor MCP para o Claude Code operar o emulador (ler a tela, tocar, digitar, log, banco). É ferramenta de quem desenvolve, não vai no instalador. Ver `mcp\README.md` |
 | `instalador\instalador.iss` | Definição do `.exe` do Inno Setup, com o código da barra de progresso |
 | `recursos\skins\` | Uma pasta por skin, com `skin.json` (ver `docs\criar-skin.md`) |
 | `recursos\fundos\` | Papéis de parede (`tablet.png`, `celular.png`), o aplicador (`aplicar-fundo.jar`, `AplicarFundo.java`) e os scripts que os geram e compilam |
