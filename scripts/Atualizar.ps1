@@ -8,6 +8,7 @@ Add-Type -AssemblyName System.Windows.Forms
 
 $P = Get-Pastas (Split-Path $PSScriptRoot -Parent)
 New-Item -ItemType Directory -Force $P.Logs | Out-Null
+Initialize-Log $P 'atualizar'
 
 try {
     if (Get-EmuladorAtivo $P) {
@@ -15,6 +16,7 @@ try {
         exit 0
     }
     $remota = Get-AtualizacaoRemota
+    Write-Log "verificação pedida: remota=$(if ($remota) { $remota.Versao } else { 'indisponível' }) instalada=$($Cfg.Versao)"
     if (-not $remota) {
         [void](Show-CaixaTopo "Não consegui verificar atualizações agora (sem internet, ou ainda não há versão publicada).`n`nSua versão: $($Cfg.Versao)." 'Information')
     }
@@ -26,6 +28,7 @@ try {
     }
 }
 catch {
+    Write-LogErro 'verificação de atualização' $_
     [void](Show-CaixaTopo $_.Exception.Message 'Error')
     exit 1
 }

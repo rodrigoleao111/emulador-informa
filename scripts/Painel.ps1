@@ -1,6 +1,6 @@
 ﻿# Painel do Emulador In Forma: a janela única de controle (atalho "Emulador In Forma" do menu Iniciar).
 #   - dois cartões, Tablet e Celular, com o estado de cada um e um botão (Abrir, Fechar ou Trocar para este);
-#   - Restaurar aparelho, Verificar atualizações e a opção de modo compatibilidade;
+#   - Restaurar aparelho, Verificar atualizações, Aparência, Manutenção (liberar espaço, relatório de suporte) e o modo compatibilidade;
 #   - uma faixa no topo quando há versão nova do pacote.
 # O painel NÃO tem lógica de boot: chama o Iniciar.ps1. Depois que o emulador abre, ele se fecha sozinho (um PowerShell
 # residente custaria ~70 MB de RAM num PC que já é fraco); reabrir o atalho mostra o estado na hora.
@@ -10,6 +10,7 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 . "$PSScriptRoot\config.ps1"
 . "$PSScriptRoot\lib.ps1"
 . "$PSScriptRoot\skins.ps1"
+. "$PSScriptRoot\manutencao.ps1"
 
 # Uma janela só: se já há um painel aberto, este termina em silêncio.
 $script:Mutex = New-Object Threading.Mutex($false, 'Local\InFormaEmuladorPainel')
@@ -152,6 +153,8 @@ namespace InForma {
 $P = Get-Pastas (Split-Path $PSScriptRoot -Parent)
 Initialize-Ambiente $P
 New-Item -ItemType Directory -Force $P.Logs, $P.Home | Out-Null
+Initialize-Log $P 'painel'
+Write-Log 'painel aberto'
 
 $script:Ocupado = $false
 $script:Nova = $null          # versão nova encontrada pela checagem em segundo plano
@@ -242,9 +245,11 @@ $btnAparencia = New-Botao 'Aparência' 386 338 166 38 $false $corFundo
 $chkCompat = New-Object System.Windows.Forms.CheckBox
 $chkCompat.Text = 'Modo compatibilidade'; $chkCompat.Font = $fonte; $chkCompat.ForeColor = $corTexto; $chkCompat.BackColor = $corFundo
 $chkCompat.SetBounds(28, 390, 300, 26); $chkCompat.Checked = (Get-Preferencias $P).Compatibilidade
-$lblCompat = New-Rotulo 'Use só se o emulador não abrir ou a tela ficar quebrada.' $fontePequena $corCinza 49 416 500 22
-$corpo.Controls.AddRange(@($linha, $btnRestaurar, $btnVerificar, $btnAparencia, $chkCompat, $lblCompat))
+$lblCompat = New-Rotulo 'Use só se o emulador não abrir ou a tela ficar quebrada.' $fontePequena $corCinza 49 416 330 22
+$btnManutencao = New-Botao 'Manutenção' 386 390 166 38 $false $corFundo
+$corpo.Controls.AddRange(@($linha, $btnRestaurar, $btnVerificar, $btnAparencia, $chkCompat, $lblCompat, $btnManutencao))
 . "$PSScriptRoot\aparencia.ps1"
+. "$PSScriptRoot\tela-manutencao.ps1"
 
 $menuRestaurar = New-Object System.Windows.Forms.ContextMenuStrip
 $menuRestaurar.Font = $fonte
@@ -272,14 +277,14 @@ function Update-Painel {
         }
         $c.Botao.Invalidate()
     }
-    $btnRestaurar.Enabled = $btnVerificar.Enabled = $btnAparencia.Enabled = (-not $script:Ocupado)
+    $btnRestaurar.Enabled = $btnVerificar.Enabled = $btnAparencia.Enabled = $btnManutencao.Enabled = (-not $script:Ocupado)
 }
 
 function Set-Ocupado([bool]$Sim, [string]$Chave = '', [string]$Texto = '') {
     $script:Ocupado = $Sim
     if ($Sim -and $Chave) { $script:Cartoes[$Chave].Status.Definir($Texto, $corAzul) }
     foreach ($k in $script:Cartoes.Keys) { $script:Cartoes[$k].Botao.Enabled = (-not $Sim) }
-    $btnRestaurar.Enabled = $btnVerificar.Enabled = $btnAparencia.Enabled = (-not $Sim)
+    $btnRestaurar.Enabled = $btnVerificar.Enabled = $btnAparencia.Enabled = $btnManutencao.Enabled = (-not $Sim)
     $f.Cursor = $(if ($Sim) { 'AppStarting' } else { 'Default' })
     [System.Windows.Forms.Application]::DoEvents()
 }
@@ -295,6 +300,7 @@ function Start-Iniciar([string]$Chave, [bool]$Restaurar) {
 # do Iniciar.ps1 assume. Se o Iniciar terminar sem emulador (erro, recusa), o painel volta ao normal.
 function Open-Aparelho([string]$Chave, [bool]$Restaurar = $false) {
     $aberto = Get-AparelhoAberto $P
+    Write-Log "abrir pedido: aparelho=$Chave restaurar=$Restaurar aberto_agora=$aberto"
     if ($aberto) {
         Set-Ocupado $true $aberto 'Fechando...'
         Stop-Emulador $P { [System.Windows.Forms.Application]::DoEvents() }
@@ -316,6 +322,7 @@ function Open-Aparelho([string]$Chave, [bool]$Restaurar = $false) {
 function Invoke-AcaoDoCartao([string]$Chave) {
     if ($script:Ocupado) { return }
     if ((Get-AparelhoAberto $P) -eq $Chave) {
+        Write-Log "fechar pedido: aparelho=$Chave"
         Set-Ocupado $true $Chave 'Fechando...'
         Stop-Emulador $P { [System.Windows.Forms.Application]::DoEvents() }
         Set-Ocupado $false
@@ -329,6 +336,7 @@ function Invoke-Restaurar([string]$Chave) {
     if ($script:Ocupado) { return }
     $r = [System.Windows.Forms.MessageBox]::Show($f, "Restaurar apaga TUDO que foi feito no $($Chave.ToLower()) (apps, dados, login) e volta ao estado de fábrica. Continuar?", 'Emulador In Forma', 'YesNo', 'Warning')
     if ($r -ne 'Yes') { return }
+    Write-Log "restaurar confirmado: aparelho=$Chave" 'AVISO'
     Open-Aparelho $Chave $true
 }
 
@@ -337,8 +345,10 @@ $btnAtualizar.Add_Click({
     if ($script:Ocupado -or -not $script:Nova) { return }
     $btnAtualizar.Enabled = $false; $lblFaixa.Text = 'Baixando a atualização...'
     [System.Windows.Forms.Application]::DoEvents()
+    Write-Log "atualização pedida pela faixa: $($script:Nova.Versao)"
     try { Start-Atualizacao $P $script:Nova ''; $f.Close() }
     catch {
+        Write-LogErro 'atualização pela faixa' $_
         $btnAtualizar.Enabled = $true; $lblFaixa.Text = "Versão $($script:Nova.Versao) disponível. Você está na $($Cfg.Versao)."
         [void][System.Windows.Forms.MessageBox]::Show($f, "Não consegui atualizar agora:`n$($_.Exception.Message)", 'Emulador In Forma', 'OK', 'Warning')
     }
@@ -384,11 +394,18 @@ $timer.Add_Tick({
     }
 })
 
-$chkCompat.Add_CheckedChanged({ $pref = Get-Preferencias $P; $pref.Compatibilidade = $chkCompat.Checked; Save-Preferencias $P $pref })
+$chkCompat.Add_CheckedChanged({ $pref = Get-Preferencias $P; $pref.Compatibilidade = $chkCompat.Checked; Save-Preferencias $P $pref; Write-Log "modo compatibilidade: $($chkCompat.Checked)" })
+$btnManutencao.Add_Click({
+    if ($script:Ocupado) { return }
+    Write-Log 'tela Manutenção aberta'
+    Show-TelaManutencao $P $f
+    Update-Painel
+})
 $btnAparencia.Add_Click({
     if ($script:Ocupado) { return }
     $aberto = Get-AparelhoAberto $P
     if (Show-TelaAparencia $P $f) {
+        Write-Log "aparência salva: skin=$((Get-Preferencias $P).Skin)"
         if ($aberto) { [void][System.Windows.Forms.MessageBox]::Show($f, "Pronto. A nova aparência aparece na próxima vez que o aparelho for aberto: feche o $($aberto.ToLower()) e abra de novo.", 'Emulador In Forma', 'OK', 'Information') }
     }
 })

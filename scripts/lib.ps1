@@ -100,9 +100,74 @@ function Write-Aviso([string]$Texto) {
 }
 
 function Write-Resultado([string]$Codigo, [string]$Mensagem = '') {
+    Write-Log "resultado=$Codigo $Mensagem" $(if ($Codigo -eq 'OK') { 'INFO' } else { 'ERRO' })
     if (-not $script:ModoSilencioso) { return }
     $linhas = @($Codigo, ($Mensagem -replace '[\r\n]+', ' ')) + @($script:Avisos)
     Write-ArquivoAtomico $script:ArquivoResultado (($linhas -join "`r`n") + "`r`n")
+}
+
+# ---------------------------------------------------------------- Registro (log) comum
+# Um arquivo só, logs\emulador-informa.log, onde o Iniciar, o painel, o atualizador e o instalador contam o que fizeram, uma linha por
+# evento: "2026-12-21T10:15:02 INFO  iniciar v1.3.0 boot completo: aparelho=Tablet segundos=84". Os eventos que valem contar
+# depois (tempo de boot, falhas) levam chave=valor no texto, para dar para filtrar e somar. Passa de 1 MB: vira .1.log, .2.log... (4 cópias).
+# Escrever o log NUNCA pode atrapalhar quem o escreve: qualquer falha aqui é engolida.
+$script:LogCaminho = $null
+$script:LogOrigem  = 'pacote'
+$script:Utf8SemBom = New-Object Text.UTF8Encoding $false
+
+function Initialize-Log($P, [string]$Origem) {
+    try {
+        New-Item -ItemType Directory -Force $P.Logs | Out-Null
+        $script:LogCaminho = Join-Path $P.Logs 'emulador-informa.log'
+        $script:LogOrigem = $Origem
+    } catch { }
+}
+
+# arquivo.log -> arquivo.1.log -> ... -> arquivo.<Manter>.log (a mais antiga sai).
+function Move-LogRotativo([string]$Caminho, [int]$Manter = 4) {
+    try {
+        if (-not (Test-Path -LiteralPath $Caminho)) { return }
+        $dir = Split-Path $Caminho; $base = [IO.Path]::GetFileNameWithoutExtension($Caminho); $ext = [IO.Path]::GetExtension($Caminho)
+        $ultimo = Join-Path $dir "$base.$Manter$ext"
+        if (Test-Path -LiteralPath $ultimo) { Remove-Item -LiteralPath $ultimo -Force }
+        for ($i = $Manter - 1; $i -ge 1; $i--) {
+            $de = Join-Path $dir "$base.$i$ext"
+            if (Test-Path -LiteralPath $de) { Move-Item -LiteralPath $de (Join-Path $dir "$base.$($i + 1)$ext") -Force }
+        }
+        Move-Item -LiteralPath $Caminho (Join-Path $dir "$base.1$ext") -Force
+    } catch { }
+}
+
+function Write-Log([string]$Mensagem, [string]$Nivel = 'INFO') {
+    if (-not $script:LogCaminho) { return }
+    try {
+        $arq = Get-Item -LiteralPath $script:LogCaminho -ErrorAction SilentlyContinue
+        if ($arq -and $arq.Length -gt 1MB) { Move-LogRotativo $script:LogCaminho 4 }
+        $versao = $(if ($Cfg) { [string]$Cfg.Versao } else { '?' })
+        $linha = ('{0:yyyy-MM-ddTHH:mm:ss} {1,-5} {2} v{3} {4}' -f (Get-Date), $Nivel, $script:LogOrigem, $versao, ($Mensagem -replace '\s*[\r\n]+\s*', ' | ')) + "`r`n"
+        $bytes = $script:Utf8SemBom.GetBytes($linha)
+        # FileShare.ReadWrite: o painel, o Iniciar e o Barra podem escrever ao mesmo tempo sem um bloquear o outro.
+        $fs = New-Object IO.FileStream($script:LogCaminho, [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::ReadWrite)
+        try {
+            # Arquivo novo começa com BOM: assim o Bloco de Notas e o Get-Content do PowerShell 5.1 leem os acentos certo.
+            if ($fs.Length -eq 0) { $bom = $script:Utf8Bom.GetPreamble(); $fs.Write($bom, 0, $bom.Length) }
+            $fs.Write($bytes, 0, $bytes.Length)
+        } finally { $fs.Dispose() }
+    } catch { }
+}
+
+# Para o catch dos scripts: a mensagem e o ponto do código onde estourou.
+function Write-LogErro([string]$Contexto, $Erro) {
+    $onde = $(if ($Erro.InvocationInfo) { "$([IO.Path]::GetFileName($Erro.InvocationInfo.ScriptName)):$($Erro.InvocationInfo.ScriptLineNumber)" } else { '' })
+    Write-Log "$Contexto : $($Erro.Exception.Message) ($onde)" 'ERRO'
+}
+
+# Os registros de instalação (um por vez que o instalador roda) se acumulavam para sempre: guarda só os últimos.
+function Remove-LogsDeInstalacaoAntigos($P, [int]$Manter = 5) {
+    try {
+        Get-ChildItem $P.Logs -Filter 'instalacao-*.log' -File -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending | Select-Object -Skip $Manter | Remove-Item -Force -ErrorAction SilentlyContinue
+    } catch { }
 }
 
 # ---------------------------------------------------------------- Download e sdkmanager

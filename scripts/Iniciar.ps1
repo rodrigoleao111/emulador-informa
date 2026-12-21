@@ -28,6 +28,8 @@ function Show-Msg([string]$Texto, [string]$Icone = 'Information', [string]$Botoe
 $P = Get-Pastas (Split-Path $PSScriptRoot -Parent)
 Initialize-Ambiente $P
 New-Item -ItemType Directory -Force $P.Logs | Out-Null
+Initialize-Log $P 'iniciar'
+Write-Log "abertura pedida: aparelho=$Perfil restaurar=$($Restaurar.IsPresent) compatibilidade=$($Compatibilidade.IsPresent) skin='$Skin'"
 
 try {
     if (-not (Test-Path $P.Emulator)) { throw 'O emulador não está instalado. Rode o instalador novamente.' }
@@ -41,6 +43,7 @@ try {
         while (@(Get-EmuladorAtivo $P).Count -gt 0 -and (Get-Date) -lt $ate) { Start-Sleep -Seconds 1 }
     }
     if (Get-EmuladorAtivo $P) {
+        Write-Log 'abertura recusada: o emulador já está aberto' 'AVISO'
         Show-Msg 'O emulador já está aberto. Feche a janela dele antes de abrir outro aparelho.' | Out-Null
         exit 0
     }
@@ -51,12 +54,14 @@ try {
     if (-not $SemAtualizacao) {
         try {
             $nova = Test-AtualizacaoDisponivel
-            if ($nova -and (Invoke-PerguntaAtualizacao $P $nova $Perfil)) { exit 0 }
-        } catch { }
+            if ($nova) { Write-Log "atualização disponível: $($nova.Versao)" }
+            if ($nova -and (Invoke-PerguntaAtualizacao $P $nova $Perfil)) { Write-Log 'atualização aceita: o instalador novo assumiu'; exit 0 }
+        } catch { Write-LogErro 'checagem de atualização' $_ }
     }
 
     $acel = Test-Aceleracao $P
     if (-not $acel.Ok) {
+        Write-Log "aceleração indisponível: $(($acel.Texto -replace '\s+', ' '))" 'ERRO'
         throw "A aceleração por hardware não está disponível:`n$($acel.Texto)`n`nAtive a 'Plataforma de Hipervisor do Windows' e a virtualização na BIOS, e reinicie o computador."
     }
 
@@ -68,11 +73,13 @@ try {
         $gerada = New-SkinDoEmulador $P (Get-SkinEscolhida $P $Skin) $avd
         Set-SkinNoAvd $P $avd $gerada
     } catch {
-        Add-Content (Join-Path $P.Logs 'skin.log') "$(Get-Date -Format s) skin '$Skin' ignorada: $($_.Exception.Message)" -ErrorAction SilentlyContinue
+        Write-Log "moldura '$Skin' ignorada, abrindo sem moldura: $($_.Exception.Message)" 'AVISO'
         try { Set-SkinNoAvd $P $avd $null } catch { }
     }
 
     $emuArgs = @('-avd', $avd.Nome, '-no-boot-anim', '-no-audio', '-no-metrics')
+    # Boot rápido desligado (tela Manutenção): boot completo toda vez e nenhum snapshot gravado (economiza ~2,5 GB por aparelho).
+    if (-not $pref.BootRapido) { $emuArgs += '-no-snapshot' }
     if ($Compatibilidade) { $emuArgs += @('-gpu', 'swiftshader_indirect') } else { $emuArgs += @('-gpu', 'auto') }
     if ($Restaurar) {
         if (-not $SemConfirmar) {
@@ -102,6 +109,7 @@ try {
     # fechamento (closure) guarda uma cópia das variáveis comuns, mas a mesma tabela.
     $estado = @{ Boot = $false }
     $tela.AoCancelar = {
+        Write-Log "cancelado pelo usuário (x): boot_completo=$($estado.Boot)"
         Set-TelaCarregando $tela 'Encerrando...' 'Fechando o emulador.'
         if ($estado.Boot) { Stop-Emulador $P { Update-TelaCarregando $tela } }
         else { Get-EmuladorAtivo $P | Stop-Process -Force -ErrorAction SilentlyContinue }
@@ -111,8 +119,12 @@ try {
 
     try {
         $log = Join-Path $P.Logs 'emulador.log'
+        $logErro = Join-Path $P.Logs 'emulador-erro.log'
+        # O Start-Process sobrescreve a saída: sem isto, a evidência de uma falha sumia na abertura seguinte. Guarda as 3 últimas.
+        Move-LogRotativo $log 3; Move-LogRotativo $logErro 3
+        Write-Log "emulador iniciado: $($emuArgs -join ' ')"
         Start-Process -FilePath $P.Emulator -ArgumentList $emuArgs -WindowStyle Hidden `
-            -RedirectStandardOutput $log -RedirectStandardError (Join-Path $P.Logs 'emulador-erro.log')
+            -RedirectStandardOutput $log -RedirectStandardError $logErro
         $inicioEmu = Get-Date
 
         # Barra lateral do emulador escondida, com um botão discreto na barra de título para mostrá-la. O Barra.ps1 roda à parte,
@@ -148,6 +160,7 @@ try {
                     if (@(Get-EmuladorAtivo $P).Count -eq 0) {
                         $sumiu++
                         if ($sumiu -ge 3) {
+                            Write-Log "o emulador fechou sozinho: segundos=$([int]((Get-Date) - $inicioEmu).TotalSeconds)" 'ERRO'
                             if (((Get-Date) - $inicioEmu).TotalSeconds -lt 60) {
                                 Close-TelaCarregando $tela
                                 Show-Msg "O emulador fechou logo depois de abrir.`n`nOs registros estão em:`n$($P.Logs)" 'Warning' | Out-Null
@@ -160,18 +173,21 @@ try {
                     $pronto = (& $P.Adb shell getprop sys.boot_completed 2>$null | Out-String).Trim()
                     if ($pronto -ne '1') { continue }
                     $bootOk = $true; $estado.Boot = $true
+                    Write-Log "boot completo: aparelho=$Perfil segundos=$([int]((Get-Date) - $inicioEmu).TotalSeconds) primeira=$primeira boot_rapido=$($pref.BootRapido)"
                     [void](Set-LocalizacaoDoAparelho $P)     # GPS na In Forma (Recife Antigo), em toda abertura
                     [void](Set-TelaSemRecorte $P)            # sem o furo da câmera do Android (e sem os cantos arredondados da tela)
                     # Papel de parede da In Forma, uma vez por aparelho (depois a pessoa pode trocar à vontade). A marca só é gravada
                     # se o Android confirmou; sem ela, a próxima abertura tenta de novo. "Restaurar aparelho" apaga a marca.
                     if (-not (Test-Path $marcaFundo)) {
                         Set-TelaCarregando $tela 'Quase pronto...' 'Colocando o papel de parede da In Forma.'
-                        if (Set-FundoDeTela $P $Perfil) { New-Item -ItemType File -Force $marcaFundo | Out-Null }
+                        if (Set-FundoDeTela $P $Perfil) { New-Item -ItemType File -Force $marcaFundo | Out-Null; Write-Log 'papel de parede aplicado' }
+                        else { Write-Log 'papel de parede NÃO aplicado (tenta de novo na próxima abertura)' 'AVISO' }
                     }
                     # Tela inicial sem widgets, também uma vez por aparelho (o gesto de remover roda no próprio Android e leva ~1 min).
                     if (-not (Test-Path $marcaWidgets)) {
                         Set-TelaCarregando $tela 'Quase pronto...' 'Limpando a tela inicial do Android (só na primeira abertura).'
-                        if (Set-TelaInicialLimpa $P) { New-Item -ItemType File -Force $marcaWidgets | Out-Null }
+                        if (Set-TelaInicialLimpa $P) { New-Item -ItemType File -Force $marcaWidgets | Out-Null; Write-Log 'tela inicial limpa (sem widgets)' }
+                        else { Write-Log 'widgets NÃO removidos (tenta de novo na próxima abertura)' 'AVISO' }
                     }
                     if (-not $primeira) { Set-TelaCarregando $tela 'Quase pronto...' 'Abrindo a tela inicial.'; Wait-ComTela $tela 3; break }
                     Set-TelaCarregando $tela 'Quase pronto...' 'Deixando o aparelho mais leve (só na primeira abertura).'
@@ -192,15 +208,18 @@ try {
                 }
             }
         }
-        catch { }
+        catch { Write-LogErro 'preparo do aparelho' $_ }
         finally { $ErrorActionPreference = $erroAntes }
+        if ($limite -and -not $bootOk -and (Get-Date) -ge $limite) { Write-Log 'o Android não terminou de iniciar no limite de 8 minutos' 'ERRO' }
     }
     finally {
         Close-TelaCarregando $tela
         [void](Set-IconeDaJanela $avd.Nome $icone)
     }
+    Write-Log 'abertura encerrada'
 }
 catch {
+    Write-LogErro 'abertura' $_
     Show-Msg $_.Exception.Message 'Error' | Out-Null
     exit 1
 }

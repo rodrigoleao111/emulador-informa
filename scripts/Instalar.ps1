@@ -28,6 +28,9 @@ $ErrorActionPreference = 'Stop'
 
 $P = Get-Pastas $Pasta
 New-Item -ItemType Directory -Force $P.Logs, $P.Tmp | Out-Null
+Remove-LogsDeInstalacaoAntigos $P 5
+Initialize-Log $P 'instalar'
+Write-Log "instalação iniciada: pasta=$Pasta silencioso=$($Silencioso.IsPresent) forcar=$($Forcar.IsPresent)"
 Start-Transcript -Path (Join-Path $P.Logs ('instalacao-{0:yyyyMMdd-HHmmss}.log' -f (Get-Date))) | Out-Null
 Initialize-Progresso $P $Silencioso.IsPresent
 
