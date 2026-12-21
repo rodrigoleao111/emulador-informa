@@ -1,6 +1,6 @@
-﻿# Esconde a barra lateral do emulador (a coluna de ícones com ligar, volume, câmera, rotação, voltar, início...) e deixa um botão
-# pequeno e discreto na barra de título da janela para mostrá-la de novo quando precisar. Roda oculto, é iniciado pelo
-# Iniciar.ps1 junto com o emulador, em toda abertura, e termina sozinho quando o emulador fecha.
+﻿# Mantém SEMPRE escondida a barra lateral do emulador (a coluna de ícones com ligar, volume, câmera, rotação, voltar, início...) e põe,
+# acima da janela, uma fileira de botões pequenos e discretos que fazem o que a pessoa mais usa dela e mais um pouco. Roda oculto, é
+# iniciado pelo Iniciar.ps1 junto com o emulador, em toda abertura, e termina sozinho quando o emulador fecha.
 #
 # Por que por fora: o emulador não tem opção para esconder a barra. Ela é uma janela separada (classe Qt "...ToolSaveBits",
 # título "Emulator"), colada ao lado da janela principal; escondê-la e mostrá-la com ShowWindow funciona e o emulador não a
@@ -14,21 +14,22 @@
 # moldura só DESENHA o ícone e este script põe por cima dele uma área clicável quase invisível (janela com 2% de opacidade),
 # na posição que o skins.ps1 gravou em painel.json (um retângulo por orientação), acompanhando o tamanho e a posição da janela.
 #
-# Terceiro serviço: o botão de câmera, ao lado do botão da barra lateral, copia um print da tela do aparelho para a área de
+# Terceiro serviço: o botão de câmera copia um print da tela do aparelho para a área de
 # transferência (Copy-PrintDoAparelho, em lib.ps1). O botão fica verde com um visto quando deu certo e vermelho com um X quando não
-# (o motivo aparece ao passar o mouse). É por isso que este script roda mesmo com a barra lateral visível e sem moldura.
+# (o motivo aparece ao passar o mouse).
 #
 # Quarto serviço: à esquerda do botão de câmera, o botão de girar põe o aparelho em pé (vertical) ou deitado (Set-OrientacaoDoAparelho, em
 # lib.ps1). O ícone mostra o destino: aparelho em pé quando está deitado, e deitado quando está em pé. Depois de qualquer giro (por este
 # botão ou pelo da barra lateral do emulador) a janela é conferida: em pé ela fica bem mais alta e pode passar da borda do monitor, então,
 # se não couber na área útil (com o espaço dos botões em cima), é reduzida na mesma proporção e puxada para dentro.
 #
+# Os botões, da direita para a esquerda: fechar o emulador (X), configurações (engrenagem: abre as "Extended Controls", o botão "..." da
+# barra lateral, que continua escondida: o clique é mandado à janela dela por mensagem), print e girar.
+#
 #   -SkinDir <pasta>     pasta da skin gerada (com o painel.json); vazio = sem botão do painel
-#   -EsconderBarra 0|1   0 = não mexe na barra lateral nem mostra o botão dela (ficam o botão do print e o do painel)
 
 param(
-    [string]$SkinDir = '',
-    [int]$EsconderBarra = 1
+    [string]$SkinDir = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -67,6 +68,7 @@ namespace InForma {
         [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
         [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
         [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+        [DllImport("user32.dll")] public static extern IntPtr PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
 
         public static IntPtr Principal, Barra;
 
@@ -162,8 +164,7 @@ namespace InForma {
         [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
         [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
         [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
-        public bool Ativo;              // barra visível agora (o ícone fica azulado)
-        public int Tipo;                // 0 = menu (mostrar a barra lateral), 1 = câmera (copiar o print), 2 = girar o aparelho
+        public int Tipo;                // 0 = engrenagem (configurações), 1 = câmera (copiar o print), 2 = girar o aparelho, 3 = X (fechar)
         int resultado;                  // 0 = normal, 1 = deu certo (visto verde), 2 = falhou (X vermelho); volta sozinho ao normal
         System.Windows.Forms.Timer relogio = new System.Windows.Forms.Timer();
         bool sobre;
@@ -246,9 +247,10 @@ namespace InForma {
             bool escuro = Luz(moldura) <= 0.179;                       // abaixo disso o branco contrasta mais que o preto
             Color tinta = escuro ? Color.White : Color.Black;
             Color fundo = moldura;
-            if (sobre) fundo = Misturar(moldura, tinta, 0.16); else if (Ativo) fundo = Misturar(moldura, tinta, 0.10);
+            bool fechar = (Tipo == 3);                                  // o X fica vermelho com o mouse em cima, como o de qualquer janela
+            if (sobre) fundo = fechar ? Misturar(moldura, Color.FromArgb(214, 48, 49), 0.88) : Misturar(moldura, tinta, 0.16);
             using (GraphicsPath forma = Arredondado(0f, 0f, Lado, Lado, 8f * k)) using (SolidBrush pincel = new SolidBrush(fundo)) g.FillPath(pincel, forma);
-            Color icone = Color.FromArgb(sobre || Ativo ? 255 : 205, tinta);
+            Color icone = Color.FromArgb(sobre ? 255 : 205, fechar && sobre ? Color.White : tinta);
             Color acerto = escuro ? Color.FromArgb(74, 222, 128) : Color.FromArgb(21, 128, 61), erro = escuro ? Color.FromArgb(248, 113, 113) : Color.FromArgb(185, 28, 28);
             float cx = Lado / 2f, cy = Lado / 2f;
             if (resultado != 0) {
@@ -281,9 +283,20 @@ namespace InForma {
                     using (GraphicsPath corpo = Arredondado(x0, y0, larg, alt, 2.4f * k)) g.DrawPath(pena, corpo);
                     g.DrawLines(pena, new PointF[] { new PointF(cx - 2.6f * k, y0), new PointF(cx - 1.6f * k, y0 - 2f * k), new PointF(cx + 1.6f * k, y0 - 2f * k), new PointF(cx + 2.6f * k, y0) });
                     g.DrawEllipse(pena, cx - 2.5f * k, cy + 1.2f * k - 2.5f * k, 5f * k, 5f * k);
+                } else if (Tipo == 3) {
+                    float d = 4.3f * k;
+                    g.DrawLine(pena, cx - d, cy - d, cx + d, cy + d); g.DrawLine(pena, cx - d, cy + d, cx + d, cy - d);
                 } else {
-                    float w = 5.6f * k, dy = 3.7f * k;
-                    g.DrawLine(pena, cx - w, cy - dy, cx + w, cy - dy); g.DrawLine(pena, cx - w, cy, cx + w, cy); g.DrawLine(pena, cx - w, cy + dy, cx + w - 4f * k, cy + dy);
+                    // engrenagem: contorno com oito dentes trapezoidais e o furo no meio
+                    float ri = 4.7f * k, ro = 6.7f * k;
+                    PointF[] dentes = new PointF[32];
+                    for (int t = 0; t < 8; t++) {
+                        double c = t * Math.PI / 4;
+                        double[] ang = { c - 0.30, c - 0.20, c + 0.20, c + 0.30 }; float[] raio = { ri, ro, ro, ri };
+                        for (int q = 0; q < 4; q++) dentes[t * 4 + q] = new PointF(cx + raio[q] * (float)Math.Cos(ang[q]), cy + raio[q] * (float)Math.Sin(ang[q]));
+                    }
+                    g.DrawPolygon(pena, dentes);
+                    g.DrawEllipse(pena, cx - 2.1f * k, cy - 2.1f * k, 4.2f * k, 4.2f * k);
                 }
             }
         }
@@ -311,30 +324,47 @@ $geo = $null
 if ($SkinDir -and (Test-Path (Join-Path $SkinDir 'painel.json'))) {
     try { $geo = Get-Content (Join-Path $SkinDir 'painel.json') -Raw -Encoding UTF8 | ConvertFrom-Json } catch { $geo = $null }
 }
-$script:Esconder = ($EsconderBarra -ne 0)
-
-$script:Oculta = $true                      # estado desejado da barra
-$script:OffX = 4; $script:OffY = 0          # onde a barra fica em relação ao canto de cima/direita da janela principal (padrão do emulador; é substituído pelo valor visto)
-$script:Visto = $false
 $script:Parado = 0
 $script:Volta = 0
 
+# Abre as configurações do emulador ("Extended Controls"): é o botão "..." no pé da barra lateral, que fica escondida. O emulador não tem
+# comando para isso, então o clique vai por mensagem à janela da barra (uma janela escondida recebe a mensagem do mesmo jeito) no ponto
+# do botão: no meio e a 26 px do fim (na escala da tela). A barra segue escondida.
+function Open-ConfiguracoesDoEmulador([double]$Esc) {
+    $barra = [InForma.Janelas]::Barra
+    if ($barra -eq [IntPtr]::Zero) { return $false }
+    $m = [InForma.Janelas]::Retangulo($barra)
+    $cx = [int](($m.R - $m.L) / 2); $cy = ($m.B - $m.T) - [int](26 * $Esc)
+    $lp = [IntPtr](($cy -shl 16) -bor $cx)
+    [void][InForma.Janelas]::PostMessage($barra, 0x0201, [IntPtr]1, $lp)
+    Start-Sleep -Milliseconds 80
+    [void][InForma.Janelas]::PostMessage($barra, 0x0202, [IntPtr]0, $lp)
+    return $true
+}
+
+# A engrenagem: as configurações do emulador.
 $btn = New-Object InForma.BotaoBarra
-$btn.Rotular('Mostrar barra lateral')
+$btn.Tipo = 0
+$btn.Rotular('Configurações do emulador')
 $btn.Add_Click({
-    $script:Oculta = -not $script:Oculta
-    $b = [InForma.Janelas]::Barra
-    if ($b -ne [IntPtr]::Zero -and -not $script:Oculta) {
-        # a janela principal pode ter sido movida com a barra escondida: devolve a barra ao lado dela antes de mostrar
-        $m = [InForma.Janelas]::Retangulo([InForma.Janelas]::Principal)
-        [void][InForma.Janelas]::SetWindowPos($b, [IntPtr]::Zero, $m.R + $script:OffX, $m.T + $script:OffY, 0, 0, 0x0215)   # NOSIZE | NOZORDER | NOACTIVATE | SHOWWINDOW
-        [void][InForma.Janelas]::ShowWindow($b, 4)
-    }
-    $btn.Rotular($(if ($script:Oculta) { 'Mostrar barra lateral' } else { 'Ocultar barra lateral' }))
-    $btn.Ativo = -not $script:Oculta
-    $btn.Atualizar()
+    $ok = $false
+    try { $ok = Open-ConfiguracoesDoEmulador ($btn.Lado / 26.0) } catch { }
+    Write-Log "configurações do emulador: clique enviado=$ok"
+    if (-not $ok) { $btn.Rotular('Não consegui abrir: a janela do emulador ainda não está pronta.'); $btn.Piscar($false) }
 })
 $btn.Handle | Out-Null     # cria a janela (sem mostrar)
+
+# O X: fecha o emulador pelo console (guarda o estado do aparelho, como o fechar da janela). Não espera: o laço abaixo termina sozinho
+# quando os processos saem.
+$btnFechar = New-Object InForma.BotaoBarra
+$btnFechar.Tipo = 3
+$btnFechar.Rotular('Fechar o emulador')
+$btnFechar.Add_Click({
+    Write-Log 'fechar o emulador pelo botão X'
+    $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    try { & $P.Adb emu kill 2>&1 | Out-Null } catch { Write-Log "fechar falhou: $($_.Exception.Message)" 'AVISO' } finally { $ErrorActionPreference = $antes }
+})
+$btnFechar.Handle | Out-Null
 
 # O botão de câmera: copia o print do aparelho para a área de transferência. Uma tela a cada clique; o resultado aparece no próprio botão.
 $script:DicaPrint = 'Copiar um print da tela para a área de transferência'
@@ -409,19 +439,12 @@ try {
         [InForma.Janelas]::Procurar(@($procs | Where-Object { -not $_.HasExited } | ForEach-Object { $_.Id }))
         $principal = [InForma.Janelas]::Principal; $barra = [InForma.Janelas]::Barra
 
-        # a barra: lembra onde ela fica e, se é para estar escondida, esconde
-        if ($barra -ne [IntPtr]::Zero -and $principal -ne [IntPtr]::Zero) {
-            $visivel = [InForma.Janelas]::IsWindowVisible($barra)
-            if ($visivel -and -not $script:Visto) {
-                $rb = [InForma.Janelas]::Retangulo($barra); $rm = [InForma.Janelas]::Retangulo($principal)
-                $script:OffX = $rb.L - $rm.R; $script:OffY = $rb.T - $rm.T; $script:Visto = $true
-            }
-            if ($script:Esconder -and $visivel -and $script:Oculta) { [void][InForma.Janelas]::ShowWindow($barra, 0) }
-        }
+        # a barra lateral fica sempre escondida (o emulador a mostra de novo ao abrir, ao girar o aparelho...)
+        if ($barra -ne [IntPtr]::Zero -and $principal -ne [IntPtr]::Zero -and [InForma.Janelas]::IsWindowVisible($barra)) { [void][InForma.Janelas]::ShowWindow($barra, 0) }
 
         # o botão: só aparece com a janela principal visível e não minimizada
         if ($principal -eq [IntPtr]::Zero -or [InForma.Janelas]::IsIconic($principal)) {
-            if ($btn.Visible) { $btn.Hide() }
+            foreach ($bb in @($btn, $btnFechar)) { if ($bb.Visible) { $bb.Hide() } }
             if ($btnPrint.Visible) { $btnPrint.Hide() }
             if ($btnGirar.Visible) { $btnGirar.Hide() }
             if ($ov.Visible) { $ov.Hide() }
@@ -454,22 +477,15 @@ try {
             $y = $rm.T - $btn.Lado - [int](4 * $k)
             if ($y -lt $area.Top) { $y = $rm.T + [int](15 * $k); $ancora = $rm.R - [int](64 * $k) }
         }
-        $x = $ancora - $btn.Width
-        # O botão da barra lateral só existe com a barra escondida. O do print fica sempre: à esquerda dele, ou no lugar dele quando a
-        # barra lateral está visível.
-        if ($script:Esconder) {
-            if ($btn.Left -ne $x -or $btn.Top -ne $y) { $btn.SetBounds($x, $y, $btn.Width, $btn.Height) }
-            if (-not $btn.Visible) { $btn.Show() }
-            [InForma.Janelas]::ColocarAcima($btn.Handle, $principal)
-            $x -= $btnPrint.Width + [int](6 * $k)
+        # da direita para a esquerda: X, engrenagem, print, girar
+        $x = $ancora
+        foreach ($bb in @($btnFechar, $btn, $btnPrint, $btnGirar)) {
+            $x -= $bb.Width
+            if ($bb.Left -ne $x -or $bb.Top -ne $y) { $bb.SetBounds($x, $y, $bb.Width, $bb.Height) }
+            if (-not $bb.Visible) { $bb.Show() }
+            [InForma.Janelas]::ColocarAcima($bb.Handle, $principal)
+            $x -= [int](6 * $k)
         }
-        if ($btnPrint.Left -ne $x -or $btnPrint.Top -ne $y) { $btnPrint.SetBounds($x, $y, $btnPrint.Width, $btnPrint.Height) }
-        if (-not $btnPrint.Visible) { $btnPrint.Show() }
-        [InForma.Janelas]::ColocarAcima($btnPrint.Handle, $principal)
-        $x -= $btnGirar.Width + [int](6 * $k)
-        if ($btnGirar.Left -ne $x -or $btnGirar.Top -ne $y) { $btnGirar.SetBounds($x, $y, $btnGirar.Width, $btnGirar.Height) }
-        if (-not $btnGirar.Visible) { $btnGirar.Show() }
-        [InForma.Janelas]::ColocarAcima($btnGirar.Handle, $principal)
         # a orientação de agora é a da janela (mais larga que alta = deitado): o ícone e a dica mostram para onde o botão leva
         $emPe = (($rm.B - $rm.T) -gt ($rm.R - $rm.L))
         # mudou a orientação (por qualquer botão): confere se a janela ainda cabe no monitor, quando o emulador terminar de redimensioná-la
@@ -490,18 +506,17 @@ try {
         # janela custa uns milissegundos, então: na primeira volta e depois a cada ~1 s. O ponto é no topo da janela, na coluna do botão.
         if ($script:Volta % 8 -eq 0) {
             $larg = $rm.R - $rm.L
-            $xs = [int[]]@(
-                [Math]::Max(0, [Math]::Min($larg - 1, ($btnPrint.Left + [int]($btnPrint.Width / 2)) - $rm.L)),
-                [Math]::Max(0, [Math]::Min($larg - 1, ($btn.Left + [int]($btn.Width / 2)) - $rm.L)),
-                [Math]::Max(0, [Math]::Min($larg - 1, ($btnGirar.Left + [int]($btnGirar.Width / 2)) - $rm.L)))
+            $todos = @($btnPrint, $btn, $btnGirar, $btnFechar)
+            $xs = [int[]]@($todos | ForEach-Object { [Math]::Max(0, [Math]::Min($larg - 1, ($_.Left + [int]($_.Width / 2)) - $rm.L)) })
             $cores = [InForma.Janelas]::CoresDaMoldura($principal, $xs, [int](10 * $k))
-            $btnPrint.Moldura($cores[0]); $btn.Moldura($cores[1]); $btnGirar.Moldura($cores[2])
+            for ($n = 0; $n -lt $todos.Count; $n++) { $todos[$n].Moldura($cores[$n]) }
         }
         $script:Volta++
     }
 }
 finally {
     $ov.Dispose()
+    $btnFechar.Dispose()
     $btnGirar.Dispose()
     $btnPrint.Dispose()
     $btn.Dispose()

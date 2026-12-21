@@ -642,6 +642,7 @@ function Get-RotacaoDoAparelho($P) {
 # junto). O console do emulador só sabe "rotate", que dá um passo por vez numa ordem fixa (90 -> 0 -> 270 -> 180 -> 90): de deitado para em
 # pé é um passo, mas de em pé para deitado são três. Por isso se lê a posição de agora e se dão só os passos que faltam. Devolve @{ Ok; Mensagem }.
 function Set-OrientacaoDoAparelho($P, [string]$Alvo) {
+    $epAntes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'     # o Barra.ps1 roda com 'Stop', e o stderr do adb viraria exceção
     try {
         $anel = @(90, 0, 270, 180)
         $destino = $(if ($Alvo -eq 'Vertical') { 0 } else { 90 })
@@ -661,6 +662,7 @@ function Set-OrientacaoDoAparelho($P, [string]$Alvo) {
         return @{ Ok = $true; Mensagem = "$atual -> $agora" }
     }
     catch { return @{ Ok = $false; Mensagem = "Não consegui girar: $($_.Exception.Message)" } }
+    finally { $ErrorActionPreference = $epAntes }
 }
 
 # Ícone da In Forma na janela do emulador (barra de tarefas e Alt+Tab). A janela é do qemu do Google e sempre abre com o ícone

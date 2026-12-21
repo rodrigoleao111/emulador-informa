@@ -129,13 +129,13 @@ try {
         $inicioEmu = Get-Date
 
         # O Barra.ps1 roda à parte, oculto, e termina sozinho quando o emulador fecha (este script não pode ficar vivo: quem o chamou
-        # espera por ele). Ele cuida de três coisas: a barra lateral do emulador escondida (com um botão discreto para mostrá-la), o botão
-        # do painel na moldura (a skin gerada traz a posição dele em painel.json) e o botão de print, que vale em toda abertura.
+        # espera por ele). Ele cuida de três coisas: a barra lateral do emulador sempre escondida, o botão do painel na moldura (a skin
+        # gerada traz a posição dele em painel.json) e a fileira de botões acima da janela (fechar, configurações, print e girar).
         $skinDir = $(if ($gerada) { $gerada.Caminho } else { '' })
         try {
             Start-Process -FilePath (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -WindowStyle Hidden `
                 -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$PSScriptRoot\Barra.ps1`"",
-                    '-SkinDir', "`"$skinDir`"", '-EsconderBarra', $(if ($pref.EsconderBarra) { '1' } else { '0' }))
+                    '-SkinDir', "`"$skinDir`"")
         } catch { Write-Log "Barra.ps1 não iniciou: $($_.Exception.Message)" 'AVISO' }
 
         # Espera o Android terminar de iniciar e, uma única vez por aparelho, desliga as animações

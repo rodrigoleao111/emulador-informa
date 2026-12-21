@@ -20,7 +20,7 @@ function Show-TelaAparencia($P, $Dono) {
     $t.AutoScaleMode = 'None'
     $t.FormBorderStyle = 'FixedDialog'; $t.MaximizeBox = $false; $t.MinimizeBox = $false
     $t.StartPosition = 'CenterParent'; $t.BackColor = $corFundo; $t.Font = $fonte
-    $t.ClientSize = New-Object Drawing.Size 600, 646
+    $t.ClientSize = New-Object Drawing.Size 600, 550
 
     $t.Controls.Add((New-Rotulo 'Aparência' $fonteGrande $corTexto 24 16 400 36))
     $t.Controls.Add((New-Rotulo 'Escolha a moldura dos aparelhos. Vale na próxima vez que abrir o tablet ou o celular.' $fontePequena $corCinza 24 52 552 22))
@@ -81,18 +81,11 @@ function Show-TelaAparencia($P, $Dono) {
     $linha.SetBounds(24, 480, 552, 1); $linha.BackColor = $corLinha
     $t.Controls.Add($linha)
 
-    $script:ApChk = New-Object System.Windows.Forms.CheckBox
-    $chk = $script:ApChk
-    $chk.Text = 'Esconder a barra lateral do emulador'; $chk.Font = $fonte; $chk.ForeColor = $corTexto; $chk.BackColor = $corFundo
-    $chk.SetBounds(24, 492, 552, 26); $chk.Checked = $pref.EsconderBarra
-    $t.Controls.Add($chk)
-    $t.Controls.Add((New-Rotulo 'Um botão pequeno no canto da janela do emulador mostra a barra de novo quando precisar (girar o aparelho, captura de tela, volume). Usa cerca de 70 MB de memória enquanto o aparelho está aberto: desmarque em PC bem fraco.' $fontePequena $corCinza 45 518 531 56 'TopLeft'))
-
-    $btnCancelar = New-Botao 'Cancelar' 316 592 120 38 $false $corFundo
-    $btnSalvar = New-Botao 'Salvar' 448 592 128 38 $true $corFundo
+    $btnCancelar = New-Botao 'Cancelar' 316 496 120 38 $false $corFundo
+    $btnSalvar = New-Botao 'Salvar' 448 496 128 38 $true $corFundo
     $btnSalvar.Add_Click({
         $novo = Get-Preferencias $script:ApP
-        $novo.Skin = $script:SkinMarcada; $novo.EsconderBarra = $script:ApChk.Checked
+        $novo.Skin = $script:SkinMarcada
         Save-Preferencias $script:ApP $novo
         $script:ApT.DialogResult = 'OK'; $script:ApT.Close()
     })
