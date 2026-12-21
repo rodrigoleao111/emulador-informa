@@ -1,7 +1,6 @@
 ﻿# Esconde a barra lateral do emulador (a coluna de ícones com ligar, volume, câmera, rotação, voltar, início...) e deixa um botão
 # pequeno e discreto na barra de título da janela para mostrá-la de novo quando precisar. Roda oculto, é iniciado pelo
-# Iniciar.ps1 junto com o emulador (se a opção "Esconder a barra lateral" estiver ligada) e termina sozinho quando o
-# emulador fecha.
+# Iniciar.ps1 junto com o emulador, em toda abertura, e termina sozinho quando o emulador fecha.
 #
 # Por que por fora: o emulador não tem opção para esconder a barra. Ela é uma janela separada (classe Qt "...ToolSaveBits",
 # título "Emulator"), colada ao lado da janela principal; escondê-la e mostrá-la com ShowWindow funciona e o emulador não a
@@ -15,8 +14,17 @@
 # moldura só DESENHA o ícone e este script põe por cima dele uma área clicável quase invisível (janela com 2% de opacidade),
 # na posição que o skins.ps1 gravou em painel.json (um retângulo por orientação), acompanhando o tamanho e a posição da janela.
 #
+# Terceiro serviço: o botão de câmera, ao lado do botão da barra lateral, copia um print da tela do aparelho para a área de
+# transferência (Copy-PrintDoAparelho, em lib.ps1). O botão fica verde com um visto quando deu certo e vermelho com um X quando não
+# (o motivo aparece ao passar o mouse). É por isso que este script roda mesmo com a barra lateral visível e sem moldura.
+#
+# Quarto serviço: à esquerda do botão de câmera, o botão de girar põe o aparelho em pé (vertical) ou deitado (Set-OrientacaoDoAparelho, em
+# lib.ps1). O ícone mostra o destino: aparelho em pé quando está deitado, e deitado quando está em pé. Depois de qualquer giro (por este
+# botão ou pelo da barra lateral do emulador) a janela é conferida: em pé ela fica bem mais alta e pode passar da borda do monitor, então,
+# se não couber na área útil (com o espaço dos botões em cima), é reduzida na mesma proporção e puxada para dentro.
+#
 #   -SkinDir <pasta>     pasta da skin gerada (com o painel.json); vazio = sem botão do painel
-#   -EsconderBarra 0|1   0 = não mexe na barra lateral nem mostra o botão dela (só o botão do painel)
+#   -EsconderBarra 0|1   0 = não mexe na barra lateral nem mostra o botão dela (ficam o botão do print e o do painel)
 
 param(
     [string]$SkinDir = '',
@@ -37,6 +45,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
@@ -57,6 +66,7 @@ namespace InForma {
         [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
         [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
         [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
+        [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
 
         public static IntPtr Principal, Barra;
 
@@ -86,6 +96,28 @@ namespace InForma {
 
         // Onde ficam os botões de minimizar/maximizar/fechar da barra de título, em relação ao canto da janela (pixels).
         public static bool BotoesDeTitulo(IntPtr h, out RECT r) { return DwmGetWindowAttribute(h, 5, out r, Marshal.SizeOf(typeof(RECT))) == 0; }
+
+        // Lê a cor da moldura da janela (a que o emulador desenha, que muda com a skin): fotografa só a janela com PrintWindow (não a
+        // tela) e devolve a cor do pixel em (xs[i], y), em pixels a partir do canto da janela. 0 = não conseguiu. Pixel preto puro é o que
+        // o PrintWindow dá onde a janela é transparente (os cantos arredondados): esse ponto é ignorado.
+        public static int[] CoresDaMoldura(IntPtr h, int[] xs, int y) {
+            int[] r = new int[xs.Length];
+            try {
+                RECT j; GetWindowRect(h, out j); int w = j.R - j.L, a = j.B - j.T;
+                if (w < 50 || a < 50) return r;
+                using (Bitmap bmp = new Bitmap(w, a))
+                using (Graphics g = Graphics.FromImage(bmp)) {
+                    IntPtr dc = g.GetHdc();
+                    try { PrintWindow(h, dc, 2); } finally { g.ReleaseHdc(dc); }
+                    for (int i = 0; i < xs.Length; i++) {
+                        int x = Math.Max(0, Math.Min(w - 1, xs[i])), yy = Math.Max(0, Math.Min(a - 1, y));
+                        Color c = bmp.GetPixel(x, yy);
+                        if (c.R + c.G + c.B > 0) r[i] = c.ToArgb();
+                    }
+                }
+            } catch { }
+            return r;
+        }
 
         [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
 
@@ -120,39 +152,139 @@ namespace InForma {
     // O botãozinho: um círculo com o ícone de menu, de tamanho FIXO (o rótulo aparece como dica ao passar o mouse). Um botão que
     // mudava de tamanho no "hover" perdia o clique: a janela se movia debaixo do ponteiro.
     public class BotaoBarra : Form {
+        [StructLayout(LayoutKind.Sequential)] struct TAM { public int cx, cy; }
+        [StructLayout(LayoutKind.Sequential)] struct PONTO { public int x, y; }
+        [StructLayout(LayoutKind.Sequential, Pack = 1)] struct MISTURA { public byte Op, Flags, Alfa, Formato; }
+        [DllImport("user32.dll")] static extern bool UpdateLayeredWindow(IntPtr h, IntPtr hdcDst, IntPtr pptDst, ref TAM psize, IntPtr hdcSrc, ref PONTO pptSrc, int crKey, ref MISTURA pblend, int flags);
+        [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+        [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+        [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
+        [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
+        [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
+        [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
         public bool Ativo;              // barra visível agora (o ícone fica azulado)
+        public int Tipo;                // 0 = menu (mostrar a barra lateral), 1 = câmera (copiar o print), 2 = girar o aparelho
+        int resultado;                  // 0 = normal, 1 = deu certo (visto verde), 2 = falhou (X vermelho); volta sozinho ao normal
+        System.Windows.Forms.Timer relogio = new System.Windows.Forms.Timer();
         bool sobre;
         float k = 1f;
         ToolTip dica = new ToolTip();
         public int Lado { get { return (int)(26 * k); } }
+        static GraphicsPath Arredondado(float x, float y, float w, float h, float r) {
+            GraphicsPath c = new GraphicsPath(); float d = r * 2f;
+            c.AddArc(x, y, d, d, 180, 90); c.AddArc(x + w - d, y, d, d, 270, 90);
+            c.AddArc(x + w - d, y + h - d, d, d, 0, 90); c.AddArc(x, y + h - d, d, d, 90, 90);
+            c.CloseFigure(); return c;
+        }
+        // A cor da moldura da janela (o fundo do botão é ela; o ícone é branco ou preto, o que contrastar mais). Chega do script.
+        Color moldura = Color.FromArgb(17, 20, 24);
+        bool vertical;                  // (Tipo 2) o aparelho está em pé agora: o ícone mostra o aparelho deitado, que é para onde o botão leva
+        public void DefinirVertical(bool v) { if (v != vertical) { vertical = v; Redesenhar(); } }
+        public void Moldura(int argb) {
+            if (argb == 0) return;
+            Color c = Color.FromArgb(255, Color.FromArgb(argb));
+            if (c.ToArgb() != moldura.ToArgb()) { moldura = c; Redesenhar(); }
+        }
+        static double Luz(Color c) {     // luminância relativa (WCAG)
+            Func<int, double> f = delegate (int v) { double x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); };
+            return 0.2126 * f(c.R) + 0.7152 * f(c.G) + 0.0722 * f(c.B);
+        }
+        static Color Misturar(Color a, Color b, double t) {
+            return Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+        }
 
         public BotaoBarra() {
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
             BackColor = Color.White; Cursor = Cursors.Hand; TabStop = false;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-            Opacity = 0.78;
             using (Graphics g = CreateGraphics()) { k = g.DpiX / 96f; }
             Size = new Size(Lado, Lado);
-            using (GraphicsPath p = new GraphicsPath()) { p.AddEllipse(0, 0, Lado - 1, Lado - 1); Region = new Region(p); }
             dica.InitialDelay = 300;
+            relogio.Interval = 1600;
+            relogio.Tick += delegate { relogio.Stop(); resultado = 0; Redesenhar(); };
         }
         public void Rotular(string texto) { dica.SetToolTip(this, texto); }
+        // Mostra por um instante se a ação do botão deu certo ou não.
+        public void Piscar(bool ok) { resultado = ok ? 1 : 2; Redesenhar(); relogio.Stop(); relogio.Start(); }
+        protected override void Dispose(bool descartar) { if (descartar) relogio.Dispose(); base.Dispose(descartar); }
         protected override bool ShowWithoutActivation { get { return true; } }
         protected override CreateParams CreateParams {
-            get { CreateParams p = base.CreateParams; p.Style |= unchecked((int)0x80000000); p.ExStyle |= 0x08000000 | 0x00000080; return p; }   // POPUP; NOACTIVATE | TOOLWINDOW
+            get { CreateParams p = base.CreateParams; p.Style |= unchecked((int)0x80000000); p.ExStyle |= 0x08000000 | 0x00000080 | 0x00080000; return p; }   // POPUP; NOACTIVATE | TOOLWINDOW | LAYERED (transparência por pixel: borda suave)
         }
-        public void Atualizar() { Invalidate(); }
-        protected override void OnMouseEnter(EventArgs e) { sobre = true; Opacity = 1.0; Invalidate(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { sobre = false; Opacity = 0.78; Invalidate(); base.OnMouseLeave(e); }
-        protected override void OnPaint(PaintEventArgs e) {
-            Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Color.White);
-            Color traco = Ativo ? Color.FromArgb(37, 99, 235) : (sobre ? Color.FromArgb(52, 64, 84) : Color.FromArgb(102, 112, 133));
-            using (Pen borda = new Pen(Color.FromArgb(208, 213, 221), 1f)) g.DrawEllipse(borda, 0.5f, 0.5f, Lado - 2, Lado - 2);
-            using (Pen pena = new Pen(traco, 1.6f * k)) {
-                pena.StartCap = LineCap.Round; pena.EndCap = LineCap.Round;
-                float cx = Lado / 2f, w = 5.5f * k, dy = 3.6f * k, cy = Lado / 2f;
-                g.DrawLine(pena, cx - w, cy - dy, cx + w, cy - dy); g.DrawLine(pena, cx - w, cy, cx + w, cy); g.DrawLine(pena, cx - w, cy + dy, cx + w, cy + dy);
+        public void Atualizar() { Redesenhar(); }
+        protected override void OnMouseEnter(EventArgs e) { sobre = true; Redesenhar(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { sobre = false; Redesenhar(); base.OnMouseLeave(e); }
+        // Janela com transparência por pixel (WS_EX_LAYERED): o botão é desenhado num bitmap ARGB e entregue ao Windows, então a borda
+        // arredondada tem suavização. Com um recorte (Region) a borda saía serrilhada, em qualquer raio.
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Redesenhar(); }
+        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (Visible) Redesenhar(); }
+        protected override void OnPaint(PaintEventArgs e) { }
+        protected override void OnPaintBackground(PaintEventArgs e) { }
+        void Redesenhar() {
+            if (!IsHandleCreated) return;
+            IntPtr tela = IntPtr.Zero, mem = IntPtr.Zero, hbmp = IntPtr.Zero, antigo = IntPtr.Zero;
+            try {
+                using (Bitmap bmp = new Bitmap(Lado, Lado, PixelFormat.Format32bppPArgb)) {
+                    using (Graphics g = Graphics.FromImage(bmp)) { g.Clear(Color.Transparent); Pintar(g); }
+                    tela = GetDC(IntPtr.Zero); mem = CreateCompatibleDC(tela);
+                    hbmp = bmp.GetHbitmap(Color.FromArgb(0)); antigo = SelectObject(mem, hbmp);
+                    TAM tam = new TAM(); tam.cx = Lado; tam.cy = Lado;
+                    PONTO origem = new PONTO();
+                    MISTURA mistura = new MISTURA(); mistura.Op = 0; mistura.Flags = 0; mistura.Alfa = 255; mistura.Formato = 1;   // AC_SRC_OVER, alfa por pixel
+                    UpdateLayeredWindow(Handle, tela, IntPtr.Zero, ref tam, mem, ref origem, 0, ref mistura, 2);
+                }
+            } catch { }
+            finally {
+                if (mem != IntPtr.Zero && antigo != IntPtr.Zero) SelectObject(mem, antigo);
+                if (hbmp != IntPtr.Zero) DeleteObject(hbmp);
+                if (mem != IntPtr.Zero) DeleteDC(mem);
+                if (tela != IntPtr.Zero) ReleaseDC(IntPtr.Zero, tela);
+            }
+        }
+        void Pintar(Graphics g) {
+            g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            bool escuro = Luz(moldura) <= 0.179;                       // abaixo disso o branco contrasta mais que o preto
+            Color tinta = escuro ? Color.White : Color.Black;
+            Color fundo = moldura;
+            if (sobre) fundo = Misturar(moldura, tinta, 0.16); else if (Ativo) fundo = Misturar(moldura, tinta, 0.10);
+            using (GraphicsPath forma = Arredondado(0f, 0f, Lado, Lado, 8f * k)) using (SolidBrush pincel = new SolidBrush(fundo)) g.FillPath(pincel, forma);
+            Color icone = Color.FromArgb(sobre || Ativo ? 255 : 205, tinta);
+            Color acerto = escuro ? Color.FromArgb(74, 222, 128) : Color.FromArgb(21, 128, 61), erro = escuro ? Color.FromArgb(248, 113, 113) : Color.FromArgb(185, 28, 28);
+            float cx = Lado / 2f, cy = Lado / 2f;
+            if (resultado != 0) {
+                using (Pen pr = new Pen(resultado == 1 ? acerto : erro, 2f * k)) {
+                    pr.StartCap = LineCap.Round; pr.EndCap = LineCap.Round; pr.LineJoin = LineJoin.Round;
+                    if (resultado == 1) g.DrawLines(pr, new PointF[] { new PointF(cx - 4.6f * k, cy + 0.2f * k), new PointF(cx - 1.4f * k, cy + 3.4f * k), new PointF(cx + 5f * k, cy - 3.6f * k) });
+                    else { g.DrawLine(pr, cx - 3.8f * k, cy - 3.8f * k, cx + 3.8f * k, cy + 3.8f * k); g.DrawLine(pr, cx - 3.8f * k, cy + 3.8f * k, cx + 3.8f * k, cy - 3.8f * k); }
+                }
+                return;
+            }
+            using (Pen pena = new Pen(icone, 1.5f * k)) {
+                pena.StartCap = LineCap.Round; pena.EndCap = LineCap.Round; pena.LineJoin = LineJoin.Round;
+                if (Tipo == 2) {
+                    // o aparelho no formato de destino (deitado se agora está em pé, e vice-versa), com um risquinho no lado da base, e uma seta de giro
+                    float rw = (vertical ? 12.4f : 8f) * k, rh = (vertical ? 8f : 12.4f) * k;
+                    using (GraphicsPath corpo = Arredondado(cx - rw / 2f, cy - rh / 2f, rw, rh, 1.8f * k)) g.DrawPath(pena, corpo);
+                    if (vertical) g.DrawLine(pena, cx + rw / 2f - 2.6f * k, cy - 1f * k, cx + rw / 2f - 2.6f * k, cy + 1f * k);
+                    else g.DrawLine(pena, cx - 1f * k, cy + rh / 2f - 2.6f * k, cx + 1f * k, cy + rh / 2f - 2.6f * k);
+                    float ra = 9.2f * k, ini = -75f, varrido = 80f;      // arco no lado direito, longe do aparelho e do canto arredondado
+                    g.DrawArc(pena, cx - ra, cy - ra, 2 * ra, 2 * ra, ini, varrido);
+                    double th = (ini + varrido) * Math.PI / 180.0;
+                    PointF ponta = new PointF(cx + ra * (float)Math.Cos(th), cy + ra * (float)Math.Sin(th));
+                    PointF dir = new PointF(-(float)Math.Sin(th), (float)Math.Cos(th)), nor = new PointF((float)Math.Cos(th), (float)Math.Sin(th));
+                    float cab = 2.4f * k, lar = 1.9f * k;
+                    g.DrawLines(pena, new PointF[] { new PointF(ponta.X - cab * dir.X + lar * nor.X, ponta.Y - cab * dir.Y + lar * nor.Y), ponta,
+                                                      new PointF(ponta.X - cab * dir.X - lar * nor.X, ponta.Y - cab * dir.Y - lar * nor.Y) });
+                } else if (Tipo == 1) {
+                    // câmera: corpo de cantos arredondados, a saliência do visor em cima e a lente
+                    float x0 = cx - 6.6f * k, y0 = cy - 3.6f * k, larg = 13.2f * k, alt = 9.6f * k;
+                    using (GraphicsPath corpo = Arredondado(x0, y0, larg, alt, 2.4f * k)) g.DrawPath(pena, corpo);
+                    g.DrawLines(pena, new PointF[] { new PointF(cx - 2.6f * k, y0), new PointF(cx - 1.6f * k, y0 - 2f * k), new PointF(cx + 1.6f * k, y0 - 2f * k), new PointF(cx + 2.6f * k, y0) });
+                    g.DrawEllipse(pena, cx - 2.5f * k, cy + 1.2f * k - 2.5f * k, 5f * k, 5f * k);
+                } else {
+                    float w = 5.6f * k, dy = 3.7f * k;
+                    g.DrawLine(pena, cx - w, cy - dy, cx + w, cy - dy); g.DrawLine(pena, cx - w, cy, cx + w, cy); g.DrawLine(pena, cx - w, cy + dy, cx + w - 4f * k, cy + dy);
+                }
             }
         }
     }
@@ -162,6 +294,7 @@ namespace InForma {
 
 $P = Get-Pastas (Split-Path $PSScriptRoot -Parent)
 Initialize-Ambiente $P
+Initialize-Log $P 'barra'
 
 # Os processos do emulador desta instalação. O Iniciar.ps1 nos chama logo depois de abrir o emulador, então espera-se um pouco.
 function Get-ProcessosDoEmulador {
@@ -178,13 +311,13 @@ $geo = $null
 if ($SkinDir -and (Test-Path (Join-Path $SkinDir 'painel.json'))) {
     try { $geo = Get-Content (Join-Path $SkinDir 'painel.json') -Raw -Encoding UTF8 | ConvertFrom-Json } catch { $geo = $null }
 }
-if ($EsconderBarra -eq 0 -and -not $geo) { exit 0 }       # nada a fazer
 $script:Esconder = ($EsconderBarra -ne 0)
 
 $script:Oculta = $true                      # estado desejado da barra
 $script:OffX = 4; $script:OffY = 0          # onde a barra fica em relação ao canto de cima/direita da janela principal (padrão do emulador; é substituído pelo valor visto)
 $script:Visto = $false
 $script:Parado = 0
+$script:Volta = 0
 
 $btn = New-Object InForma.BotaoBarra
 $btn.Rotular('Mostrar barra lateral')
@@ -203,6 +336,37 @@ $btn.Add_Click({
 })
 $btn.Handle | Out-Null     # cria a janela (sem mostrar)
 
+# O botão de câmera: copia o print do aparelho para a área de transferência. Uma tela a cada clique; o resultado aparece no próprio botão.
+$script:DicaPrint = 'Copiar um print da tela para a área de transferência'
+$btnPrint = New-Object InForma.BotaoBarra
+$btnPrint.Tipo = 1
+$btnPrint.Rotular($script:DicaPrint)
+$btnPrint.Add_Click({
+    $r = Copy-PrintDoAparelho $P
+    $btnPrint.Rotular($(if ($r.Ok) { $script:DicaPrint } else { "Não copiou: $($r.Mensagem)" }))
+    $btnPrint.Piscar($r.Ok)
+    Write-Log "print da tela: ok=$($r.Ok) $($r.Mensagem)" $(if ($r.Ok) { 'INFO' } else { 'AVISO' })
+})
+$btnPrint.Handle | Out-Null
+
+# O botão de girar: o aparelho em pé (vertical) ou deitado. A janela gira junto, então o botão só cuida de falhas (o X); o ícone e a dica
+# seguem a orientação da janela, que o laço abaixo confere.
+$script:Vertical = $false
+$script:DicaDeitado = 'Girar o aparelho para horizontal (deitado)'
+$script:DicaEmPe = 'Girar o aparelho para vertical (em pé)'
+$btnGirar = New-Object InForma.BotaoBarra
+$btnGirar.Tipo = 2
+$btnGirar.Rotular($script:DicaEmPe)
+$btnGirar.Add_Click({
+    $r = Set-OrientacaoDoAparelho $P $(if ($script:Vertical) { 'Horizontal' } else { 'Vertical' })
+    if (-not $r.Ok) {
+        $btnGirar.Rotular("Não girou: $($r.Mensagem)")
+        $btnGirar.Piscar($false)
+        Write-Log "girar aparelho falhou: $($r.Mensagem)" 'AVISO'
+    }
+})
+$btnGirar.Handle | Out-Null
+
 $ov = New-Object InForma.AreaClique
 $ov.Rotular('Abrir o painel do emulador')
 $ov.Add_Click({
@@ -212,6 +376,25 @@ $ov.Add_Click({
     } catch { }
 })
 $ov.Handle | Out-Null
+
+# Faz a janela caber na área útil do monitor onde ela está (sem a barra de tarefas), deixando em cima o espaço dos botões. Só reduz (nunca
+# amplia) e mantém a proporção, que o emulador exige; depois puxa a janela para dentro dos quatro lados. $Area é só para teste.
+function Set-JanelaNaTela($Janela, [double]$Esc, $Area = $null) {
+    $rm = [InForma.Janelas]::Retangulo($Janela)
+    if (-not $Area) { $Area = [System.Windows.Forms.Screen]::FromHandle($Janela).WorkingArea }
+    $margem = [int](4 * $Esc); $topo = [int](40 * $Esc)           # o botão fica acima da janela: ~26 px + folga
+    $w = $rm.R - $rm.L; $h = $rm.B - $rm.T
+    $r = [Math]::Min(1.0, [Math]::Min(($Area.Width - 2 * $margem) / [double]$w, ($Area.Height - $topo - $margem) / [double]$h))
+    if ($r -lt 0.999) {
+        [void][InForma.Janelas]::SetWindowPos($Janela, [IntPtr]::Zero, 0, 0, [int][Math]::Floor($w * $r), [int][Math]::Floor($h * $r), 0x0016)   # NOMOVE | NOZORDER | NOACTIVATE
+        Start-Sleep -Milliseconds 500
+        $rm = [InForma.Janelas]::Retangulo($Janela); $w = $rm.R - $rm.L; $h = $rm.B - $rm.T
+    }
+    $x = [Math]::Max($Area.Left + $margem, [Math]::Min($rm.L, $Area.Right - $w - $margem))
+    $y = [Math]::Max($Area.Top + $topo, [Math]::Min($rm.T, $Area.Bottom - $h - $margem))
+    if ($x -ne $rm.L -or $y -ne $rm.T) { [void][InForma.Janelas]::SetWindowPos($Janela, [IntPtr]::Zero, $x, $y, 0, 0, 0x0015) }              # NOSIZE | NOZORDER | NOACTIVATE
+    Write-Log "janela ajustada ao monitor: ${w}x$h (escala $([Math]::Round($r, 2))) em $x,$y; área $($Area.Width)x$($Area.Height)"
+}
 
 try {
     while ($true) {
@@ -239,6 +422,8 @@ try {
         # o botão: só aparece com a janela principal visível e não minimizada
         if ($principal -eq [IntPtr]::Zero -or [InForma.Janelas]::IsIconic($principal)) {
             if ($btn.Visible) { $btn.Hide() }
+            if ($btnPrint.Visible) { $btnPrint.Hide() }
+            if ($btnGirar.Visible) { $btnGirar.Hide() }
             if ($ov.Visible) { $ov.Hide() }
             continue
         }
@@ -256,29 +441,69 @@ try {
                 [InForma.Janelas]::ColocarAcima($ov.Handle, $principal)
             }
         }
-        if (-not $script:Esconder) { continue }
-
         $cap = New-Object InForma.Janelas+RECT
+        $k = $btn.Lado / 26.0
         if ([InForma.Janelas]::BotoesDeTitulo($principal, [ref]$cap) -and $cap.R -gt $cap.L) {
             $ancora = $rm.L + $cap.L - [int]($btn.Lado * 0.35)
             $y = $rm.T + $cap.T + [int](($cap.B - $cap.T - $btn.Lado) / 2)
         } else {
             # Janela sem barra de título (com moldura): o botão fica ACIMA da janela, alinhado à direita, para não cobrir a moldura
             # nem a tela. Sem espaço em cima (janela encostada no topo do monitor), cai para dentro da moldura.
-            $k = $btn.Lado / 26.0
             $area = [System.Windows.Forms.Screen]::FromHandle($principal).WorkingArea
             $ancora = $rm.R - [int](24 * $k)
             $y = $rm.T - $btn.Lado - [int](4 * $k)
             if ($y -lt $area.Top) { $y = $rm.T + [int](15 * $k); $ancora = $rm.R - [int](64 * $k) }
         }
         $x = $ancora - $btn.Width
-        if ($btn.Left -ne $x -or $btn.Top -ne $y) { $btn.SetBounds($x, $y, $btn.Width, $btn.Height) }
-        if (-not $btn.Visible) { $btn.Show() }
-        [InForma.Janelas]::ColocarAcima($btn.Handle, $principal)
+        # O botão da barra lateral só existe com a barra escondida. O do print fica sempre: à esquerda dele, ou no lugar dele quando a
+        # barra lateral está visível.
+        if ($script:Esconder) {
+            if ($btn.Left -ne $x -or $btn.Top -ne $y) { $btn.SetBounds($x, $y, $btn.Width, $btn.Height) }
+            if (-not $btn.Visible) { $btn.Show() }
+            [InForma.Janelas]::ColocarAcima($btn.Handle, $principal)
+            $x -= $btnPrint.Width + [int](6 * $k)
+        }
+        if ($btnPrint.Left -ne $x -or $btnPrint.Top -ne $y) { $btnPrint.SetBounds($x, $y, $btnPrint.Width, $btnPrint.Height) }
+        if (-not $btnPrint.Visible) { $btnPrint.Show() }
+        [InForma.Janelas]::ColocarAcima($btnPrint.Handle, $principal)
+        $x -= $btnGirar.Width + [int](6 * $k)
+        if ($btnGirar.Left -ne $x -or $btnGirar.Top -ne $y) { $btnGirar.SetBounds($x, $y, $btnGirar.Width, $btnGirar.Height) }
+        if (-not $btnGirar.Visible) { $btnGirar.Show() }
+        [InForma.Janelas]::ColocarAcima($btnGirar.Handle, $principal)
+        # a orientação de agora é a da janela (mais larga que alta = deitado): o ícone e a dica mostram para onde o botão leva
+        $emPe = (($rm.B - $rm.T) -gt ($rm.R - $rm.L))
+        # mudou a orientação (por qualquer botão): confere se a janela ainda cabe no monitor, quando o emulador terminar de redimensioná-la
+        if ($null -ne $script:EmPeAnterior -and $emPe -ne $script:EmPeAnterior) { $script:AjustarEm = (Get-Date).AddMilliseconds(800) }
+        $script:EmPeAnterior = $emPe
+        if ($script:AjustarEm -and (Get-Date) -gt $script:AjustarEm) {
+            $script:AjustarEm = $null
+            try { Set-JanelaNaTela $principal $k } catch { Write-Log "ajuste da janela falhou: $($_.Exception.Message)" 'AVISO' }
+            continue
+        }
+        if ($emPe -ne $script:Vertical -or $script:VerticalDica -ne $emPe) {
+            $script:Vertical = $emPe; $script:VerticalDica = $emPe
+            $btnGirar.DefinirVertical($emPe)
+            $btnGirar.Rotular($(if ($emPe) { $script:DicaDeitado } else { $script:DicaEmPe }))
+        }
+
+        # a cor da moldura por trás de cada botão (o fundo do botão é ela). A cor da moldura tem degradê e muda com a skin, e olhar a
+        # janela custa uns milissegundos, então: na primeira volta e depois a cada ~1 s. O ponto é no topo da janela, na coluna do botão.
+        if ($script:Volta % 8 -eq 0) {
+            $larg = $rm.R - $rm.L
+            $xs = [int[]]@(
+                [Math]::Max(0, [Math]::Min($larg - 1, ($btnPrint.Left + [int]($btnPrint.Width / 2)) - $rm.L)),
+                [Math]::Max(0, [Math]::Min($larg - 1, ($btn.Left + [int]($btn.Width / 2)) - $rm.L)),
+                [Math]::Max(0, [Math]::Min($larg - 1, ($btnGirar.Left + [int]($btnGirar.Width / 2)) - $rm.L)))
+            $cores = [InForma.Janelas]::CoresDaMoldura($principal, $xs, [int](10 * $k))
+            $btnPrint.Moldura($cores[0]); $btn.Moldura($cores[1]); $btnGirar.Moldura($cores[2])
+        }
+        $script:Volta++
     }
 }
 finally {
     $ov.Dispose()
+    $btnGirar.Dispose()
+    $btnPrint.Dispose()
     $btn.Dispose()
     try { $script:Mutex.ReleaseMutex() } catch { }
 }

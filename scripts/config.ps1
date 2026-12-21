@@ -16,6 +16,11 @@ $Cfg = @{
     # o ponto decimal nunca virar vírgula na linha de comando. O padrão do emulador é a Califórnia.
     Localizacao = @{ Latitude = '-8.0618788'; Longitude = '-34.8720034'; Descricao = 'In Forma, R. da Guia, 142, Recife' }
 
+    # Idioma do Android, em ordem de preferência: o primeiro é o do sistema e os seguintes cobrem o que não estiver traduzido.
+    # Aplicado uma vez por aparelho, na primeira abertura (e depois de Restaurar). Quem quiser voltar ao inglês troca em
+    # Configurações > Sistema > Idiomas: como a marca da primeira abertura já existe, o pacote não troca de novo.
+    Idioma = 'pt-BR,en-US'
+
     RepoUrl              = 'https://github.com/rodrigoleao111/emulador-informa'
     AtualizacaoTimeoutMs = 4000
 

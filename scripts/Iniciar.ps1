@@ -87,12 +87,13 @@ try {
             if ($r -ne 'Yes') { exit 0 }
         }
         $emuArgs += '-wipe-data'
-        Remove-Item (Join-Path $P.Home "animacoes-$($avd.Nome).ok"), (Join-Path $P.Home "fundo-$($avd.Nome).ok"), (Join-Path $P.Home "widgets-$($avd.Nome).ok") -ErrorAction SilentlyContinue
+        Remove-Item (Join-Path $P.Home "animacoes-$($avd.Nome).ok"), (Join-Path $P.Home "fundo-$($avd.Nome).ok"), (Join-Path $P.Home "widgets-$($avd.Nome).ok"), (Join-Path $P.Home "idioma-$($avd.Nome).ok") -ErrorAction SilentlyContinue
     }
 
     $marca = Join-Path $P.Home "animacoes-$($avd.Nome).ok"
     $marcaFundo = Join-Path $P.Home "fundo-$($avd.Nome).ok"
     $marcaWidgets = Join-Path $P.Home "widgets-$($avd.Nome).ok"
+    $marcaIdioma = Join-Path $P.Home "idioma-$($avd.Nome).ok"
     $primeira = -not (Test-Path $marca)
     $nomeAparelho = if ($Perfil -eq 'Celular') { 'celular' } else { 'tablet' }
 
@@ -127,17 +128,15 @@ try {
             -RedirectStandardOutput $log -RedirectStandardError $logErro
         $inicioEmu = Get-Date
 
-        # Barra lateral do emulador escondida, com um botão discreto na barra de título para mostrá-la. O Barra.ps1 roda à parte,
-        # oculto, e termina sozinho quando o emulador fecha (este script não pode ficar vivo: quem o chamou espera por ele).
-        # Também serve ao botão do painel da moldura (a skin gerada traz a posição dele em painel.json).
+        # O Barra.ps1 roda à parte, oculto, e termina sozinho quando o emulador fecha (este script não pode ficar vivo: quem o chamou
+        # espera por ele). Ele cuida de três coisas: a barra lateral do emulador escondida (com um botão discreto para mostrá-la), o botão
+        # do painel na moldura (a skin gerada traz a posição dele em painel.json) e o botão de print, que vale em toda abertura.
         $skinDir = $(if ($gerada) { $gerada.Caminho } else { '' })
-        if ($pref.EsconderBarra -or ($skinDir -and (Test-Path (Join-Path $skinDir 'painel.json')))) {
-            try {
-                Start-Process -FilePath (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -WindowStyle Hidden `
-                    -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$PSScriptRoot\Barra.ps1`"",
-                        '-SkinDir', "`"$skinDir`"", '-EsconderBarra', $(if ($pref.EsconderBarra) { '1' } else { '0' }))
-            } catch { }
-        }
+        try {
+            Start-Process -FilePath (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -WindowStyle Hidden `
+                -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$PSScriptRoot\Barra.ps1`"",
+                    '-SkinDir', "`"$skinDir`"", '-EsconderBarra', $(if ($pref.EsconderBarra) { '1' } else { '0' }))
+        } catch { Write-Log "Barra.ps1 não iniciou: $($_.Exception.Message)" 'AVISO' }
 
         # Espera o Android terminar de iniciar e, uma única vez por aparelho, desliga as animações
         # (a diferença na fluidez em PC fraco é grande e não muda nada do app) e desliga os apps do Google que ninguém usa aqui.
@@ -188,6 +187,13 @@ try {
                         Set-TelaCarregando $tela 'Quase pronto...' 'Limpando a tela inicial do Android (só na primeira abertura).'
                         if (Set-TelaInicialLimpa $P) { New-Item -ItemType File -Force $marcaWidgets | Out-Null; Write-Log 'tela inicial limpa (sem widgets)' }
                         else { Write-Log 'widgets NÃO removidos (tenta de novo na próxima abertura)' 'AVISO' }
+                    }
+                    # Idioma do Android em português, também uma vez por aparelho. Fica por último de propósito: o gesto dos widgets procura
+                    # o alvo "Remove" na tela e a troca de idioma recria o launcher.
+                    if (-not (Test-Path $marcaIdioma)) {
+                        Set-TelaCarregando $tela 'Quase pronto...' 'Colocando o Android em português (só na primeira abertura).'
+                        if (Set-IdiomaDoAparelho $P) { New-Item -ItemType File -Force $marcaIdioma | Out-Null }
+                        else { Write-Log 'idioma NÃO aplicado (tenta de novo na próxima abertura)' 'AVISO' }
                     }
                     if (-not $primeira) { Set-TelaCarregando $tela 'Quase pronto...' 'Abrindo a tela inicial.'; Wait-ComTela $tela 3; break }
                     Set-TelaCarregando $tela 'Quase pronto...' 'Deixando o aparelho mais leve (só na primeira abertura).'

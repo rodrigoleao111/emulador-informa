@@ -98,6 +98,34 @@ Na primeira abertura de cada aparelho (e de novo depois de "Restaurar aparelho")
 
 **"At a Glance"** (clima e eventos): `settings put secure smartspace 0`, a mesma chave que o interruptor das Home settings grava (o launcher relê ao reiniciar). **A data no topo ("Fri, Dec 18") não sai**: é a parte mínima do "At a Glance", continua com a opção desligada, e a chave que mostraria um interruptor para removê-la (`com.android.launcher3.enable_smartspace_removal_toggle`, namespace `launcher` do `device_config`) é somente leitura nesta imagem (o `put` é aceito e o valor continua `false`). Só há o Pixel Launcher instalado. Para refazer o teste dos widgets: `pm clear com.google.android.apps.nexuslauncher` devolve os de fábrica.
 
+## Aparelho em português (a partir da 1.3.0)
+
+Na primeira abertura de cada aparelho (e de novo depois de "Restaurar aparelho") o `Iniciar.ps1` coloca o Android em português do Brasil, com inglês de reserva para o que não estiver traduzido. A lista fica em `$Cfg.Idioma` no `config.ps1` (`pt-BR,en-US`; o primeiro é o idioma do sistema). A marca é `home\idioma-<AVD>.ok`, gravada só se o Android confirmou: sem ela a abertura seguinte tenta de novo, e quem trocar o idioma depois, nas Configurações, não o vê desfeito, porque a marca já existe. Num aparelho que já existia, a troca acontece uma vez, na primeira abertura depois da atualização.
+
+**Como** (`Set-IdiomaDoAparelho`, em `lib.ps1`): o Google Play não deixa o adb ter root e a tela de idiomas das Configurações exige toques, então roda-se um pequeno programa Java (`recursos\fundos\AplicarIdioma.java`, jar `aplicar-idioma.jar`, o mesmo esquema do papel de parede) com `app_process`, como o usuário `shell`, que tem a permissão `CHANGE_CONFIGURATION`. Ele chama `IActivityManager.updatePersistentConfiguration` com a lista de idiomas e `userSetLocale = true`, que é o que Configurações > Sistema > Idiomas faz: grava `persist.sys.locale` e o Android recria sozinho os apps abertos, sem reiniciar o aparelho. Para recompilar: `recursos\fundos\compilar.ps1 -Fontes AplicarIdioma`.
+
+**A ordem importa.** O idioma vem por último, depois do papel de parede e dos widgets, porque o gesto de remover widgets procura na tela o alvo "Remove" (em português, "Remover"). O `Remove-WidgetsDaTelaInicial` aceita os dois, para o caso de a remoção falhar e ser tentada de novo já em português.
+
+**Testado em 21/12/2026** no tablet real: com o aparelho em inglês, a abertura seguinte trocou para `pt-BR` (registro `idioma do aparelho: pedido=pt-BR,en-US resposta='ok idioma=pt-BR,en-US'`, `persist.sys.locale=pt-BR`, tela inicial com "Seg., 21 de dez.", Configurações em português). **Não testado:** o celular, a primeira abertura de um aparelho novo com "Restaurar" de ponta a ponta, o teclado na tela e o que muda nos textos do EqM Móvel (o app já é em português).
+
+## Botão de print: copiar a tela para a área de transferência (a partir da 1.3.0)
+
+Um botão de câmera, um quadrado de cantos bem arredondados e discreto, fica junto à janela do emulador: à esquerda do botão que mostra a barra lateral, ou no lugar dele quando a barra lateral não está escondida. Um clique copia a tela do aparelho para a área de transferência (Ctrl+V cola em e-mail, Teams, Word). O fundo dos dois botões (print e barra lateral) tem a mesma cor da moldura da janela, lida ao vivo (a cada ~1 s, por `PrintWindow` só da janela do emulador, no topo dela, na coluna de cada botão), e o ícone é branco ou preto, o que contrastar mais (limite de luminância 0,179, o ponto em que os dois contrastam igual). Com o mouse em cima o fundo clareia (ou escurece) 16%, e fica 10% mais marcado enquanto a barra lateral está visível. Sem moldura de skin, é a cor da janela que estiver naquele ponto do topo. O botão fica com um visto verde por 1,6 s quando deu certo e com um X vermelho quando não deu, e o motivo aparece ao passar o mouse. O painel não tem o botão porque ele se fecha sozinho quando o emulador abre. **Cada print sobrescreve o que estava na área de transferência.**
+
+**Como:** `Copy-PrintDoAparelho` (em `lib.ps1`) roda `adb exec-out screencap -p`, lê o PNG da saída padrão por `Process` (o PowerShell não lê binário de um comando), confere o cabeçalho PNG e usa `Clipboard.SetDataObject(bitmap, copy = $true)` para a imagem continuar lá depois que o processo terminar. A imagem é só a tela do Android, no tamanho real do aparelho (1280x800 no tablet, 720x1600 no celular), sem moldura nem barra lateral, e não deixa arquivo. O `Barra.ps1`, que já cuidava da barra lateral e do botão do painel na moldura, passou a rodar em toda abertura (antes só com a barra escondida ou com moldura). Cada print vai para o registro: `print da tela: ok=True 1280x800`.
+
+**Testado em 21/12/2026** no tablet real: clique de verdade no botão (mensagem direta à janela dele), imagem de 1280x800 na área de transferência com a tela certa, visto verde depois do clique, só o botão de print com a barra lateral visível, e as falhas (emulador fechado: "O emulador não está aberto ou ainda está iniciando."; fora de thread STA). **Não testado:** o celular, mover, girar ou minimizar a janela com o botão, vários monitores com escalas diferentes e o botão com o emulador recém-aberto (antes do fim do boot). Não há atalho de teclado.
+
+## Botão de girar o aparelho (a partir da 1.3.0)
+
+Um terceiro botão, à esquerda do de câmera, põe o aparelho em pé (vertical) ou deitado (horizontal). O ícone mostra o destino: um aparelho em pé com uma seta de giro quando ele está deitado, e um aparelho deitado quando ele está em pé; a dica ao passar o mouse diz o mesmo em palavras. A janela gira junto com o aparelho. Se não der, o botão mostra o X e o motivo vira dica.
+
+**Como:** `Set-OrientacaoDoAparelho` (em `lib.ps1`) lê a posição do Android (`dumpsys window displays`, `mDisplayRotation`) e manda `adb emu rotate` só as vezes que faltam. O console do emulador só tem esse passo, numa ordem fixa (90 → 0 → 270 → 180 → 90): de deitado para em pé é um passo, de em pé para deitado são três (a tela do tablet e a do celular são declaradas em retrato, então 0 é em pé e 90 é deitado). A função espera o Android confirmar a posição (até 6 s) e não faz nada se já estiver nela.
+
+**A janela não passa do monitor.** Em pé o tablet fica bem mais alto (cerca de 1030 px contra 700), e num monitor de 1080p ele passaria da borda de baixo e deixaria os botões, que ficam acima da janela, fora da tela. Sempre que a orientação da janela muda (pelo meu botão ou pelo de girar da barra lateral do emulador) o `Barra.ps1` espera o emulador terminar de redimensionar e chama `Set-JanelaNaTela`: se a janela, mais o espaço dos botões em cima (40 px), não couber na área útil do monitor onde ela está (sem a barra de tarefas), reduz na mesma proporção (o emulador exige a proporção da tela) e depois a puxa para dentro dos quatro lados. Só reduz, nunca amplia, e não mexe em janela que já cabe. Cada ajuste vai para o registro (`janela ajustada ao monitor: ...`). O emulador perde uns 2 px de tamanho a cada giro (arredondamento dele, visto em quatro giros seguidos); não corrigi.
+
+**Testado em 21/12/2026** no tablet real: giro nos dois sentidos pelo script (0 ↔ 90, e o pedido repetido não faz nada), quatro giros seguidos com a janela sempre dentro da área útil (monitor de 1920x1032), e o ajuste com um monitor simulado de 1000x900 (a janela em pé reduziu de 673x1022 para 563x854 e subiu para dar espaço aos botões), ícones nos dois estados conferidos no bitmap. **Não testado:** o clique no botão de verdade (o app do Claude cobria a região na hora do teste), o celular, um segundo monitor com escala diferente e girar com a janela minimizada.
+
 ## Manutenção: registros, relatório de suporte e liberar espaço (a partir da 1.3.0)
 
 O botão **Manutenção** do painel abre uma tela com três cartões: Liberar espaço em disco, Relatório de suporte e Registros (abre a pasta `logs`).
@@ -202,13 +230,13 @@ Os `.ico` são instalados em `{app}\icones`, então existem desde o momento em q
 | `scripts\manutencao.ps1` | Lógica da manutenção, sem janela: itens de limpeza, `Invoke-Limpeza`, relatório de suporte, troca de dados pessoais |
 | `scripts\tela-manutencao.ps1` | As telas "Manutenção" e "Liberar espaço" |
 | `scripts\Relatorio.ps1` | Gera o `.zip` do relatório de suporte (roda oculto, chamado pela tela Manutenção) |
-| `scripts\Barra.ps1` | Esconde a barra lateral do emulador e mantém o botão que a mostra |
+| `scripts\Barra.ps1` | Roda em toda abertura, oculto: esconde a barra lateral do emulador e mantém o botão que a mostra, põe a área clicável do painel na moldura e o botão de print (câmera) |
 | `scripts\Atualizar.ps1` | Botão "Verificar atualizações" do painel (mesma checagem do `Iniciar.ps1`, sob demanda) |
 | `scripts\Desinstalar.ps1` | Encerra os processos antes de apagar a pasta |
 | `mcp\` | Servidor MCP para o Claude Code operar o emulador (ler a tela, tocar, digitar, log, banco). É ferramenta de quem desenvolve, não vai no instalador. Ver `mcp\README.md` |
 | `instalador\instalador.iss` | Definição do `.exe` do Inno Setup, com o código da barra de progresso |
 | `recursos\skins\` | Uma pasta por skin, com `skin.json` (ver `docs\criar-skin.md`) |
-| `recursos\fundos\` | Papéis de parede (`tablet.png`, `celular.png`), o aplicador (`aplicar-fundo.jar`, `AplicarFundo.java`) e os scripts que os geram e compilam |
+| `recursos\fundos\` | Papéis de parede (`tablet.png`, `celular.png`), o aplicador (`aplicar-fundo.jar`, `AplicarFundo.java`), o do idioma (`aplicar-idioma.jar`, `AplicarIdioma.java`) e os scripts que os geram e compilam |
 | `recursos\licenca.txt` | Texto da tela de aceite |
 | `recursos\icones\` | PNGs de origem e os `.ico` gerados |
 
@@ -231,6 +259,9 @@ Os `.ico` são instalados em `{app}\icones`, então existem desde o momento em q
 - **Dois instalador com o mesmo AppId se sobrescrevem** no registro de desinstalação e nos atalhos. Por isso o `build.ps1 -Teste` usa outro AppId e outro grupo do menu.
 - **Arquivo `.ps1` novo sem BOM = título e textos com `Ã§`.** O Windows PowerShell 5.1 lê UTF-8 sem BOM como ANSI. O `build.ps1` regrava os scripts com BOM, mas para testar uma cópia solta é preciso salvar com BOM (aconteceu com o `tela-manutencao.ps1`).
 - **Função que devolve lista não pode usar `, $lista`.** `Get-ItensDeLimpeza` devolve `$itens.ToArray()` e quem chama usa `@(...)`: com o operador vírgula, uma lista vazia chegaria como um elemento (uma lista vazia dentro de outra).
+- **A troca de idioma recria o launcher.** Por isso ela vem depois do papel de parede e dos widgets, e o gesto de remover widgets aceita "Remove" e "Remover" (senão, uma remoção tentada de novo já em português nunca acharia o alvo).
+- **Ler a saída binária de um comando no PowerShell estraga os bytes** (ele converte quebras de linha): o print usa `Process` e lê o `BaseStream`. Além disso, o `adb` que sobe o servidor dentro de um `Process` com a saída redirecionada deixa o servidor herdar o canal, e quem espera o fim da saída fica preso (a leitura tem teto de 15 s); apareceu ao testar com o servidor do adb parado.
+- **Botão redondo de `Form` com `Region` sai serrilhado**, em qualquer raio (o recorte não tem suavização). Os botões do `Barra.ps1` são janelas `WS_EX_LAYERED` desenhadas num bitmap ARGB e entregues com `UpdateLayeredWindow`, então a borda tem transparência gradual. Efeitos: `PrintWindow` devolve preto para elas (para conferir o desenho, grave o bitmap; na tela, só `BitBlt` com `CAPTUREBLT`), e o WinForms só dispara o `Click` se a janela estiver de fato sob o ponteiro (`WindowFromPoint`), então um teste que posta o clique por mensagem não funciona com outra janela em cima do botão.
 - **`aux`, `con`, `nul`, `prn` são nomes reservados do Windows**: um `aux.ps1` não existe de verdade (perdi tempo com isso num auxiliar de teste).
 
 ## Pontos de atenção

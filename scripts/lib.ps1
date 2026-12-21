@@ -504,7 +504,7 @@ function Remove-WidgetsDaTelaInicial($P) {
                 foreach ($k in 1..5) { & $P.Adb shell input motionevent MOVE $c.X ([int]($c.Y - ($c.Y - 60) * $k / 5)) 2>&1 | Out-Null; Start-Sleep -Milliseconds 100 }
                 $t = Get-ArvoreDaTela $P
                 $alvo = $null
-                if ($t) { $alvo = $t.SelectSingleNode("//node[@text='Remove' or @content-desc='Remove']") }
+                if ($t) { $alvo = $t.SelectSingleNode("//node[@text='Remove' or @content-desc='Remove' or @text='Remover' or @content-desc='Remover']") }
                 $a = if ($alvo) { Get-CentroDosLimites $alvo.GetAttribute('bounds') } else { $null }
                 if ($a) {
                     foreach ($k in 1..3) { & $P.Adb shell input motionevent MOVE ([int]($c.X + ($a.X - $c.X) * $k / 3)) ([int](60 + ($a.Y - 60) * $k / 3)) 2>&1 | Out-Null; Start-Sleep -Milliseconds 100 }
@@ -561,6 +561,106 @@ function Set-TelaInicialLimpa($P) {
         return $ok
     }
     finally { $ErrorActionPreference = $antes }
+}
+
+# Idioma do Android: português (Brasil), com inglês de reserva ($Cfg.Idioma). Mesma técnica do papel de parede: o Google Play não
+# deixa o adb ter root, então roda-se um pequeno programa Java (fundos\aplicar-idioma.jar; fonte e como recompilar em recursos\fundos)
+# com `app_process`, como o usuário "shell", que tem a permissão CHANGE_CONFIGURATION. É a mesma troca de Configurações > Sistema >
+# Idiomas: fica gravada no aparelho (persist.sys.locale) e o Android recria sozinho os apps que estiverem abertos.
+# Devolve $true se o Android confirmou o idioma pedido; senão $false e quem chama tenta de novo numa abertura futura. Sem o .jar ou
+# sem $Cfg.Idioma devolve $false sem fazer nada.
+function Set-IdiomaDoAparelho($P) {
+    $idioma = $Cfg.Idioma
+    $jar = Join-Path (Join-Path $P.Raiz 'fundos') 'aplicar-idioma.jar'
+    if (-not $idioma -or -not (Test-Path $jar)) { return $false }
+    $antes = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'     # o adb escreve avisos no stderr; o que vale é a resposta do programa
+    try {
+        & $P.Adb push $jar '/data/local/tmp/aplicar-idioma.jar' 2>&1 | Out-Null
+        $saida = (& $P.Adb shell "CLASSPATH=/data/local/tmp/aplicar-idioma.jar app_process / AplicarIdioma $idioma" 2>&1 | Out-String).Trim()
+        & $P.Adb shell 'rm -f /data/local/tmp/aplicar-idioma.jar' 2>&1 | Out-Null
+        $primeiro = ($idioma -split ',')[0].Trim()
+        $ok = ($saida -match ('ok idioma=' + [regex]::Escape($primeiro)))
+        Write-Log "idioma do aparelho: pedido=$idioma resposta='$(($saida -replace '\s+', ' '))'" $(if ($ok) { 'INFO' } else { 'AVISO' })
+        return $ok
+    }
+    finally { $ErrorActionPreference = $antes }
+}
+
+# Print da tela do aparelho aberto, direto para a área de transferência (Ctrl+V cola em e-mail, Teams, Word...). A imagem é só a tela
+# do Android (sem moldura nem barra lateral), no tamanho real do aparelho, e não deixa arquivo nenhum. O `adb exec-out` entrega o PNG
+# pela saída padrão sem mexer nos bytes; o PowerShell não serve para ler binário de um comando (converte linhas), então a leitura é por
+# Process. A área de transferência só funciona em thread STA (o powershell.exe do Windows já roda assim). Devolve @{ Ok; Mensagem }:
+# Mensagem é o tamanho da imagem quando deu certo e o motivo, em português, quando não deu.
+function Copy-PrintDoAparelho($P) {
+    $bytes = $null; $bmp = $null; $proc = $null
+    try {
+        Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+        if ([Threading.Thread]::CurrentThread.GetApartmentState() -ne 'STA') { return @{ Ok = $false; Mensagem = 'A área de transferência exige uma thread STA.' } }
+        $psi = New-Object Diagnostics.ProcessStartInfo
+        $psi.FileName = $P.Adb; $psi.Arguments = 'exec-out screencap -p'
+        $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+        $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
+        $proc = [Diagnostics.Process]::Start($psi)
+        $erro = $proc.StandardError.ReadToEndAsync()
+        $bytes = New-Object IO.MemoryStream
+        $copia = $proc.StandardOutput.BaseStream.CopyToAsync($bytes)
+        if (-not $copia.Wait(15000)) {
+            try { $proc.Kill() } catch { }
+            return @{ Ok = $false; Mensagem = 'O aparelho não respondeu a tempo.' }
+        }
+        $dados = $bytes.ToArray()
+        # Todo PNG começa com 0x89 'P' 'N' 'G'. Qualquer outra coisa é uma mensagem de erro do adb.
+        if ($dados.Length -lt 100 -or $dados[0] -ne 0x89 -or $dados[1] -ne 0x50 -or $dados[2] -ne 0x4E -or $dados[3] -ne 0x47) {
+            $e = if ($erro.Wait(2000)) { $erro.Result } else { '' }
+            if ($e -match 'no devices|device not found|offline|unauthorized') { return @{ Ok = $false; Mensagem = 'O emulador não está aberto ou ainda está iniciando.' } }
+            return @{ Ok = $false; Mensagem = 'Não consegui ler a tela do aparelho.' }
+        }
+        $bytes.Position = 0
+        $img = [Drawing.Image]::FromStream($bytes)
+        $bmp = New-Object Drawing.Bitmap $img      # cópia independente do fluxo
+        $img.Dispose()
+        # copy = $true deixa a imagem na área de transferência mesmo depois que este processo terminar; tenta de novo se outro programa a estiver usando.
+        [Windows.Forms.Clipboard]::SetDataObject($bmp, $true, 10, 100)
+        return @{ Ok = $true; Mensagem = "$($bmp.Width)x$($bmp.Height)" }
+    }
+    catch { return @{ Ok = $false; Mensagem = "Não consegui copiar: $($_.Exception.Message)" } }
+    finally {
+        if ($bmp) { $bmp.Dispose() }
+        if ($bytes) { $bytes.Dispose() }
+        if ($proc) { $proc.Dispose() }
+    }
+}
+
+# Em que posição o Android está: 0, 90, 180 ou 270 (a tela do tablet e do celular é declarada em retrato, então 0 = em pé). -1 se não respondeu.
+function Get-RotacaoDoAparelho($P) {
+    try { if ((& $P.Adb shell dumpsys window displays 2>$null | Out-String) -match 'mDisplayRotation=ROTATION_(\d+)') { return [int]$Matches[1] } } catch { }
+    return -1
+}
+
+# Gira o aparelho para 'Vertical' (em pé) ou 'Horizontal' (deitado), como o botão de girar da barra lateral do emulador (que gira a janela
+# junto). O console do emulador só sabe "rotate", que dá um passo por vez numa ordem fixa (90 -> 0 -> 270 -> 180 -> 90): de deitado para em
+# pé é um passo, mas de em pé para deitado são três. Por isso se lê a posição de agora e se dão só os passos que faltam. Devolve @{ Ok; Mensagem }.
+function Set-OrientacaoDoAparelho($P, [string]$Alvo) {
+    try {
+        $anel = @(90, 0, 270, 180)
+        $destino = $(if ($Alvo -eq 'Vertical') { 0 } else { 90 })
+        $atual = Get-RotacaoDoAparelho $P
+        if ($atual -lt 0) { return @{ Ok = $false; Mensagem = 'O emulador não está aberto ou ainda está iniciando.' } }
+        $passos = (([array]::IndexOf($anel, $destino) - [array]::IndexOf($anel, $atual)) + 4) % 4
+        for ($i = 0; $i -lt $passos; $i++) {
+            $r = (& $P.Adb emu rotate 2>&1 | Out-String)
+            if ($r -notmatch 'OK') { return @{ Ok = $false; Mensagem = 'O emulador não aceitou girar.' } }
+            Start-Sleep -Milliseconds 600
+        }
+        $ate = (Get-Date).AddSeconds(6)
+        while ((Get-Date) -lt $ate -and (Get-RotacaoDoAparelho $P) -ne $destino) { Start-Sleep -Milliseconds 300 }
+        $agora = Get-RotacaoDoAparelho $P
+        Write-Log "girar aparelho: alvo=$Alvo de=$atual passos=$passos agora=$agora"
+        if ($agora -ne $destino) { return @{ Ok = $false; Mensagem = 'O aparelho não terminou de girar.' } }
+        return @{ Ok = $true; Mensagem = "$atual -> $agora" }
+    }
+    catch { return @{ Ok = $false; Mensagem = "Não consegui girar: $($_.Exception.Message)" } }
 }
 
 # Ícone da In Forma na janela do emulador (barra de tarefas e Alt+Tab). A janela é do qemu do Google e sempre abre com o ícone
