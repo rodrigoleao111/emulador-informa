@@ -79,6 +79,8 @@ try {
     }
 
     $emuArgs = @('-avd', $avd.Nome, '-no-boot-anim', '-no-audio', '-no-metrics')
+    $mapa = Get-MapaDeTeclas $P                  # acentos do teclado do PC
+    if ($mapa) { $emuArgs += @('-charmap', $mapa) }
     # Boot rápido desligado (tela Manutenção): boot completo toda vez e nenhum snapshot gravado (economiza ~2,5 GB por aparelho).
     if (-not $pref.BootRapido) { $emuArgs += '-no-snapshot' }
     if ($Compatibilidade) { $emuArgs += @('-gpu', 'swiftshader_indirect') } else { $emuArgs += @('-gpu', 'auto') }
@@ -88,13 +90,14 @@ try {
             if ($r -ne 'Yes') { exit 0 }
         }
         $emuArgs += '-wipe-data'
-        Remove-Item (Join-Path $P.Home "animacoes-$($avd.Nome).ok"), (Join-Path $P.Home "fundo-$($avd.Nome).ok"), (Join-Path $P.Home "widgets-$($avd.Nome).ok"), (Join-Path $P.Home "idioma-$($avd.Nome).ok") -ErrorAction SilentlyContinue
+        Remove-Item (Join-Path $P.Home "animacoes-$($avd.Nome).ok"), (Join-Path $P.Home "fundo-$($avd.Nome).ok"), (Join-Path $P.Home "widgets-$($avd.Nome).ok"), (Join-Path $P.Home "idioma-$($avd.Nome).ok"), (Join-Path $P.Home "teclado-$($avd.Nome).ok") -ErrorAction SilentlyContinue
     }
 
     $marca = Join-Path $P.Home "animacoes-$($avd.Nome).ok"
     $marcaFundo = Join-Path $P.Home "fundo-$($avd.Nome).ok"
     $marcaWidgets = Join-Path $P.Home "widgets-$($avd.Nome).ok"
     $marcaIdioma = Join-Path $P.Home "idioma-$($avd.Nome).ok"
+    $marcaTeclado = Join-Path $P.Home "teclado-$($avd.Nome).ok"
     $primeira = -not (Test-Path $marca)
     $nomeAparelho = if ($Perfil -eq 'Celular') { 'celular' } else { 'tablet' }
 
@@ -223,6 +226,13 @@ try {
                         Set-TelaCarregando $tela 'Quase pronto...' 'Colocando o Android em português (só na primeira abertura).'
                         if (Set-IdiomaDoAparelho $P) { New-Item -ItemType File -Force $marcaIdioma | Out-Null }
                         else { Write-Log 'idioma NÃO aplicado (tenta de novo na próxima abertura)' 'AVISO' }
+                    }
+                    # Digitação pelo teclado do PC: acentos, sem teclado na tela e sem a caneta do Gboard. Uma vez por aparelho (quem
+                    # mudar isso no Android não vê desfeito). Fica depois do idioma porque o Android guarda o layout do teclado por idioma.
+                    if (-not (Test-Path $marcaTeclado)) {
+                        Set-TelaCarregando $tela 'Quase pronto...' 'Preparando a digitação pelo teclado do PC.'
+                        if (Set-DigitacaoPeloPC $P) { New-Item -ItemType File -Force $marcaTeclado | Out-Null; Write-Log 'digitação pelo teclado do PC (acentos, sem teclado na tela e sem caneta)' }
+                        else { Write-Log 'digitação pelo teclado do PC NÃO preparada (tenta de novo na próxima abertura)' 'AVISO' }
                     }
                     if (-not $primeira) { Set-TelaCarregando $tela 'Quase pronto...' 'Abrindo a tela inicial.'; Wait-ComTela $tela 3; break }
                     Set-TelaCarregando $tela 'Quase pronto...' 'Deixando o aparelho mais leve (só na primeira abertura).'

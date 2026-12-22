@@ -56,7 +56,7 @@ function Espera($Atual, $Esperado, [string]$O = 'valor') {
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("informa-teste-processo-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $script:Conta = 0; $script:Vivos = New-Object Collections.ArrayList
 $psExe = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
-$versao = '1.3.0'
+$versao = '1.4.0'
 
 # Uma instalação de mentira: o passos.json real (ou um próprio), os ícones e uma home vazia.
 function Nova-Instalacao([string]$PassosJson = '') {
@@ -87,6 +87,7 @@ function Ids-Do-Sinal($P) { @(((Get-Content -LiteralPath (Get-ArquivoDoSinal $P)
 $VK_RETURN = 0x0D; $VK_ESCAPE = 0x1B
 $passosReais = Get-PassosDaApresentacao @{ Raiz = "$repo\recursos"; Home = $tmp }     # (a função devolve a lista embrulhada: a atribuição desembrulha)
 $idsBaloes = @($passosReais | Where-Object { $_.Tipo -eq 'balao' } | ForEach-Object { $_.Id })
+$paginas = @($passosReais | Where-Object { $_.Tipo -eq 'janela' }).Count      # páginas das boas-vindas, sem a final, que oferece o passeio
 if ($idsBaloes.Count -lt 2) { throw 'o passos.json real tem menos de 2 balões: o teste não faz sentido' }
 
 try {
@@ -104,7 +105,7 @@ try {
     Caso 'ler até o fim e aceitar: deixa o recado com os balões e o passeio segue pendente' {
         $P = Nova-Instalacao; $pr = Inicia $P
         $j = Espera-Janela $pr; if (-not $j) { throw 'a janela não apareceu' }
-        1..4 | ForEach-Object { Tecla $j $VK_RETURN }
+        1..($paginas + 1) | ForEach-Object { Tecla $j $VK_RETURN }
         Espera-Fim $pr
         Espera (Test-Path (Get-ArquivoDoSinal $P)) $true 'recado do passeio'
         Espera (Ids-Do-Sinal $P) $idsBaloes 'balões do recado'
@@ -130,7 +131,7 @@ try {
         $j = Espera-Janela $pr; if (-not $j) { throw 'a janela não apareceu' }
         Espera $j.Titulo 'Emulador In Forma: Boas-vindas' 'título'
         Espera ([IO.File]::ReadAllText((Get-ArquivoDeEstado $P))) $antes 'estado ao abrir'
-        1..4 | ForEach-Object { Tecla $j $VK_RETURN }
+        1..($paginas + 1) | ForEach-Object { Tecla $j $VK_RETURN }
         Espera-Fim $pr
         Espera (Ids-Do-Sinal $P) $idsBaloes 'balões do recado (todos, não só o pendente)'
         Espera ([IO.File]::ReadAllText((Get-ArquivoDeEstado $P))) $antes 'estado depois'
@@ -148,7 +149,7 @@ try {
         $P = Nova-Instalacao
         $pr = Inicia $P @('-Rever')
         $j = Espera-Janela $pr; if (-not $j) { throw 'a janela não apareceu' }
-        1..3 | ForEach-Object { Tecla $j $VK_RETURN }
+        1..$paginas | ForEach-Object { Tecla $j $VK_RETURN }
         Espera-Fim $pr
         Espera (Test-Path (Get-ArquivoDoSinal $P)) $false 'recado'
         Espera (Get-EstadoApresentacao $P).Existe $false 'estado criado sem querer'
@@ -171,6 +172,15 @@ try {
         Espera $j.Titulo 'Emulador In Forma: Novidades' 'título'
         Espera (Get-EstadoApresentacao $P).Versao $versao 'versão gravada'
         Tecla $j $VK_ESCAPE; Espera-Fim $pr
+    }
+    Caso 'da 1.3.0 para a 1.4.0: resumo, as duas páginas novas e a final; o passeio mostra só o botão de carga' {
+        $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]'1.3.0') @()); $pr = Inicia $P
+        $j = Espera-Janela $pr; if (-not $j) { throw 'a janela não apareceu' }
+        Espera $j.Titulo 'Emulador In Forma: Novidades' 'título'
+        1..4 | ForEach-Object { Tecla $j $VK_RETURN }
+        Espera-Fim $pr
+        Espera (Ids-Do-Sinal $P) 'aplicar-carga' 'balões do recado'
+        Espera (Get-EstadoApresentacao $P).Versao '1.4.0' 'versão gravada'
     }
     Caso 'passeio pendente de antes (o emulador fechou no meio): retoma direto, sem janela' {
         $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]$versao) @($idsBaloes[0], $idsBaloes[1])); $pr = Inicia $P

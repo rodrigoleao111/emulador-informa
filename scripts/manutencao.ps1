@@ -192,7 +192,7 @@ function New-RelatorioDeSuporte($P, [string]$Destino) {
         foreach ($a in $Cfg.Avds) {
             $dir = Join-Path $P.Avd "$($a.Nome).avd"
             if (-not (Test-Path $dir)) { "$($a.Chave): NÃO EXISTE ($($a.Nome))"; continue }
-            $marcas = @('animacoes', 'fundo', 'widgets') | ForEach-Object { "$_=$(if (Test-Path (Join-Path $P.Home "$_-$($a.Nome).ok")) { 'sim' } else { 'não' })" }
+            $marcas = @('animacoes', 'fundo', 'widgets', 'idioma', 'teclado') | ForEach-Object { "$_=$(if (Test-Path (Join-Path $P.Home "$_-$($a.Nome).ok")) { 'sim' } else { 'não' })" }
             "$($a.Chave): $(Format-Tamanho (Get-TamanhoBytes $dir)) no total, boot rápido $(Format-Tamanho (Get-TamanhoBytes (Join-Path $dir 'snapshots'))), 1ª abertura: $($marcas -join ', ')"
             $ini = Join-Path $dir 'config.ini'
             if (Test-Path $ini) { Copy-Item $ini (Join-Path $trab "aparelhos\$($a.Nome)-config.ini") }

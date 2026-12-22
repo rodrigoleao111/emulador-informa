@@ -17,7 +17,7 @@ New-Item -ItemType Directory -Force $Saida | Out-Null
 $P = @{ Raiz = "$repo\recursos"; Home = $Saida }
 $todos = Get-PassosDaApresentacao $P
 $baloes = @($todos | Where-Object { $_.Tipo -eq 'balao' })
-$lados = @{ 'btn-girar' = 'topo'; 'btn-print' = 'topo'; 'btn-config' = 'topo'; 'btn-fechar' = 'topo'; 'moldura-navegacao' = 'base'; 'janela-emulador' = 'nenhum' }
+$lados = @{ 'btn-carga' = 'topo'; 'btn-girar' = 'topo'; 'btn-print' = 'topo'; 'btn-config' = 'topo'; 'btn-fechar' = 'topo'; 'moldura-navegacao' = 'base'; 'janela-emulador' = 'nenhum' }
 $imgs = @()
 $b = New-Object InForma.BalaoPasseio
 $b.Escala = $Escala

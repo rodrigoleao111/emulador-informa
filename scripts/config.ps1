@@ -6,7 +6,7 @@
 # O mesmo vale para o celular: 720x1600 a 320 dpi = 360x800 dp.
 
 $Cfg = @{
-    Versao           = '1.3.0'
+    Versao           = '1.4.0'
 
     # Atualização: a cada abertura do emulador, pergunta ao GitHub qual é o último release (página /releases/latest, que
     # responde com um redirecionamento para a tag; não usa a API, então não tem limite de consultas por IP). Os releases

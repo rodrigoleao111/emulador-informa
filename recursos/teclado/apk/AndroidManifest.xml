@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App sem código nem tela: só entrega ao Android um layout de teclado físico (res/raw/informa.kcm). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.com.informa.teclado" android:versionCode="1" android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35" />
+    <application android:label="@string/nome" android:hasCode="false" android:allowBackup="false">
+        <receiver android:name=".Layouts" android:label="@string/nome" android:exported="true">
+            <intent-filter><action android:name="android.hardware.input.action.QUERY_KEYBOARD_LAYOUTS" /></intent-filter>
+            <meta-data android:name="android.hardware.input.metadata.KEYBOARD_LAYOUTS" android:resource="@xml/layouts" />
+        </receiver>
+    </application>
+</manifest>

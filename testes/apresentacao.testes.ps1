@@ -120,14 +120,16 @@ try {
         Espera $pg.Rotulo 'Novidades' 'rótulo'; Espera (Ids $pg.Paginas) 'resumo,j-nova,passeio' 'páginas'
         Espera $pg.Paginas[0].Itens 'Título j-nova,Título b-nova' 'itens do resumo'
         Espera $pg.Paginas[0].Titulo 'Novidades da versão 1.3.0' 'título do resumo'
-        Espera $pg.Paginas[-1].Primario 'Mostrar os botões novos' 'botão principal'
+        Espera $pg.Paginas[-1].Primario 'Mostrar o botão novo' 'botão principal (um balão só: singular)'
     }
     Caso 'o resumo não lista o passeio pendente de antes como novidade' {
         $P = Nova-Instalacao 'pg-pendente'; [void](Save-EstadoApresentacao $P ([version]'1.2.0') @('b-meio'))
         $pl = Get-PlanoDaApresentacao $P $v13 $fx
         Espera (Ids $pl.Baloes) 'b-nova,b-meio' 'balões do passeio (com o pendente, ordem do arquivo)'
         Espera (Ids $pl.Novos) 'j-nova,b-nova' 'novos'
-        Espera (Get-PaginasDaApresentacao $pl $v13).Paginas[0].Itens 'Título j-nova,Título b-nova' 'itens do resumo'
+        $pg = Get-PaginasDaApresentacao $pl $v13
+        Espera $pg.Paginas[0].Itens 'Título j-nova,Título b-nova' 'itens do resumo'
+        Espera $pg.Paginas[-1].Primario 'Mostrar os botões novos' 'botão principal (dois balões: plural)'
     }
     Caso 'sem balões: não há página final e a última oferece Concluir' {
         $P = Nova-Instalacao 'pg-sem-baloes'

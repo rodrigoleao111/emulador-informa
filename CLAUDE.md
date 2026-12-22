@@ -26,7 +26,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\apresentacao.tes
 
 | Suíte (`testes\*.testes.ps1`) | O que faz na tela |
 |---|---|
-| `apresentacao`, `passeio`, `widgets`, `carga` | só lógica, nada |
+| `apresentacao`, `passeio`, `widgets`, `carga`, `teclado` | só lógica, nada |
 | `passeio.janelas` | desenha em bitmap, nada aparece |
 | `apresentacao.janela` | abre janelas e **move o mouse** por um instante |
 | `apresentacao.processo` | abre o `Apresentacao.ps1` de verdade por alguns segundos, em pasta temporária |
@@ -37,7 +37,7 @@ Os `.jar` de `recursos\fundos` são versionados; recompile com `recursos\fundos\
 
 ## Arquitetura
 
-**O layout do repositório não é o da instalação.** O Inno copia `scripts\` para `{app}\scripts`, mas `recursos\skins`, `recursos\fundos`, `recursos\apresentacao` e `recursos\icones` vão para a raiz de `{app}` (`skins\`, `fundos\`...). Os scripts acham tudo com `Get-Pastas (Split-Path $PSScriptRoot -Parent)`, então rodar `Painel.ps1` ou `Iniciar.ps1` direto do repositório não funciona e ainda cria `avd\` e `home\` nele. Para testar de verdade, use um instalador `-Teste` ou uma instalação "espelho" (seção da apresentação no README; atenção ao aviso sobre apagar as junções antes da pasta, senão o SDK real vai junto). A instalação real fica em `%LOCALAPPDATA%\InForma\Emulador`. O que vai no instalador é a seção `[Files]` do `instalador\instalador.iss`: script `.ps1`, skin e PNG de fundo novos entram sozinhos (curinga), mas `.jar` novo ou pasta nova em `recursos\` precisa de uma linha lá.
+**O layout do repositório não é o da instalação.** O Inno copia `scripts\` para `{app}\scripts`, mas `recursos\skins`, `recursos\fundos`, `recursos\teclado`, `recursos\apresentacao` e `recursos\icones` vão para a raiz de `{app}` (`skins\`, `fundos\`...). Os scripts acham tudo com `Get-Pastas (Split-Path $PSScriptRoot -Parent)`, então rodar `Painel.ps1` ou `Iniciar.ps1` direto do repositório não funciona e ainda cria `avd\` e `home\` nele. Para testar de verdade, use um instalador `-Teste` ou uma instalação "espelho" (seção da apresentação no README; atenção ao aviso sobre apagar as junções antes da pasta, senão o SDK real vai junto). A instalação real fica em `%LOCALAPPDATA%\InForma\Emulador`. O que vai no instalador é a seção `[Files]` do `instalador\instalador.iss`: script `.ps1`, skin e PNG de fundo novos entram sozinhos (curinga), mas `.jar` novo ou pasta nova em `recursos\` precisa de uma linha lá.
 
 **São vários processos ocultos que conversam por arquivos**, não um programa só:
 
@@ -46,7 +46,7 @@ Os `.jar` de `recursos\fundos` são versionados; recompile com `recursos\fundos\
 - `Barra.ps1` vive enquanto o emulador estiver aberto: esconde a barra lateral, desenha a fileira de botões e conduz o passeio. O laço dele não pode esperar: ação demorada de um botão vai para um processo próprio, como o `Carga.ps1` (aplica um backup ou banco pronto no EqM Móvel).
 - `instalador.iss` ↔ `Instalar.ps1`: o assistente roda o script sem janela (via `Instalar-Oculto.cmd`) e lê `logs\progresso.txt` e `logs\resultado.txt`. O formato está no comentário do `lib.ps1`; mudar um lado exige mudar o outro.
 
-Estado em `home\`: `<passo>-<AVD>.ok` marca um passo de primeira abertura (animações, fundo, widgets, idioma) e só é gravada se o Android confirmou, para que a próxima abertura tente de novo o que falhou; "Restaurar" apaga as marcas. `iniciando.flag` existe enquanto a tela de carregando existe, `passeio.sinal` é o recado do `Apresentacao.ps1` para o `Barra.ps1`, `apresentacao.json` é o que a pessoa já viu e `painel.json` são as preferências.
+Estado em `home\`: `<passo>-<AVD>.ok` marca um passo de primeira abertura (animações, fundo, widgets, idioma, teclado) e só é gravada se o Android confirmou, para que a próxima abertura tente de novo o que falhou; "Restaurar" apaga as marcas. `iniciando.flag` existe enquanto a tela de carregando existe, `passeio.sinal` é o recado do `Apresentacao.ps1` para o `Barra.ps1`, `apresentacao.json` é o que a pessoa já viu e `painel.json` são as preferências.
 
 **Camadas dos scripts:** `config.ps1` (`$Cfg`: versão, URLs, imagem, AVDs, idioma, GPS) e `lib.ps1` (funções comuns) são carregados com ponto pelos demais. Onde há interface, a lógica fica separada da janela e é ela que tem teste: `apresentacao-logica` / `apresentacao-janela`, `passeio-logica` / `passeio-janelas`, `carga-logica` / `Carga`, `manutencao` / `tela-manutencao`. `ui.ps1` tem a paleta e os controles redondos.
 

@@ -501,7 +501,7 @@ function Get-RetDoControle($C) { @{ L = $C.Left; T = $C.Top; R = $C.Left + $C.Wi
 
 # O retângulo (na tela) e o tipo do alvo de um passo; $null se ele não existe agora (o passo é então descartado).
 function Get-AlvoDoPasseio([string]$Alvo, $Rm, [double]$K) {
-    $botoes = @{ 'btn-girar' = $btnGirar; 'btn-print' = $btnPrint; 'btn-config' = $btn; 'btn-fechar' = $btnFechar }
+    $botoes = @{ 'btn-carga' = $btnCarga; 'btn-girar' = $btnGirar; 'btn-print' = $btnPrint; 'btn-config' = $btn; 'btn-fechar' = $btnFechar }
     if ($botoes.ContainsKey($Alvo)) { $c = $botoes[$Alvo]; if ($c.Visible) { return @{ Ret = (Get-RetDoControle $c); Tipo = 'botao' } } else { return $null } }
     $janela = @{ L = $Rm.L; T = $Rm.T; R = $Rm.R; B = $Rm.B }
     if ($Alvo -eq 'janela-emulador') { return @{ Ret = $janela; Tipo = 'janela' } }

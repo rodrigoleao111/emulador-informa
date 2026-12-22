@@ -1,0 +1,2 @@
+# Lidos pelo emulador e pelo Android: ficam com LF em qualquer clone.
+*.kcm text eol=lf

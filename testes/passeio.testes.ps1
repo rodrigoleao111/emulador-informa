@@ -204,7 +204,7 @@ try {
     Caso 'os balões do passos.json de verdade seguem o caminho da tela, e os da moldura vêm juntos' {
         $reais = Get-PassosDaApresentacao @{ Raiz = "$repo\recursos"; Home = $tmp }
         $alvos = @($reais | Where-Object { $_.Tipo -eq 'balao' } | ForEach-Object { $_.Alvo })
-        Espera $alvos 'btn-girar,btn-print,btn-config,btn-fechar,moldura-navegacao,moldura-painel,canto-da-janela,janela-emulador' 'ordem dos alvos'
+        Espera $alvos 'btn-carga,btn-girar,btn-print,btn-config,btn-fechar,moldura-navegacao,moldura-painel,canto-da-janela,janela-emulador' 'ordem dos alvos'
     }
 }
 finally { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }

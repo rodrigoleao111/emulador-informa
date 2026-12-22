@@ -524,6 +524,53 @@ function Set-TelaInicialLimpa($P) {
     finally { $ErrorActionPreference = $antes }
 }
 
+# Digitação pelo teclado do PC, sem nada por cima da tela do aparelho. São dois ajustes do Android:
+# - stylus_handwriting_enabled=0: a tela sensível do emulador se declara também como caneta, e o Gboard, assim que baixa o modelo de
+#   escrita à mão, abre o tutorial "Teste a stylus" e troca o teclado por uma barra de botões na lateral;
+# - show_ime_with_hard_keyboard=0: com o teclado do PC ligado ao aparelho (hw.keyboard=yes), o teclado na tela não aparece.
+# E, para os acentos e a pontuação do teclado do PC chegarem certos, o layout próprio (Set-LayoutDoTeclado).
+# Devolve $true se o Android confirmou tudo; senão $false e quem chama tenta de novo na próxima abertura.
+function Set-DigitacaoPeloPC($P) {
+    $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    try {
+        $ok = Set-LayoutDoTeclado $P
+        foreach ($s in 'stylus_handwriting_enabled', 'show_ime_with_hard_keyboard') {
+            & $P.Adb shell settings put secure $s 0 2>&1 | Out-Null
+            if ((& $P.Adb shell settings get secure $s 2>$null | Out-String).Trim() -ne '0') { $ok = $false }
+        }
+        # Sem o sync, fechar o emulador logo depois perde o .apk recém-instalado, e a marca diria que está tudo feito.
+        & $P.Adb shell sync 2>&1 | Out-Null
+        return $ok
+    }
+    finally { $ErrorActionPreference = $antes }
+}
+
+# Mapa de teclas do emulador (opção -charmap), já entre aspas para a linha de comando; '' se o arquivo faltar, porque com um caminho que
+# não existe o emulador nem abre. O mapa de fábrica não tem as letras acentuadas e as perde: neste, cada uma vai ao Android como Alt + tecla.
+function Get-MapaDeTeclas($P) {
+    $arq = Join-Path $P.Raiz 'teclado\emulador.kcm'
+    if (Test-Path -LiteralPath $arq) { '"' + $arq + '"' } else { '' }
+}
+
+# A outra metade: instala no aparelho o layout que transforma Alt + tecla de volta na letra (teclado\teclado.apk, só dados, sem código) e o
+# escolhe para o teclado físico, com um programa Java rodado pelo app_process, como o do idioma. Sem isto o Android em português adota o
+# layout ABNT2, mas o emulador manda as teclas nas posições do teclado americano, e a pontuação sai trocada (";" vira "ç", "/" vira ";").
+function Set-LayoutDoTeclado($P) {
+    $apk = Join-Path $P.Raiz 'teclado\teclado.apk'; $jar = Join-Path $P.Raiz 'teclado\aplicar-teclado.jar'
+    if (-not (Test-Path $apk) -or -not (Test-Path $jar)) { return $false }
+    $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    try {
+        & $P.Adb install -r $apk 2>&1 | Out-Null
+        & $P.Adb push $jar '/data/local/tmp/aplicar-teclado.jar' 2>&1 | Out-Null
+        $saida = (& $P.Adb shell 'CLASSPATH=/data/local/tmp/aplicar-teclado.jar app_process / AplicarTeclado br.com.informa.teclado' 2>&1 | Out-String).Trim()
+        & $P.Adb shell 'rm -f /data/local/tmp/aplicar-teclado.jar' 2>&1 | Out-Null
+        $ok = ($saida -match '^ok teclado=')
+        Write-Log "layout do teclado: resposta='$(($saida -replace '\s+', ' '))'" $(if ($ok) { 'INFO' } else { 'AVISO' })
+        return $ok
+    }
+    finally { $ErrorActionPreference = $antes }
+}
+
 # Idioma do Android: português (Brasil), com inglês de reserva ($Cfg.Idioma). Mesma técnica do papel de parede: o Google Play não
 # deixa o adb ter root, então roda-se um pequeno programa Java (fundos\aplicar-idioma.jar; fonte e como recompilar em recursos\fundos)
 # com `app_process`, como o usuário "shell", que tem a permissão CHANGE_CONFIGURATION. É a mesma troca de Configurações > Sistema >

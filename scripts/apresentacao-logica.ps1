@@ -25,7 +25,7 @@ $script:VersaoLegada = [version]'1.2.0'
 
 $script:TiposDePasso = @('janela', 'balao')
 # Os alvos que os balões sabem apontar (Barra.ps1). Passo novo com alvo fora desta lista é erro de conteúdo.
-$script:AlvosDaApresentacao = @('btn-girar', 'btn-print', 'btn-config', 'btn-fechar', 'moldura-navegacao', 'moldura-painel', 'canto-da-janela', 'janela-emulador')
+$script:AlvosDaApresentacao = @('btn-carga', 'btn-girar', 'btn-print', 'btn-config', 'btn-fechar', 'moldura-navegacao', 'moldura-painel', 'canto-da-janela', 'janela-emulador')
 $script:LimiteTitulo = 48
 $script:LimiteTexto = 260
 $script:LimiteItensDoResumo = 7     # linhas do resumo das novidades
@@ -233,11 +233,12 @@ function Get-PaginasDaApresentacao($Plano, [version]$Instalada) {
     }
     if ($r.TemPasseio) {
         $novo = ($Plano.Modo -eq 'Novidades')
+        $um = ($baloes.Count -eq 1)
         [void]$paginas.Add(@{
             Tipo = 'final'; Id = 'passeio'; Itens = @()
-            Titulo = $(if ($novo) { 'Onde estão as novidades' } else { 'Agora, os botões' })
-            Texto = $(if ($novo) { 'Mostro, um a um, os botões novos e onde eles ficam na janela do emulador. Leva menos de um minuto.' } else { 'Mostro, um a um, os botões que ficam acima da janela do emulador e para que serve cada um. Leva menos de um minuto.' })
-            Primario = $(if ($novo) { 'Mostrar os botões novos' } else { 'Mostrar os botões' }); Secundario = 'Agora não'
+            Titulo = $(if ($novo -and $um) { 'Onde fica o botão novo' } elseif ($novo) { 'Onde estão as novidades' } else { 'Agora, os botões' })
+            Texto = $(if ($novo -and $um) { 'Mostro o botão na janela do emulador e como usar. Leva poucos segundos.' } elseif ($novo) { 'Mostro, um a um, os botões novos e onde eles ficam na janela do emulador. Leva menos de um minuto.' } else { 'Mostro, um a um, os botões que ficam acima da janela do emulador e para que serve cada um. Leva menos de um minuto.' })
+            Primario = $(if ($novo -and $um) { 'Mostrar o botão novo' } elseif ($novo) { 'Mostrar os botões novos' } else { 'Mostrar os botões' }); Secundario = 'Agora não'
         })
     }
     if ($paginas.Count -gt 0 -and $paginas[$paginas.Count - 1].Tipo -ne 'final') { $paginas[$paginas.Count - 1].Primario = 'Concluir' }

@@ -56,6 +56,9 @@ Source: "..\recursos\apresentacao\*"; DestDir: "{app}\apresentacao"; Flags: igno
 Source: "..\recursos\fundos\*.png"; DestDir: "{app}\fundos"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\recursos\fundos\aplicar-fundo.jar"; DestDir: "{app}\fundos"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\recursos\fundos\aplicar-idioma.jar"; DestDir: "{app}\fundos"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\recursos\teclado\emulador.kcm"; DestDir: "{app}\teclado"; Flags: ignoreversion
+Source: "..\recursos\teclado\teclado.apk"; DestDir: "{app}\teclado"; Flags: ignoreversion
+Source: "..\recursos\teclado\aplicar-teclado.jar"; DestDir: "{app}\teclado"; Flags: ignoreversion
 
 [Icons]
 ; O painel (Painel.ps1) é a porta de entrada: abre e fecha os aparelhos, restaura e verifica atualizações.

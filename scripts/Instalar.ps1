@@ -223,8 +223,8 @@ try {
             'hw.gpu.enabled'          = 'yes'
             'hw.gpu.mode'             = 'auto'
             # O avdmanager grava hw.keyboard=no para estes dispositivos e, assim, os botões Voltar/Início/Recentes da barra lateral
-            # do emulador não fazem nada (as teclas do adb funcionam). O Android Studio grava yes. O teclado na tela continua
-            # aparecendo (show_ime_with_hard_keyboard=1 na imagem). Medido em 18/12/2026: só esta linha muda o resultado.
+            # do emulador não fazem nada (as teclas do adb funcionam). O Android Studio grava yes. Também é o que
+            # permite digitar pelo teclado do PC com o da tela escondido (Set-DigitacaoPeloPC). Medido em 18/12/2026: só esta linha muda o resultado.
             'hw.keyboard'             = 'yes'
             # Mesma armadilha do hw.keyboard: o avdmanager grava hw.gps=no, e com isso o GPS do aparelho nunca recebe posição
             # (o "geo fix" responde OK, mas o provedor gps fica com "last location=null" e o Maps não acha a pessoa).

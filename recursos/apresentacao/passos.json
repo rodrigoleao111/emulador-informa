@@ -23,6 +23,28 @@
       "texto": "O aparelho passa a usar o Android em português. O ajuste é feito uma vez por aparelho, na primeira abertura depois de instalar ou atualizar, e por isso essa abertura demora um pouco mais."
     },
     {
+      "id": "carga-no-eqm-movel",
+      "desde": "1.4.0",
+      "tipo": "janela",
+      "titulo": "EqM Móvel com dados prontos",
+      "texto": "O botão da pasta, acima da janela do emulador, coloca no EqM Móvel os dados e as fotos de um backup (.zip) ou de um banco (.db), sem servidor e sem Carga Inicial. Se o app não estiver no aparelho, ele instala antes o .apk que você escolher."
+    },
+    {
+      "id": "teclado-do-pc",
+      "desde": "1.4.0",
+      "tipo": "janela",
+      "titulo": "Digite pelo teclado do PC",
+      "texto": "Escreva nos apps com o teclado do computador, com acentos e cedilha. O teclado na tela fica escondido. Para mostrá-lo, clique num campo de texto, depois no ícone de teclado no canto de baixo, e ligue \"Usar teclado na tela\"."
+    },
+    {
+      "id": "aplicar-carga",
+      "desde": "1.4.0",
+      "tipo": "balao",
+      "alvo": "btn-carga",
+      "titulo": "Botão de aplicar carga",
+      "texto": "Clique e escolha o backup (.zip) ou o banco (.db) com a pasta Anexos ao lado. O EqM Móvel abre com esses dados. Não renomeie o .zip, senão ele não abre."
+    },
+    {
       "id": "girar-aparelho",
       "desde": "1.3.0",
       "tipo": "balao",
