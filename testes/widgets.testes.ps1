@@ -43,6 +43,10 @@ function Novo-Aparelho([string[]]$Colocados, [bool]$Funciona = $true) {
 }
 function Wait-LauncherPronto($P, [int]$Segundos = 60) { $true }   # no lugar da leitura de tela
 function Start-Sleep { }
+# O trecho do comando que roda no aparelho entre desativar e reativar: até 30 s, enquanto algum dos donos ainda tiver widget na tela.
+function Nova-EsperaDosWidgets([string[]]$Donos) {
+    'fim=$((SECONDS+30)); while [ $SECONDS -lt $fim ] && dumpsys appwidget | sed -n ''/^Widgets:/,/^Hosts:/p'' | grep -qF ' + (@($Donos | ForEach-Object { "-e '{$_/'" }) -join ' ') + '; do sleep 1; done'
+}
 
 Caso 'dois widgets: os dois apps donos, sem repetir' {
     Espera (Get-DonosDosWidgets (Novo-Dumpsys @($relogio, $agenda, $relogio))) @('com.google.android.calendar', 'com.google.android.deskclock')
@@ -53,11 +57,17 @@ Caso 'widget do próprio launcher fica de fora' {
 }
 Caso 'desativa e reativa num comando só, na ordem certa' {
     Espera (Set-TelaInicialLimpa (Novo-Aparelho @($relogio, $agenda))) $true 'resultado'
-    Espera $script:Comandos 'pm disable-user --user 0 com.google.android.calendar; pm disable-user --user 0 com.google.android.deskclock; sleep 2; pm enable com.google.android.calendar; pm enable com.google.android.deskclock' 'comando'
+    Espera $script:Comandos "trap '' HUP; pm disable-user --user 0 com.google.android.calendar; pm disable-user --user 0 com.google.android.deskclock; $(Nova-EsperaDosWidgets 'com.google.android.calendar', 'com.google.android.deskclock'); pm enable com.google.android.calendar; pm enable com.google.android.deskclock" 'comando'
 }
 Caso 'um widget só' {
     Espera (Set-TelaInicialLimpa (Novo-Aparelho @($relogio))) $true 'resultado'
-    Espera $script:Comandos 'pm disable-user --user 0 com.google.android.deskclock; sleep 2; pm enable com.google.android.deskclock' 'comando'
+    Espera $script:Comandos "trap '' HUP; pm disable-user --user 0 com.google.android.deskclock; $(Nova-EsperaDosWidgets 'com.google.android.deskclock'); pm enable com.google.android.deskclock" 'comando'
+}
+Caso 'só reativa depois de o widget sair (ou do teto), e não depois de um tempo fixo' {
+    [void](Set-TelaInicialLimpa (Novo-Aparelho @($relogio)))
+    $c = "$($script:Comandos)"
+    Espera ($c -match 'while \[ \$SECONDS -lt \$fim \] && dumpsys appwidget .*; do sleep 1; done; pm enable') $true 'espera pelo widget'
+    Espera ($c -match '; sleep \d+; pm enable') $false 'tempo fixo'
 }
 Caso 'celular sem widget: dá certo sem desativar nada' {
     Espera (Set-TelaInicialLimpa (Novo-Aparelho @())) $true 'resultado'

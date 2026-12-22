@@ -16,6 +16,13 @@
       "texto": "Use o atalho Emulador In Forma, no menu Iniciar, para abrir o tablet ou o celular. Para fechar, use o X acima da janela: o aparelho guarda o estado e a próxima abertura é bem mais rápida."
     },
     {
+      "id": "tela-inicial-limpa",
+      "desde": "1.4.1",
+      "tipo": "janela",
+      "titulo": "Tela inicial pronta para apresentar",
+      "texto": "Na primeira abertura, o aparelho recebe o papel de parede da In Forma e a tela inicial fica sem os widgets do Android, como o relógio e a agenda. Num computador mais lento essa etapa pode demorar um pouco mais. Depois, mude o fundo e a tela como quiser."
+    },
+    {
       "id": "android-em-portugues",
       "desde": "1.3.0",
       "tipo": "janela",

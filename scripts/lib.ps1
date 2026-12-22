@@ -512,7 +512,12 @@ function Set-TelaInicialLimpa($P) {
         $donos = Read-DonosDosWidgets $P
         $apps = @($donos) -join ', '
         if ($donos) {
-            $comando = @($donos | ForEach-Object { "pm disable-user --user 0 $_" }) + 'sleep 2' + @($donos | ForEach-Object { "pm enable $_" })
+            # O launcher só descarta o widget quando recebe o aviso de que o app foi desativado, e se o app já voltou ele não descarta. No
+            # primeiro boot de um PC lento esse aviso atrasa mais de 15 s: espera o widget sair em vez de um tempo fixo, com teto. O trap
+            # deixa o comando terminar (e reativar os apps) mesmo se o adb cair no meio.
+            $naTela = "dumpsys appwidget | sed -n '/^Widgets:/,/^Hosts:/p' | grep -qF $(@($donos | ForEach-Object { "-e '{$_/'" }) -join ' ')"
+            $espera = "fim=`$((SECONDS+30)); while [ `$SECONDS -lt `$fim ] && $naTela; do sleep 1; done"
+            $comando = @("trap '' HUP") + @($donos | ForEach-Object { "pm disable-user --user 0 $_" }) + $espera + @($donos | ForEach-Object { "pm enable $_" })
             & $P.Adb shell ($comando -join '; ') 2>&1 | Out-Null
             Start-Sleep -Seconds 2
             $donos = Read-DonosDosWidgets $P

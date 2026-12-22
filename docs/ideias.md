@@ -1,6 +1,6 @@
 # Ideias para o Emulador In Forma
 
-Lista viva de melhorias, levantada em 18/12/2026 (depois da 1.1.0) e atualizada em 22/12/2026 (depois da 1.4.0). Primeiro vêm as ideias abertas, por tema; as prontas ficam na seção [Já feitas](#já-feitas), por versão. Ao começar uma ideia, troque o status e registre a decisão. Ao terminar, mova a linha para "Já feitas", leve o aprendizado para o README e, se sobrou um pedaço por fazer, deixe esse pedaço como uma linha própria entre as abertas.
+Lista viva de melhorias, levantada em 18/12/2026 (depois da 1.1.0) e atualizada em 22/12/2026 (depois da 1.4.1). Primeiro vêm as ideias abertas, por tema; as prontas ficam na seção [Já feitas](#já-feitas), por versão. Ao começar uma ideia, troque o status e registre a decisão. Ao terminar, mova a linha para "Já feitas", leve o aprendizado para o README e, se sobrou um pedaço por fazer, deixe esse pedaço como uma linha própria entre as abertas.
 
 Status das abertas: `ideia` (só levantada), `em andamento`, `pronta (sem release)` (no repositório, ainda não lançada).
 
@@ -82,13 +82,18 @@ Contexto: o servidor MCP em `mcp\` deixa o Claude Code operar o emulador. É fer
 - Testar atrás de proxy corporativo e numa máquina sem WHPX.
 - Testar a instalação e a apresentação num PC limpo, e registrar a aprovação dos textos do `passos.json`, já publicados na 1.3.0 e na 1.4.0.
 - Testar no celular o que só foi conferido no tablet: idioma, print, girar, carga, digitação pelo teclado do PC e passeio pelos botões.
-- Descobrir por que os widgets às vezes não saem na primeira abertura: em 22/12/2026, num aparelho criado do zero, a remoção falhou nas duas primeiras aberturas e deu certo na terceira.
 - Testar o boot real com `-no-snapshot` (a preferência de desligar o boot rápido), a limpeza de espaço com o emulador aberto e o `adb devices` do relatório de suporte, que a 1.3.0 deixou sem teste.
 - Testar o servidor MCP com um APK de verdade, com o emulador do Android Studio e com mais de um emulador ligado.
 
 ## Já feitas
 
 Da versão mais nova para a mais antiga. Os detalhes, as decisões e as armadilhas de cada uma estão na seção do recurso no README.
+
+### 1.4.1 (22/12/2026)
+
+| Ideia | Como ficou | O que falta ou não foi testado |
+|---|---|---|
+| Widgets que às vezes não saíam na primeira abertura | Os apps donos só são reativados depois de o widget sair da tela (teto de 30 s), e não mais 2 s depois. | PC fraco de verdade, fechar o emulador durante a espera e o celular. |
 
 ### 1.4.0 (22/12/2026)
 
