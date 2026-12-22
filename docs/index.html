@@ -61,7 +61,7 @@
   .item p { margin: 0; color: var(--suave); font-size: 15px; }
 
   .player { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--azul); border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 20, 50, 0.18); }
-  .videos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
+  .videos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 16px; }
   .videos a { display: grid; grid-template-columns: 128px 1fr; gap: 14px; align-items: center; background: #fff; border: 1px solid var(--linha); border-radius: 12px; padding: 10px; text-decoration: none; color: var(--suave); font-size: 14px; line-height: 1.4; }
   .videos a:hover { border-color: var(--azul); }
   .videos a:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
@@ -136,12 +136,13 @@
   <section class="cinza" id="videos">
     <div class="wrap">
       <h2>Veja em vídeo</h2>
-      <p class="intro">Três vídeos curtos, com música e sem narração: dá para acompanhar com o som desligado.</p>
+      <p class="intro">Quatro vídeos curtos, com música e sem narração: dá para acompanhar com o som desligado.</p>
       <video class="player" id="player" controls playsinline preload="none" poster="videos/geral.jpg" src="videos/geral.mp4" aria-label="Conheça o emulador"></video>
       <div class="videos" id="lista-videos">
         <a href="videos/geral.mp4" aria-current="true"><img src="videos/geral.jpg" alt="" loading="lazy"><span><strong>Conheça o emulador</strong>38 segundos</span></a>
         <a href="videos/instalacao.mp4"><img src="videos/instalacao.jpg" alt="" loading="lazy"><span><strong>Como instalar</strong>57 segundos</span></a>
         <a href="videos/recursos.mp4"><img src="videos/recursos.jpg" alt="" loading="lazy"><span><strong>Recursos</strong>1 min 15 s</span></a>
+        <a href="videos/ciclo.mp4"><img src="videos/ciclo.jpg" alt="" loading="lazy"><span><strong>O ciclo do EqM Móvel</strong>Do .apk à sincronização, com dados fictícios. 2 min</span></a>
       </div>
     </div>
   </section>

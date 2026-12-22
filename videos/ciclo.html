@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Emulador In Forma: o ciclo do EqM Móvel</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      /* a do Android, para o que é redesenhado por cima da tela do app */
+      @font-face { font-family: "Android"; src: url("comum/roboto-recorte.ttf"); font-weight: 100 900; }
+      #capa { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #003b72; }
+      #topo .titulo { font-size: 54px; }
+      #topo .num { position: absolute; left: 64px; top: 33px; opacity: 0; }
+      #topo .dica { font-size: 30px; }
+      .seg { position: absolute; width: 200px; height: 14px; border-radius: 7px; background: #b4d11b; transform-origin: 0 0; }
+      .rot { position: absolute; width: 214px; font-weight: 600; font-size: 25px; color: #d3e2f2; }
+      .texto { position: absolute; font: 25px/1.35 "Segoe Normal"; color: #5b6b7c; }
+      .forte { position: absolute; font: 34px/1.2 "Segoe Semibold"; color: var(--tinta); white-space: nowrap; }
+      .btn { position: absolute; border-radius: 14px; font: 26px "Segoe Semibold"; text-align: center; color: var(--tinta); background: #fff; border: 2px solid #cfd8e6; }
+      .btn.azul { background: var(--botao); color: #fff; border-color: var(--botao); }
+      .nav { position: absolute; left: 0; top: 0; width: 232px; height: 100%; background: #f6f8fb; font: 24px "Segoe Normal"; color: #42505f; }
+      .nav p { position: absolute; left: 12px; width: 208px; height: 46px; line-height: 44px; padding-left: 16px; border-radius: 8px; white-space: nowrap; }
+      .nav p.aqui { background: #dbe8fb; color: var(--tinta); }
+      .cab, .arqv { position: absolute; left: 256px; font: 24px "Segoe Normal"; color: var(--tinta); }
+      .cab { color: #7a8794; font-size: 21px; }
+      .arqv { width: 716px; height: 60px; line-height: 58px; border-radius: 8px; }
+      .arqv i { position: absolute; left: 16px; top: 13px; width: 28px; height: 34px; border-radius: 5px; }
+      .arqv span { position: absolute; white-space: nowrap; }
+      .campo { position: absolute; border: 2px solid #b9c5d4; border-radius: 8px; background: #fff; font: 24px "Segoe Normal"; color: var(--tinta); line-height: 42px; padding-left: 14px; }
+      .marquee { position: absolute; overflow: hidden; background: #e6e6e6; }
+      .marquee b { position: absolute; left: 0; top: 0; width: 30%; height: 100%; background: #0a84d8; }
+      .onda { position: absolute; width: 4.6%; padding-top: 4.6%; margin: -2.3% 0 0 -2.3%; border-radius: 50%; background: #0a84d8; opacity: 0; }
+      .digi { position: absolute; overflow: hidden; }
+      .ponto { position: absolute; width: 0.75%; padding-top: 0.75%; border-radius: 50%; background: #212121; opacity: 0; }
+      .anel { position: absolute; border: 6px solid var(--botao); border-radius: 16px; opacity: 0; }
+      .chip { position: absolute; top: 976px; height: 66px; border-radius: 33px; background: #003b72; color: #fff; font-weight: 600; font-size: 27px; line-height: 64px; padding-left: 58px; white-space: nowrap; box-shadow: 0 12px 30px rgba(0, 32, 66, 0.35); opacity: 0; }
+      .chip svg { position: absolute; left: 20px; top: 21px; width: 26px; height: 24px; }
+      #aviso { left: 560px; top: 976px; width: 800px; padding: 0; text-align: center; font-size: 28px; }
+      #sinc { background: rgba(0, 0, 0, 0.5); opacity: 0; font-family: "Android"; font-weight: 400; }
+      #cartao { position: absolute; left: 453px; top: 220px; width: 374px; height: 306px; border-radius: 21px; background: #fff; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3); text-align: center; }
+      #cartao .fase, #cartao .pct { position: absolute; left: 0; width: 100%; opacity: 0; }
+      #cartao .fase { top: 177px; font-size: 19.5px; color: #333; }
+      #cartao .pct { top: 257px; font-size: 17px; font-weight: 700; color: #537ea5; }
+      #cancela { position: absolute; left: 570px; top: 566px; width: 140px; height: 64px; border-radius: 21px; background: #fff; font-size: 19px; font-weight: 500; line-height: 62px; text-align: center; color: #000; }
+      #sucesso { position: absolute; left: 309px; top: 268px; width: 662px; height: 262px; background: #fff; border-radius: 3px; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.4); font-family: "Android"; font-weight: 400; color: #111; opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="120.51" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="palco" class="clip cena" data-start="4.100" data-duration="109.640" data-track-index="0" data-track-kind="graphics" style="z-index: 3">
+        <div id="mundo" class="cam"><div id="mouse" class="abs cheio" style="z-index: 90"></div></div>
+      </section>
+      <section id="topo" class="clip cena" data-start="0" data-duration="113.740" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="113.190" data-duration="7.320" data-track-index="2" data-track-kind="graphics" style="z-index: 10"></section>
+      <audio id="som0" class="clip" src="comum/som/trilha-ciclo.mp3" data-start="0.000" data-duration="120.51" data-track-index="11" data-volume="1"></audio>
+      <!-- sons -->
+      <audio id="som1" class="clip" src="comum/som/whoosh.mp3" data-start="4.161" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som2" class="clip" src="comum/som/click.mp3" data-start="8.090" data-duration="0.36" data-track-index="12" data-volume="0.5"></audio>
+      <audio id="som3" class="clip" src="comum/som/pop.mp3" data-start="8.540" data-duration="0.3" data-track-index="12" data-volume="0.22"></audio>
+      <audio id="som4" class="clip" src="comum/som/click.mp3" data-start="11.747" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som5" class="clip" src="comum/som/pop.mp3" data-start="11.997" data-duration="0.3" data-track-index="13" data-volume="0.22"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="13.047" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som7" class="clip" src="comum/som/click.mp3" data-start="13.947" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som8" class="clip" src="comum/som/pop.mp3" data-start="14.147" data-duration="0.3" data-track-index="13" data-volume="0.22"></audio>
+      <audio id="som9" class="clip" src="comum/som/pop.mp3" data-start="17.583" data-duration="0.3" data-track-index="12" data-volume="0.22"></audio>
+      <audio id="som10" class="clip" src="comum/som/click.mp3" data-start="18.633" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som11" class="clip" src="comum/som/click.mp3" data-start="19.533" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som12" class="clip" src="comum/som/pop.mp3" data-start="19.861" data-duration="0.3" data-track-index="13" data-volume="0.22"></audio>
+      <audio id="som13" class="clip" src="comum/som/click.mp3" data-start="25.347" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som14" class="clip" src="comum/som/click.mp3" data-start="26.719" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som15" class="clip" src="comum/som/click.mp3" data-start="28.090" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som16" class="clip" src="comum/som/click.mp3" data-start="29.461" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som17" class="clip" src="comum/som/click.mp3" data-start="30.833" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som18" class="clip" src="comum/som/click.mp3" data-start="32.204" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som19" class="clip" src="comum/som/click.mp3" data-start="33.576" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som20" class="clip" src="comum/som/click.mp3" data-start="37.004" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som21" class="clip" src="comum/som/click.mp3" data-start="38.261" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som22" class="clip" src="comum/som/click.mp3" data-start="39.633" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som23" class="clip" src="comum/som/click.mp3" data-start="41.919" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som24" class="clip" src="comum/som/click.mp3" data-start="43.176" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som25" class="clip" src="comum/som/click.mp3" data-start="47.747" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som26" class="clip" src="comum/som/click.mp3" data-start="49.119" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som27" class="clip" src="comum/som/click.mp3" data-start="50.719" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som28" class="clip" src="comum/som/click.mp3" data-start="53.804" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som29" class="clip" src="comum/som/click.mp3" data-start="56.433" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som30" class="clip" src="comum/som/click.mp3" data-start="57.919" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som31" class="clip" src="comum/som/click.mp3" data-start="59.061" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som32" class="clip" src="comum/som/click.mp3" data-start="60.204" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som33" class="clip" src="comum/som/click.mp3" data-start="61.461" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som34" class="clip" src="comum/som/click.mp3" data-start="62.604" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som35" class="clip" src="comum/som/click.mp3" data-start="63.107" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som36" class="clip" src="comum/som/click.mp3" data-start="63.610" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som37" class="clip" src="comum/som/click.mp3" data-start="64.113" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som38" class="clip" src="comum/som/click.mp3" data-start="65.347" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som39" class="clip" src="comum/som/click.mp3" data-start="66.490" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som40" class="clip" src="comum/som/click.mp3" data-start="67.976" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som41" class="clip" src="comum/som/click.mp3" data-start="69.233" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som42" class="clip" src="comum/som/click.mp3" data-start="70.490" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som43" class="clip" src="comum/som/click.mp3" data-start="74.376" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som44" class="clip" src="comum/som/click.mp3" data-start="75.519" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som45" class="clip" src="comum/som/click.mp3" data-start="76.433" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som46" class="clip" src="comum/som/click.mp3" data-start="77.233" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som47" class="clip" src="comum/som/click.mp3" data-start="79.404" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som48" class="clip" src="comum/som/click.mp3" data-start="81.690" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som49" class="clip" src="comum/som/click.mp3" data-start="82.490" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som50" class="clip" src="comum/som/click.mp3" data-start="83.404" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som51" class="clip" src="comum/som/click.mp3" data-start="84.319" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som52" class="clip" src="comum/som/click.mp3" data-start="85.690" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som53" class="clip" src="comum/som/click.mp3" data-start="88.204" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som54" class="clip" src="comum/som/click.mp3" data-start="89.347" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som55" class="clip" src="comum/som/click.mp3" data-start="91.633" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som56" class="clip" src="comum/som/click.mp3" data-start="92.776" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som57" class="clip" src="comum/som/pop.mp3" data-start="92.926" data-duration="0.3" data-track-index="13" data-volume="0.3"></audio>
+      <audio id="som58" class="clip" src="comum/som/click.mp3" data-start="98.261" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som59" class="clip" src="comum/som/click.mp3" data-start="99.519" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som60" class="clip" src="comum/som/click.mp3" data-start="100.661" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som61" class="clip" src="comum/som/pop.mp3" data-start="106.997" data-duration="0.3" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som62" class="clip" src="comum/som/click.mp3" data-start="111.861" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som63" class="clip" src="comum/som/whoosh.mp3" data-start="112.813" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script>
+      const SONS = []; // [efeito, quando, volume]: viram as marcas <audio> acima, que o HyperFrames exige fixas no HTML
+      const som = (n, em, v) => SONS.push([n, em, v]);
+
+      // ---------------------------------------------------------------- faixa de cima: abre como capa e vira o cabeçalho dos passos
+      const PASSOS = [
+        [2, "Instale o EqM Móvel", "O botão Aplicar carga pede o .apk quando o app não está no aparelho.", "Instalar"],
+        [7.5, "Importe o banco", "Escolha o backup (.zip) ou o banco (.db) do app.", "Banco"],
+        [10.5, "Libere as permissões", "Na primeira abertura, o app faz seis pedidos.", "Permissões"],
+        [15.5, "Configure a sincronização", "Em Preferências: o endereço do servidor, a porta e o HTTPS.", "Servidor"],
+        [20.5, "Entre no app", "Com a matrícula e a senha de um usuário da carga.", "Login"],
+        [23, "Preencha a OS", "Inicie a execução e passe pelas abas: empresa, ações, características.", "OS"],
+        [32, "Anexe as fotos", "Pela câmera do tablet ou com uma imagem vinda do PC.", "Fotos"],
+        [38, "Finalize e sincronize", "O app avisa que há dados pendentes e envia tudo ao servidor.", "Sincronizar"],
+      ];
+      const FIM = 49.5;
+      cria("#topo", `<div id="capa"></div>`);
+      titulo("#topo", "t0", ["O ciclo completo", "do EqM Móvel"], 92, 190, 168, true);
+      gsap.set("#t0", { fontSize: 168 });
+      sub("#topo", "u0", "Do .apk à sincronização, dentro do emulador.", 102, 606, 1300, true);
+      gsap.set("#t0 .p", { opacity: 1 });
+      surge("#u0", 0.6);
+      PASSOS.forEach(([n, tit, dica, curto], i) => {
+        const x = 100 + i * 217;
+        cria("#topo", `<div id="seg${i}" class="seg" style="left:${x}px;top:822px"></div>`);
+        cria("#topo", `<div id="rot${i}" class="rot" style="left:${x}px;top:852px;opacity:0">${curto}</div>`);
+        const em = b(0.5) + i * 0.13;
+        tl.fromTo(`#seg${i}`, { scaleX: 0 }, { scaleX: 1, duration: 0.25, ease: "power3.out" }, em);
+        surge(`#rot${i}`, em + 0.05, 0.2);
+        tl.to(`#seg${i}`, { x: 1434 + i * 54 - x, y: 80 - 822, scaleX: 0.22, scaleY: 0.72, backgroundColor: "#4a769f", duration: 0.55, ease: "power3.inOut" }, b(2) - 0.5);
+        tl.to(`#seg${i}`, { backgroundColor: "#b4d11b", duration: 0.2 }, b(n) + 0.1);
+        cria("#topo", `<div id="num${i}" class="passo num">${i + 1}</div>`);
+        titulo("#topo", `p${i}`, [tit], 196, 28, 54, true);
+        sub("#topo", `d${i}`, dica, 198, 100, 1200, true).classList.add("dica");
+        tl.fromTo(`#num${i}`, { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(1.6)" }, b(n) + 0.02);
+        palavras(`#p${i}`, b(n) + 0.08, 0.07);
+        surge(`#d${i}`, b(n) + 0.45);
+        if (i) some(`#num${i - 1}, #p${i - 1}, #d${i - 1}`, b(n) - 0.18);
+      });
+      tl.to("#t0, #u0, .rot", { opacity: 0, filter: "blur(10px)", duration: 0.2, ease: "power2.in" }, b(2) - 0.7);
+      tl.to("#capa", { y: -910, duration: 0.6, ease: "power3.inOut" }, b(2) - 0.5);
+      som("whoosh", b(2) - 0.5, 0.3);
+
+      // ---------------------------------------------------------------- o tablet, a câmera e os toques
+      const T = aparelho("#mundo", { id: "t", telas: [["home", "eqm/home.jpg"]], x: 260, y: 222, w: 1400 });
+      tl.fromTo("#t", { y: 1000 }, { y: 0, duration: 0.7, ease: "power3.out" }, b(2) - 0.35);
+      let nTela = 0, nDigi = 0;
+      const mostra = (n, em, dur = 0.12) => {
+        const id = `s${nTela++}`;
+        cria("#t-tela", `<img id="${id}" class="cheio" src="${IMG}eqm/${n}.jpg" alt="" style="opacity:0">`);
+        tl.to(`#${id}`, { opacity: 1, duration: dur, ease: "power1.out" }, em);
+      };
+      const zoomEm = ([wx, wy], s, em, dur = 0.55) => tl.to("#mundo", { x: 960 - wx * s, y: 625 - wy * s, scale: s, duration: dur, ease: "power2.inOut" }, em);
+      const zoom = (px, py, s, em, dur) => zoomEm(T.ponto(px, py), s, em, dur);
+      const semZoom = (em, dur = 0.55) => tl.to("#mundo", { x: 0, y: 0, scale: 1, duration: dur, ease: "power2.inOut" }, em);
+      const pct = (v, t) => `${(v / t) * 100}%`;
+      // toca num ponto da tela do Android e mostra o que o app abriu
+      const toca = (px, py, em, abre, anda = 0.5) => {
+        const id = `o${nTela}`;
+        mouse(T.ponto(px, py), em - anda - 0.06, anda);
+        clique(em);
+        cria("#t-tela", `<div id="${id}" class="onda" style="left:${pct(px, 1280)};top:${pct(py, 800)}"></div>`);
+        tl.fromTo(`#${id}`, { opacity: 0.45, scale: 0.3 }, { opacity: 0, scale: 1.3, duration: 0.35, ease: "power2.out", immediateRender: false }, em);
+        som("click", em, 0.42);
+        if (abre) mostra(abre, em + 0.1);
+      };
+      const clicaPC = (ponto, em, anda = 0.5) => { mouse(ponto, em - anda - 0.06, anda); clique(em); som("click", em, 0.42); };
+      // o texto digitado sai da própria captura, descoberto letra a letra
+      const escreve = (n, [x, y, w, h], letras, em, passo = 0.06) => {
+        const id = `w${nDigi++}`;
+        cria("#t-tela", `<div id="${id}" class="digi" style="left:${pct(x, 1280)};top:${pct(y, 800)};width:${pct(w, 1280)};height:${pct(h, 800)}"><img src="${IMG}eqm/${n}.jpg" alt="" style="left:${pct(-x, w)};top:${pct(-y, h)};width:${pct(1280, w)};height:${pct(800, h)}"></div>`);
+        tl.fromTo(`#${id}`, { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: letras * passo, ease: `steps(${letras})` }, em);
+      };
+
+      // ---------------------------------------------------------------- 1. instalar o .apk
+      const bc = T.bt("carga");
+      mouse([bc[0], bc[1]], b(2.45), 0.9, [1900, 1130]);
+      zoomEm([bc[0] - 60, 360], 1.55, b(2.6), 0.7);
+      tl.set("#t-bs-carga", { opacity: 1 }, b(2.45) + 0.75);
+      clique(b(3.5)); som("click", b(3.5), 0.5);
+      tl.set("#t-bs-carga", { opacity: 0 }, b(4));
+      semZoom(b(3.5) + 0.15);
+      const abre = (id, em) => { tl.fromTo(id, { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, duration: 0.25, ease: "power3.out" }, em); som("pop", em, 0.22); };
+      const fecha = (id, em) => tl.to(id, { opacity: 0, scale: 0.96, duration: 0.12, ease: "power2.in" }, em);
+      janela("#mundo", "ja", 570, 430, 780, 350, "Aplicar carga no EqM Móvel", `<p class="forte" style="left:40px;top:28px">O EqM Móvel não está instalado</p><p class="texto" style="left:40px;top:84px;width:700px">Escolha o .apk do EqM Móvel que você quer instalar neste aparelho. Depois da instalação, você escolhe a carga.</p><div class="btn azul" style="${caixa(268, 200, 250, 62)};line-height:56px">Escolher o .apk</div><div class="btn" style="${caixa(540, 200, 200, 62)};line-height:56px">Cancelar</div>`, "");
+      abre("#ja", b(3.5) + 0.45);
+      clicaPC([963, 711], b(5.1));
+      fecha("#ja", b(5.1) + 0.1);
+
+      // a janela de escolher arquivo do Windows, redesenhada: a de verdade mostra as pastas de quem gravou
+      const seletor = (id, nome, itens, qual) => {
+        const linhas = itens.map(([n, t, tam, cor], i) => `<div class="arqv" style="top:${92 + i * 66}px"><i style="background:${cor}"></i><span style="left:60px">${n}</span><span style="left:390px;color:#66737f">${t}</span><span style="right:16px;color:#66737f">${tam}</span></div>`).join("");
+        janela("#mundo", id, 460, 340, 1000, 590, nome, `<div class="nav"><p style="top:24px">Área de Trabalho</p><p class="aqui" style="top:76px">Downloads</p><p style="top:128px">Documentos</p><p style="top:180px">Este computador</p></div><div id="${id}-sel" class="arqv" style="top:${92 + qual * 66}px;background:#cfe2fb;opacity:0"></div><p class="cab" style="left:316px;top:44px">Nome</p><p class="cab" style="left:646px;top:44px">Tipo</p>${linhas}<p class="cab" style="left:256px;top:404px;font-size:24px;color:#42505f">Nome:</p><div class="campo" style="${caixa(340, 396, 632, 48)}"><span id="${id}-nome" style="opacity:0">${itens[qual][0]}</span></div><div class="btn azul" style="${caixa(612, 464, 170, 56)};line-height:50px;border-radius:10px">Abrir</div><div class="btn" style="${caixa(802, 464, 170, 56)};line-height:50px;border-radius:10px">Cancelar</div>`, "");
+        return { linha: [860, 340 + 50 + 92 + qual * 66 + 34], abrir: [1160, 340 + 50 + 492] };
+      };
+      const escolhe = (id, s, em) => {
+        abre(`#${id}`, em);
+        clicaPC(s.linha, em + 1.05); tl.set(`#${id}-sel, #${id}-nome`, { opacity: 1 }, em + 1.07);
+        clicaPC(s.abrir, em + 1.95); fecha(`#${id}`, em + 2.05);
+      };
+      const s1 = seletor("sa", "Escolha o .apk do EqM Móvel para instalar", [["EqMMovel.apk", "Arquivo APK", "97 MB", "#7fb93c"]], 0);
+      escolhe("sa", s1, b(5.1) + 0.25);
+      const espera = (id, tit, txt, em, ate) => {
+        janela("#mundo", id, 615, 430, 690, 340, "Emulador In Forma", `<img src="${IMG}icone-tablet.png" alt="" style="position:absolute;left:30px;top:30px;width:100px"><p class="forte" style="left:156px;top:34px">${tit}</p>${txt.map((t, i) => `<p id="${id}-${i}" class="texto" style="left:157px;top:86px;width:520px;opacity:${i ? 0 : 1}">${t}</p>`).join("")}<div class="marquee" style="${caixa(30, 200, 630, 20)}"><b id="${id}-m"></b></div>`, "");
+        abre(`#${id}`, em);
+        tl.fromTo(`#${id}-m`, { xPercent: -110 }, { xPercent: 340, duration: 1.3, ease: "none", repeat: Math.ceil((ate - em) / 1.3) }, em);
+        fecha(`#${id}`, ate);
+      };
+      espera("ea", "Instalando o EqM Móvel...", ["Isso pode levar alguns segundos."], b(6.15), b(7.5) - 0.2);
+
+      // ---------------------------------------------------------------- 2. importar o banco
+      const s2 = seletor("sb", "Escolha a carga: o backup (.zip) ou o banco (.db) do EqM Móvel", [["backup-eqmmovel.zip", "Pasta compactada", "9,2 MB", "#e8b93c"], ["eqmmovel.db", "Banco de dados", "5,7 MB", "#4b83c4"]], 1);
+      escolhe("sb", s2, b(7.5) + 0.35);
+      espera("eb", "Aplicando a carga...", ["Copiando o banco para o aparelho.", "Abrindo o EqM Móvel com a carga nova."], b(8.65), b(10));
+      troca("#eb-0", "#eb-1", b(9.45));
+      mostra("perm0", b(9.85), 0.2);
+
+      // ---------------------------------------------------------------- 3. permissões
+      zoom(640, 400, 1.14, b(10.5) - 0.2);
+      toca(946, 457, b(11.05), "perm1");
+      const visto = `<svg viewBox="0 0 26 24"><path d="M3 13 L10 20 L23 4" fill="none" stroke="#b4d11b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      [["Câmera", 640, 394, 190], ["Localização", 640, 528, 262], ["Áudio", 640, 378, 168], ["Notificações", 640, 435, 272], ["Telefone", 640, 435, 212], ["Fotos e vídeos", 640, 475, 296]].reduce((x, [nome, px, py, larg], i) => {
+        const em = b(11.65 + i * 0.6);
+        toca(px, py, em, i < 5 ? `perm${i + 2}` : "login", 0.4);
+        cria("#palco", `<div id="ch${i}" class="chip" style="left:${x}px;width:${larg}px">${visto}${nome}</div>`);
+        tl.fromTo(`#ch${i}`, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.25, ease: "power3.out" }, em + 0.08);
+        return x + larg + 16;
+      }, 220);
+      tl.to(".chip:not(#aviso)", { opacity: 0, y: 26, duration: 0.2, ease: "power2.in" }, b(15.5) - 0.25);
+      semZoom(b(15.5) - 0.4);
+
+      // ---------------------------------------------------------------- 4. configurar a sincronização
+      toca(1156, 74, b(16.15), "conf0");
+      toca(177, 95, b(16.7), "conf1");
+      zoom(760, 330, 1.25, b(16.85));
+      toca(700, 246, b(17.3), "url0");
+      escreve("url1", [336, 350, 250, 43], 20, b(17.45), 0.06);
+      toca(905, 471, b(18.3), "conf2");
+      toca(1226, 457, b(18.85), "conf3");
+      cria("#t-tela", `<div id="acf" class="anel" style="left:${pct(520, 1280)};top:${pct(202, 800)};width:${pct(740, 1280)};height:${pct(310, 800)}"></div>`);
+      tl.fromTo("#acf", { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" }, b(19.2));
+      semZoom(b(19.95));
+      mostra("login", b(20.1), 0.2);
+
+      // ---------------------------------------------------------------- 5. entrar
+      zoom(640, 420, 1.3, b(20.5) - 0.15);
+      toca(520, 299, b(20.85), "login0");
+      escreve("login1", [405, 283, 130, 34], 7, b(20.85) + 0.25, 0.07);
+      toca(520, 396, b(21.45), "login1");
+      for (let i = 0; i < 8; i++) {
+        cria("#t-tela", `<div id="pt${i}" class="ponto" style="left:${pct(413 + i * 16, 1280)};top:${pct(391, 800)}"></div>`);
+        tl.set(`#pt${i}`, { opacity: 1 }, b(21.45) + 0.25 + i * 0.07);
+      }
+      toca(640, 481, b(22.15));
+      mostra("lista", b(22.15) + 0.2, 0.2);
+      semZoom(b(22.15) + 0.15);
+
+      // ---------------------------------------------------------------- 6. preencher a OS
+      toca(260, 350, b(23.5), "detalhe");
+      toca(1114, 74, b(24.65), "exec0");
+      toca(1223, 143, b(25.3), "prog0");
+      toca(1100, 672, b(25.8), "prog1");
+      toca(300, 285, b(26.3), "prog2");
+      toca(1253, 143, b(26.85), "acoes0");
+      [348, 428, 508, 588].forEach((y, i) => toca(43, y, b(27.35 + i * 0.22), `acoes${i + 1}`, i ? 0.22 : 0.5));
+      toca(1217, 143, b(28.55), "carac0");
+      toca(1057, 459, b(29.05), "carac1");
+      zoom(640, 400, 1.25, b(29.05) + 0.1);
+      mostra("carac2", b(29.4), 0.05);
+      toca(905, 480, b(29.7), "carac3");
+      mostra("carac4", b(30), 0.05);
+      toca(905, 480, b(30.25), "carac5", 0.1);
+      mostra("carac6", b(30.55), 0.05);
+      toca(905, 480, b(30.8), "carac7", 0.1);
+      semZoom(b(30.8) + 0.15);
+
+      // ---------------------------------------------------------------- 7. anexar as fotos
+      mostra("anexos0", b(32) - 0.2, 0.15);
+      toca(1189, 602, b(32.5), "camera0");
+      toca(640, 666, b(33));
+      cria("#t-tela", `<div id="clarao" class="abs cheio" style="background:#fff;opacity:0"></div>`);
+      tl.fromTo("#clarao", { opacity: 0 }, { opacity: 0.95, duration: 0.05 }, b(33) + 0.05);
+      tl.to("#clarao", { opacity: 0, duration: 0.25 }, b(33) + 0.12);
+      mostra("camera1", b(33) + 0.09, 0.01);
+      gsap.set("#clarao", { zIndex: 5 });
+      toca(640, 666, b(33.4), "anexo-pergunta", 0.1);
+      toca(912, 462, b(33.75), "anexo-titulo0");
+      zoom(640, 400, 1.2, b(33.75) + 0.1);
+      escreve("anexo-titulo1", [331, 330, 180, 34], 15, b(33.95), 0.035);
+      escreve("anexo-titulo1", [331, 438, 246, 34], 21, b(34.25), 0.03);
+      toca(886, 522, b(34.7), "anexos1");
+      semZoom(b(34.7) + 0.15);
+      toca(1189, 602, b(35.7), "camera0");
+      toca(1066, 32, b(36.05), "imagens0");
+      toca(78, 369, b(36.45), "imagens1");
+      toca(1059, 696, b(36.85), "imagens3");
+      toca(877, 666, b(37.45), "anexos2");
+
+      // ---------------------------------------------------------------- 8. finalizar e sincronizar
+      toca(1184, 74, b(38.55), "fim0");
+      toca(716, 85, b(39.05), "fim1");
+      zoom(640, 380, 1.15, b(38.55) + 0.15);
+      mouse(T.ponto(830, 300), b(39.1), 0.35);
+      escreve("fim2", [282, 140, 460, 32], 40, b(39.2), 0.03);
+      mostra("fim2", b(39.2) + 1.22, 0.05);
+      toca(955, 704, b(40.05), "fim3");
+      toca(916, 452, b(40.55), "fim4");
+      zoom(860, 230, 1.35, b(40.55) + 0.25, 0.6);
+      const cn = [652, 34, 584, 128];
+      cria("#t-tela", `<div id="anot" class="anel" style="left:${pct(cn[0], 1280)};top:${pct(cn[1], 800)};width:${pct(cn[2], 1280)};height:${pct(cn[3], 800)};border-radius:44px"></div>`);
+      tl.fromTo("#anot", { opacity: 0, scale: 1.1 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" }, b(41));
+      som("pop", b(40.55) + 0.15, 0.3);
+      semZoom(b(42.4));
+      toca(1242, 74, b(42.95), "menu");
+      toca(1117, 148, b(43.5), "sinc0");
+      toca(1081, 74, b(44));
+
+      // a sincronização é encenada: cartão e mensagem redesenhados com os textos do app, sobre a tela de verdade
+      const kt = T.tela.w / 1280;
+      const fases = [[0, "Aguarde…"], [0.4, "Efetuando login …"], [1.0, "Preparando anexos…"], [1.6, "Enviando anexos…"], [3.0, "Preparando dados para sincronização"], [3.9, "Enviando dados para o servidor"], [5.1, "Sincronização concluída"]];
+      const pcts = [[0, 0], [0.4, 5], [1.0, 10], [1.3, 18], [1.6, 25], [1.8, 32], [2.0, 39], [2.2, 46], [2.4, 53], [2.6, 60], [2.8, 66], [3.0, 70], [3.4, 78], [3.9, 85], [5.1, 100]];
+      const vista = cria("#t-tela", `<div id="sinc" class="abs" style="left:0;top:0;width:1280px;height:800px;transform-origin:0 0"><div id="cartao"><svg style="position:absolute;left:120px;top:32px" width="133" height="133" viewBox="0 0 133 133"><circle cx="66" cy="66" r="50" fill="none" stroke="#537ea5" stroke-width="6"/><g id="seta"><path d="M66 94 L66 42 M46 60 L66 40 L86 60" fill="none" stroke="#537ea5" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g></svg>${fases.map(([, t], i) => `<p id="fa${i}" class="fase">${t}</p>`).join("")}<div style="${caixa(32, 226, 310, 11)};position:absolute;background:#dedede;border-radius:5px;overflow:hidden"><div id="enche" style="width:310px;height:11px;background:#537ea5;transform-origin:0 0"></div></div>${pcts.map(([, v], i) => `<p id="pc${i}" class="pct">${v}%</p>`).join("")}</div><div id="cancela">CANCELAR</div></div>`);
+      gsap.set("#sinc", { scale: kt });
+      const S = b(44) + 0.15;
+      tl.to("#sinc", { opacity: 1, duration: 0.15 }, S);
+      zoom(640, 400, 1.25, S);
+      fases.forEach(([q], i) => { tl.set(`#fa${i}`, { opacity: 1 }, S + q); if (i) tl.set(`#fa${i - 1}`, { opacity: 0 }, S + q); });
+      gsap.set("#enche", { scaleX: 0 });
+      pcts.forEach(([q, v], i) => {
+        tl.set(`#pc${i}`, { opacity: 1 }, S + q); if (i) tl.set(`#pc${i - 1}`, { opacity: 0 }, S + q);
+        if (i) tl.to("#enche", { scaleX: v / 100, duration: 0.18, ease: "power1.out" }, S + q);
+      });
+      tl.fromTo("#seta", { y: 16, opacity: 0 }, { y: -8, opacity: 1, duration: 0.6, ease: "power2.out", repeat: 9 }, S + 0.1);
+      cria("#palco", `<div id="aviso" class="chip">Simulação com dados fictícios: nada foi enviado</div>`);
+      tl.fromTo("#aviso", { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, S + 0.4);
+      const Q = b(46.75);
+      cria("#sinc", `<div id="sucesso"><svg style="position:absolute;left:32px;top:36px" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17" fill="#4b8fd6"/><path d="M18 16 L18 27 M18 9.5 L18 10" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><p style="position:absolute;left:84px;top:38px;font-size:27px;font-weight:500">Informação</p><p style="position:absolute;left:32px;top:92px;width:600px;font-size:21px;line-height:1.28">Sincronização realizada com sucesso. Caso ocorram erros os responsáveis serão notificados através do mensageiro.</p><p style="position:absolute;left:28px;top:206px;font-size:19px;font-weight:500">FECHAR</p></div>`);
+      tl.to("#cartao, #cancela", { opacity: 0, duration: 0.12 }, Q);
+      tl.fromTo("#sucesso", { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.25, ease: "power3.out" }, Q + 0.05);
+      som("pop", Q + 0.05, 0.4);
+      toca(368, 486, b(48.9));
+      tl.to("#sinc", { opacity: 0, duration: 0.15 }, b(48.9) + 0.12);
+      mostra("sinc1", b(48.9) + 0.1);
+
+      // ---------------------------------------------------------------- cartão final: a faixa volta a cobrir a tela
+      tl.to("#capa", { y: 0, duration: 0.5, ease: "power3.inOut" }, b(FIM) - 0.42);
+      tl.to("#num7, #p7, #d7, .seg", { opacity: 0, duration: 0.15 }, b(FIM) - 0.42);
+      som("whoosh", b(FIM) - 0.42, 0.3);
+      escondeCursor(b(48.9) + 0.4);
+      cartaoFinal(b(FIM), { linhas: ["Treine o ciclo", "no seu PC"], tam: 112, chamada: "Baixar o instalador para Windows", linha: "Windows 10 ou 11, 64 bits" });
+      window.__sons = SONS;
+      pronto();
+    </script>
+  </body>
+</html>

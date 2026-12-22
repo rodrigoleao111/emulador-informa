@@ -1,4 +1,4 @@
-// Peças comuns dos três vídeos. O tempo é contado em compassos da trilha (105 bpm, 4 por 4): b(8) é a virada do oitavo compasso.
+// Peças comuns dos vídeos. O tempo é contado em compassos da trilha (105 bpm, 4 por 4): b(8) é a virada do oitavo compasso.
 const COMPASSO = 240 / 105;
 const b = (n) => 0.09 + n * COMPASSO;
 const tl = gsap.timeline({ paused: true });

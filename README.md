@@ -2,7 +2,7 @@
 
 Pacote que instala o emulador oficial do Android (AVD do Google, sem anúncios) numa máquina Windows sem precisar do Android Studio. Feito para o time de CS apresentar e testar os apps em PCs fracos.
 
-**Baixar a versão mais recente:** https://rodrigoleao111.github.io/emulador-informa (a página lê o último release do GitHub, então se atualiza sozinha a cada versão nova; o código dela está em `docs\index.html`, e a fonte dos três vídeos que ela mostra, em `videos\`, com um [README próprio](videos/README.md)).
+**Baixar a versão mais recente:** https://rodrigoleao111.github.io/emulador-informa (a página lê o último release do GitHub, então se atualiza sozinha a cada versão nova; o código dela está em `docs\index.html`, e a fonte dos quatro vídeos que ela mostra, em `videos\`, com um [README próprio](videos/README.md)).
 
 ## Estado (22/12/2026)
 
