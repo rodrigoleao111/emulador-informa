@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Emulador In Forma: instalação</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .bola { position: absolute; border-radius: 50%; background: var(--verde); color: var(--marinho); font-weight: 800; text-align: center; }
+      .rotulo { position: absolute; width: 360px; text-align: center; font-weight: 700; font-size: 42px; color: var(--marinho); opacity: 0; }
+      #linha { left: 312px; top: 706px; width: 1296px; height: 8px; background: var(--mesa); transform-origin: 0 50%; }
+      #baixado { background: #fff; border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 32, 66, 0.35); opacity: 0; font: 26px "Segoe Normal"; color: var(--tinta); }
+      #baixado i { position: absolute; left: 116px; right: 28px; bottom: 26px; height: 10px; border-radius: 5px; background: #dfe7f0; overflow: hidden; }
+      #baixado i b { position: absolute; inset: 0; background: var(--botao); transform-origin: 0 50%; }
+      #aviso { background: #0a5bb5; color: #fff; font-family: "Segoe Normal"; box-shadow: 0 34px 80px rgba(0, 20, 50, 0.4); overflow: hidden; }
+      #aviso h3 { position: absolute; left: 56px; top: 48px; font-weight: 400; font-size: 48px; }
+      #aviso p { position: absolute; left: 56px; width: 860px; font-size: 28px; line-height: 1.42; }
+      .bt-aviso { position: absolute; height: 64px; border: 3px solid #fff; font-size: 28px; text-align: center; line-height: 56px; }
+      #opcao-sobre { border: 5px solid var(--verde); border-radius: 14px; opacity: 0; }
+      #trilho { background: #e6e6e6; overflow: hidden; }
+      #trilho b { position: absolute; inset: 0; background: #0a84d8; transform-origin: 0 50%; }
+      .estado { position: absolute; left: 73px; top: 128px; font: 24px "Segoe Normal"; color: #111; opacity: 0; white-space: nowrap; }
+      #caixa p { position: absolute; left: 150px; top: 44px; width: 780px; font: 28px/1.42 "Segoe Normal"; color: #111; }
+      .bt-win { position: absolute; width: 190px; height: 58px; border: 2px solid #b8c2cd; border-radius: 6px; background: #fdfdfd; font: 27px/52px "Segoe Normal"; text-align: center; color: #111; }
+      #preto { background: #000; }
+      .marquee { position: absolute; overflow: hidden; background: #e6e6e6; }
+      .marquee b { position: absolute; left: 0; top: 0; width: 30%; height: 100%; background: #0a84d8; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="56.6" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="c0" class="clip cena" data-start="0.000" data-duration="4.711" data-track-index="0" data-track-kind="graphics" style="z-index: 2"></section>
+      <section id="c1" class="clip cena" data-start="4.641" data-duration="6.977" data-track-index="1" data-track-kind="graphics" style="z-index: 3"></section>
+      <section id="c2" class="clip cena" data-start="11.469" data-duration="5.021" data-track-index="0" data-track-kind="graphics" style="z-index: 4"></section>
+      <section id="c3" class="clip cena" data-start="16.340" data-duration="24.250" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="c4" class="clip cena" data-start="40.613" data-duration="8.670" data-track-index="0" data-track-kind="graphics" style="z-index: 6"></section>
+      <section id="fim" class="clip cena" data-start="49.213" data-duration="7.387" data-track-index="1" data-track-kind="graphics" style="z-index: 7"></section>
+      <div id="mouse" class="clip cena" data-start="0" data-duration="56.6" data-track-index="8" data-track-kind="graphics" style="z-index: 90"></div>
+      <audio id="som0" class="clip" src="comum/som/trilha-instalacao.mp3" data-start="0.000" data-duration="56.6" data-track-index="11" data-volume="1"></audio>
+      <audio id="som1" class="clip" src="comum/som/whoosh.mp3" data-start="4.261" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som2" class="clip" src="comum/som/click.mp3" data-start="8.070" data-duration="0.36" data-track-index="13" data-volume="0.55"></audio>
+      <audio id="som3" class="clip" src="comum/som/click-soft.mp3" data-start="10.927" data-duration="0.36" data-track-index="11" data-volume="0.55"></audio>
+      <audio id="som4" class="clip" src="comum/som/pop.mp3" data-start="11.519" data-duration="0.3" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som5" class="clip" src="comum/som/click-soft.mp3" data-start="13.784" data-duration="0.36" data-track-index="13" data-volume="0.55"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="16.070" data-duration="0.36" data-track-index="11" data-volume="0.55"></audio>
+      <audio id="som7" class="clip" src="comum/som/click-soft.mp3" data-start="20.091" data-duration="0.36" data-track-index="12" data-volume="0.55"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="21.784" data-duration="0.36" data-track-index="13" data-volume="0.55"></audio>
+      <audio id="som9" class="clip" src="comum/som/pop.mp3" data-start="32.090" data-duration="0.3" data-track-index="11" data-volume="0.3"></audio>
+      <audio id="som10" class="clip" src="comum/som/click.mp3" data-start="35.499" data-duration="0.36" data-track-index="12" data-volume="0.55"></audio>
+      <audio id="som11" class="clip" src="comum/som/click.mp3" data-start="40.070" data-duration="0.36" data-track-index="13" data-volume="0.55"></audio>
+      <audio id="som12" class="clip" src="comum/som/whoosh-short.mp3" data-start="40.613" data-duration="0.57" data-track-index="11" data-volume="0.28"></audio>
+      <audio id="som13" class="clip" src="comum/som/pop.mp3" data-start="45.804" data-duration="0.3" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som14" class="clip" src="comum/som/whoosh.mp3" data-start="48.833" data-duration="0.57" data-track-index="13" data-volume="0.3"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script>
+      const passo = (cena, n, x, y) => cria(cena, `<div id="p${n}" class="passo" style="left:${x}px;top:${y}px">${n}</div>`);
+      const chegaPasso = (n, em) => tl.fromTo(`#p${n}`, { scale: 0 }, { scale: 1, duration: 0.35, ease: "back.out(1.7)" }, em);
+      const icone = "icone-tablet.png";
+
+      // ---------------------------------------------------------------- abertura: os quatro passos
+      titulo("#c0", "t0", ["Como instalar"], 96, 170, 168);
+      sub("#c0", "u0", "Quatro passos, uma vez só.", 104, 380, 900);
+      cria("#c0", `<div id="linha" class="abs"></div>`);
+      ["Baixar", "Aceitar", "Esperar", "Abrir"].forEach((r, i) => {
+        const x = 312 + i * 432;
+        cria("#c0", `<div id="q${i}" class="bola" style="${caixa(x - 90, 620, 180, 180)};font-size:96px;line-height:176px">${i + 1}</div>`);
+        cria("#c0", `<div id="r${i}" class="rotulo" style="left:${x - 180}px;top:836px">${r}</div>`);
+        tl.fromTo(`#q${i}`, { scale: 0 }, { scale: 1, duration: 0.4, ease: "back.out(1.6)" }, b(0.25 + i * 0.25) + 0.1);
+        surge(`#r${i}`, b(0.25 + i * 0.25) + 0.3, 0.2);
+      });
+      gsap.set("#t0 .p", { opacity: 1 });
+      surge("#u0", 0.6);
+      tl.fromTo("#linha", { scaleX: 0 }, { scaleX: 1, duration: 1.6, ease: "power1.inOut" }, b(0.25) + 0.2);
+      some("#t0, #u0, .rotulo, #q1, #q2, #q3, #linha", b(2) - 0.55);
+      tl.to("#q0", { x: 1168 - 312, y: -170, scale: 13, duration: 0.55, ease: "power3.in" }, b(2) - 0.5);
+      tl.set("#fundo", { backgroundColor: "#b4d11b" }, b(2));
+
+      // ---------------------------------------------------------------- 1. baixar no site
+      cria("#c1", `<div id="c1jan" class="abs cheio"></div>`);
+      janela("#c1jan", "nav", 650, 120, 1190, 806, "rodrigoleao111.github.io/emulador-informa", `<div id="pag" class="abs cheio"><img src="${IMG}site.jpg" alt="" style="width:1190px"></div>`, "");
+      cria("#c1", `<div id="baixado" class="abs" style="${caixa(1330, 700, 540, 134)}"><img src="${IMG}${icone}" alt="" style="left:28px;top:34px;width:64px"><span class="abs" style="left:116px;top:26px;white-space:nowrap">Instalar-Emulador-InForma</span><i><b id="baixa-b"></b></i></div>`);
+      passo("#c1", 1, 96, 250); titulo("#c1", "t1", ["Baixe o", "instalador"], 96, 392, 92); sub("#c1", "u1", "No site, em Baixar o instalador para Windows.", 100, 616, 480);
+      tl.set("#u1", { color: "#003b72" }, 0);
+      tl.fromTo("#c1jan", { y: 960 }, { y: 0, duration: 0.7, ease: "expo.out" }, b(2));
+      fundo("#bfd7ee", b(2) + 0.1, 0.5);
+      chegaPasso(1, b(2) + 0.3); palavras("#t1", b(2) + 0.45); surge("#u1", b(2) + 0.95);
+      const K = 1190 / 1280;
+      const alvoSite = [650 + 1000 * K, 170 + 318 * K];
+      mouse(alvoSite, b(3) - 0.6, 0.95, [1500, 1130]);
+      clique(b(3.5));
+      tl.fromTo("#baixado", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.35, ease: "power4.out" }, b(3.5) + 0.12);
+      tl.fromTo("#baixa-b", { scaleX: 0 }, { scaleX: 1, duration: 1.1, ease: "power1.inOut" }, b(3.5) + 0.35);
+      mouse([1560, 764], b(4) + 0.35, 0.6);
+      clique(b(4.75));
+
+      // ---------------------------------------------------------------- o aviso do Windows
+      tl.to("#c1jan", { opacity: 0, scale: 0.94, filter: "blur(10px)", duration: 0.3, ease: "power2.in" }, b(5) - 0.3);
+      tl.to("#baixado", { opacity: 0, duration: 0.2 }, b(5) - 0.15);
+      some("#t1, #u1", b(5) - 0.25);
+      tl.to("#p1", { scale: 0, duration: 0.2, ease: "power2.in" }, b(5) - 0.25);
+      titulo("#c2", "t2", ["O Windows", "avisou?"], 96, 300, 92); sub("#c2", "u2", "É esperado: o instalador ainda não tem assinatura digital.", 100, 524, 560);
+      cria("#c2", `<div id="aviso" class="abs" style="${caixa(820, 190, 990, 700)}">
+        <h3>O Windows protegeu o computador</h3>
+        <p style="top:140px">O Microsoft Defender SmartScreen impediu a inicialização de um aplicativo não reconhecido. A execução desse aplicativo pode colocar o computador em risco.</p>
+        <p id="mais" style="top:276px;text-decoration:underline;white-space:nowrap;width:auto">Mais informações</p>
+        <p id="det" style="top:276px;opacity:0">Aplicativo: Instalar-Emulador-InForma<br>Fornecedor: Fornecedor desconhecido</p>
+        <div id="mesmo" class="bt-aviso" style="left:346px;top:588px;width:330px;opacity:0">Executar assim mesmo</div>
+        <div class="bt-aviso" style="left:700px;top:588px;width:234px">Não executar</div></div>`);
+      tl.fromTo("#aviso", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.35, ease: "power4.out" }, b(5) + 0.02);
+      palavras("#t2", b(5) + 0.2); surge("#u2", b(5) + 0.7);
+      mouse([1400, 640], b(5) - 0.3, 0.5);
+      mouse([1000, 502], b(5.5), 0.8);
+      clique(b(6));
+      troca("#mais", "#det", b(6) + 0.04, 0.08); tl.to("#mesmo", { opacity: 1, duration: 0.12 }, b(6) + 0.08);
+      mouse([1330, 806], b(6) + 0.6, 0.8);
+      tl.to("#mesmo", { backgroundColor: "#ffffff", color: "#0a5bb5", duration: 0.1 }, b(6.5) + 0.2);
+      clique(b(7));
+      tl.to("#aviso", { opacity: 0, scale: 0.95, duration: 0.18, ease: "power2.in" }, b(7) + 0.1);
+      some("#t2, #u2", b(7) + 0.1);
+
+      // ---------------------------------------------------------------- 2. aceitar os termos
+      const J = { x: 800, y: 110, w: 1040, k: 1040 / 1274 };       // telas reais do assistente, sem a barra de título (32 px)
+      const w = (px, py) => [J.x + px * J.k, J.y + 50 + (py - 32) * J.k];
+      janela("#c3", "wiz", J.x, J.y, J.w, 50 + 922 * J.k, "Emulador In Forma - Instalador", `<img id="w1" class="cheio" src="${IMG}wiz-licenca.png" alt="" style="position:absolute"><img id="w2" class="cheio" src="${IMG}wiz-licenca-aceita.png" alt="" style="position:absolute;opacity:0"><img id="w3" class="cheio" src="${IMG}wiz-progresso.png" alt="" style="position:absolute;opacity:0"><div id="prog" class="abs cheio" style="opacity:0"><div id="trilho" class="abs" style="${caixa(70, 198, 900, 37)}"><b id="barra-b"></b></div></div><img id="w4" class="cheio" src="${IMG}wiz-final.png" alt="" style="position:absolute;opacity:0">`);
+      ["Conferindo o computador", "Baixando as ferramentas do Android", "Instalando o emulador", "Instalando a imagem do Android 15 (arquivo grande)", "Criando os aparelhos virtuais", "Finalizando"].forEach((e, i) => cria("#prog", `<div id="e${i}" class="estado">${e}</div>`));
+      cria("#c3", `<div id="opcao-sobre" class="abs"></div>`);
+      tl.fromTo("#wiz", { y: 960 }, { y: 0, duration: 0.7, ease: "expo.out" }, b(7) + 0.3);
+      passo("#c3", 2, 96, 250); titulo("#c3", "t3", ["Aceite", "os termos"], 96, 392, 100); sub("#c3", "u3", "Marque Eu aceito o acordo e siga em Avançar.", 100, 634, 540);
+      chegaPasso(2, b(7) + 0.5); palavras("#t3", b(7) + 0.65); surge("#u3", b(8));
+      mouse(w(92, 760), b(8) + 0.3, 0.8);
+      clique(b(9) - 0.55); tl.set("#w2", { opacity: 1 }, b(9) - 0.53);
+      mouse(w(1000, 912), b(9) - 0.2, 0.8);
+      clique(b(9.5));
+      escondeCursor(b(9.5) + 0.25);
+
+      // ---------------------------------------------------------------- 3. esperar
+      const E = b(10);
+      tl.to("#p2", { scale: 0, duration: 0.2, ease: "power2.in" }, E - 0.3); some("#t3, #u3", E - 0.3);
+      tl.set("#w3, #prog", { opacity: 1 }, E - 0.06);
+      passo("#c3", 3, 96, 250); titulo("#c3", "t4", ["Espere", "baixar"], 96, 392, 118); sub("#c3", "u4", "São cerca de 2,5 GB, direto dos servidores do Google. Só na instalação.", 100, 672, 560);
+      chegaPasso(3, E + 0.05); palavras("#t4", E + 0.2); surge("#u4", E + 0.7);
+      const T4 = [0, 0.45, 1.0, 1.5, 2.9, 3.6];
+      tl.fromTo("#barra-b", { scaleX: 0 }, { scaleX: 0.08, duration: 0.45 * COMPASSO, ease: "none" }, E);
+      tl.to("#barra-b", { scaleX: 0.24, duration: 1.05 * COMPASSO, ease: "none" }, E + 0.45 * COMPASSO);
+      tl.to("#barra-b", { scaleX: 0.86, duration: 1.4 * COMPASSO, ease: "power1.inOut" }, E + 1.5 * COMPASSO);
+      tl.to("#barra-b", { scaleX: 1, duration: 0.9 * COMPASSO, ease: "none" }, E + 2.9 * COMPASSO);
+      T4.forEach((c, i) => { tl.set(`#e${i}`, { opacity: 1 }, E + c * COMPASSO); if (i < 5) tl.set(`#e${i}`, { opacity: 0 }, E + T4[i + 1] * COMPASSO); });
+
+      // ---------------------------------------------------------------- se faltar a Plataforma de Hipervisor
+      const H = b(14);
+      some("#t4, #u4", H - 0.25); tl.to("#p3", { scale: 0, duration: 0.2, ease: "power2.in" }, H - 0.25);
+      tl.fromTo("#wiz", { filter: "blur(0px) brightness(1)" }, { filter: "blur(4px) brightness(0.72)", duration: 0.3, immediateRender: false }, H - 0.1);
+      titulo("#c3", "t5", ["Pediu para", "ativar?"], 96, 300, 100); sub("#c3", "u5", "Responda Sim e, no fim, reinicie o PC.", 100, 544, 580);
+      janela("#c3", "caixa", 860, 300, 1010, 510, "Emulador In Forma", `<svg class="abs" style="left:44px;top:50px" width="76" height="76" viewBox="0 0 76 76"><circle cx="38" cy="38" r="34" fill="#0a84d8"/><path d="M28 30 A10 10 0 1 1 41 39.5 Q38 41.5 38 46 M38 54 L38 57" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg><p>O emulador foi instalado, mas a aceleração por hardware do Windows (Plataforma de Hipervisor) não está ativa, e sem ela o emulador não abre.<br><br>Ativar agora? O Windows vai pedir permissão de administrador e depois será preciso reiniciar o computador.</p><div class="bt-win" id="sim" style="right:244px;bottom:32px">Sim</div><div class="bt-win" style="right:36px;bottom:32px">Não</div>`, "");
+      tl.fromTo("#caixa", { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power4.out" }, H);
+      palavras("#t5", H + 0.15); surge("#u5", H + 0.6);
+      mouse([1560, 756], H + 1.3, 0.8, [1980, 1010]);
+      tl.to("#sim", { borderColor: "#0a84d8", backgroundColor: "#e5f1fb", duration: 0.1 }, H + 1.95);
+      clique(b(15.5));
+      tl.to("#caixa", { opacity: 0, scale: 0.95, duration: 0.18, ease: "power2.in" }, b(15.5) + 0.12);
+      some("#t5, #u5", b(16) - 0.35);
+
+      // ---------------------------------------------------------------- 4. escolher o aparelho
+      const F = b(16);
+      tl.set("#w4", { opacity: 1 }, F - 0.04);
+      tl.to("#wiz", { filter: "blur(0px) brightness(1)", duration: 0.25 }, F - 0.15);
+      fundo("#b4d11b", F - 0.1, 0.35);
+      passo("#c3", 4, 96, 250); titulo("#c3", "t6", ["Escolha", "e abra"], 96, 392, 124); sub("#c3", "u6", "Tablet, celular ou nenhum agora: o atalho fica no menu Iniciar.", 100, 686, 540);
+      tl.set("#p4", { backgroundColor: "#003b72", color: "#ffffff" }, 0); tl.set("#u6", { color: "#003b72" }, 0);
+      chegaPasso(4, F + 0.05); palavras("#t6", F + 0.2, 0.1); surge("#u6", F + 0.7);
+      const o1 = w(440, 416), o2 = w(1010, 634);
+      gsap.set("#opcao-sobre", { left: o1[0], top: o1[1], width: o2[0] - o1[0], height: o2[1] - o1[1] });
+      tl.fromTo("#opcao-sobre", { opacity: 0, scale: 1.12 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" }, F + 0.5);
+      mouse(w(992, 912), F + 1.5, 0.9);
+      clique(b(17.5));
+      escondeCursor(b(17.5) + 0.3);
+      tl.to("#wiz, #opcao-sobre", { opacity: 0, duration: 0.2, ease: "power2.in" }, b(17.5) + 0.3);
+      tl.to("#p4", { scale: 0, duration: 0.2, ease: "power2.in" }, b(17.5) + 0.3); some("#t6, #u6", b(17.5) + 0.3);
+
+      // ---------------------------------------------------------------- a primeira abertura
+      const G = b(18);
+      fundo("#003b72", G - 0.65, 0.35);
+      const A = aparelho("#c4", { id: "ap", telas: [["home", "and-home.jpg"]], x: 700, y: 190, w: 1130 });
+      cria("#ap-tela", `<div id="preto" class="abs cheio"></div>`);
+      titulo("#c4", "t7", ["Na primeira", "vez, espere"], 96, 330, 88, true); sub("#c4", "u7", "O Android se prepara por alguns minutos. A tela preta é normal.", 100, 546, 540, true);
+      cria("#c4", `<div id="espera" class="janela" style="${caixa(925, 400, 690, 300)};border-radius:10px"><img id="esp1" src="${IMG}espera-abrindo.png" alt="" style="position:absolute;width:690px"><img id="esp2" src="${IMG}espera-quase.png" alt="" style="position:absolute;width:690px;opacity:0"><div class="marquee" style="${caixa(30, 210, 630, 20)}"><b id="mq"></b></div></div>`);
+      tl.fromTo("#ap", { y: 980 }, { y: 0, duration: 0.8, ease: "expo.out" }, G - 0.6);
+      tl.fromTo("#espera", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power4.out" }, G + 0.35);
+      tl.fromTo("#mq", { xPercent: -110 }, { xPercent: 340, duration: 1.3, ease: "none", repeat: 2 }, G + 0.3);
+      palavras("#t7", G + 0.2); surge("#u7", G + 0.8);
+      tl.set("#esp2", { opacity: 1 }, b(19));
+      tl.to("#espera", { opacity: 0, scale: 0.95, duration: 0.18, ease: "power2.in" }, b(19.75));
+      some("#t7, #u7", b(20) - 0.3);
+      tl.to("#preto", { opacity: 0, duration: 0.25 }, b(20) - 0.1);
+      titulo("#c4", "t8", ["Pronto", "para usar"], 96, 400, 108, true);
+      palavras("#t8", b(20), 0.12);
+      tl.fromTo(".ap-bt", { scale: 0 }, { scale: 1, duration: 0.3, stagger: 0.06, ease: "back.out(1.6)" }, b(20) + 0.2);
+      tl.to("#c4 > *", { y: -1100, duration: 0.45, ease: "power3.in" }, b(21.5) - 0.42);
+
+      // ---------------------------------------------------------------- cartão final
+      cartaoFinal(b(21.5), { linhas: ["Instale", "no seu PC"], tam: 128, chamada: "Baixar o instalador para Windows", linha: "Windows 10 ou 11, 64 bits. 8 GB de memória recomendados e 15 GB livres em disco." });
+      pronto();
+    </script>
+  </body>
+</html>

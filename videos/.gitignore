@@ -1,0 +1,8 @@
+# Sobras do HyperFrames e os vídeos prontos (vão para docs/videos, não para cá)
+.hyperframes/
+renders/
+snapshots/
+# Cópia de trabalho: o HyperFrames confere e fotografa sempre o index.html
+index.html
+# Música e efeitos: a licença deixa usar nos vídeos, não redistribuir o arquivo. O README.md diz de onde vêm.
+comum/som/

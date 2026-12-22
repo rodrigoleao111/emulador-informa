@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Emulador In Forma: recursos</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .bt0 { position: absolute; width: 208px; height: 208px; }
+      .arq { position: absolute; background: #fff; border-radius: 28px; box-shadow: 0 24px 60px rgba(0, 32, 66, 0.28); color: var(--marinho); text-align: center; }
+      .arq b { position: absolute; left: 0; width: 100%; top: 40px; font-weight: 800; font-size: 74px; letter-spacing: -0.02em; }
+      .arq span { position: absolute; left: 0; width: 100%; top: 146px; font-weight: 600; font-size: 30px; }
+      .marquee { position: absolute; overflow: hidden; background: #e6e6e6; }
+      .marquee b { position: absolute; left: 0; top: 0; width: 30%; height: 100%; background: #0a84d8; }
+      #veu { background: #00152b; opacity: 0; }
+      #ok { background: var(--verde); border-radius: 30px; color: var(--marinho); font-weight: 800; font-size: 44px; text-align: center; opacity: 0; }
+      #clarao { background: #fff; opacity: 0; }
+      #foto { overflow: hidden; border-radius: 18px; box-shadow: 0 30px 70px rgba(0, 20, 50, 0.45); opacity: 0; }
+      .linha { position: absolute; height: 18px; border-radius: 9px; background: #dbe4ee; }
+      .pasta { position: absolute; font: 24px/1.3 "Segoe Normal"; color: #fff; text-align: center; }
+      .anel { position: absolute; border: 7px solid var(--botao); border-radius: 22px; opacity: 0; }
+      .nome { position: absolute; font-weight: 700; font-size: 54px; color: var(--marinho); opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="74.8" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="c1" class="clip cena" data-start="4.061" data-duration="12.079" data-track-index="1" data-track-kind="graphics" style="z-index: 3"></section>
+      <section id="c0" class="clip cena" data-start="0.000" data-duration="4.741" data-track-index="0" data-track-kind="graphics" style="z-index: 4"></section>
+      <section id="c2" class="clip cena" data-start="15.790" data-duration="9.463" data-track-index="0" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="c3" class="clip cena" data-start="25.183" data-duration="16.100" data-track-index="1" data-track-kind="graphics" style="z-index: 6"></section>
+      <section id="c5" class="clip cena" data-start="41.133" data-duration="9.263" data-track-index="0" data-track-kind="graphics" style="z-index: 7"></section>
+      <section id="c6" class="clip cena" data-start="50.326" data-duration="6.957" data-track-index="1" data-track-kind="graphics" style="z-index: 8"></section>
+      <section id="c7" class="clip cena" data-start="56.933" data-duration="10.636" data-track-index="0" data-track-kind="graphics" style="z-index: 9"></section>
+      <section id="fim" class="clip cena" data-start="67.499" data-duration="7.301" data-track-index="1" data-track-kind="graphics" style="z-index: 10"></section>
+      <div id="mouse" class="clip cena" data-start="0" data-duration="74.8" data-track-index="8" data-track-kind="graphics" style="z-index: 90"></div>
+      <audio id="som0" class="clip" src="comum/som/trilha-recursos.mp3" data-start="0.000" data-duration="74.8" data-track-index="11" data-volume="1"></audio>
+      <audio id="som1" class="clip" src="comum/som/whoosh-short.mp3" data-start="4.211" data-duration="0.57" data-track-index="12" data-volume="0.28"></audio>
+      <audio id="som2" class="clip" src="comum/som/click.mp3" data-start="6.927" data-duration="0.36" data-track-index="13" data-volume="0.55"></audio>
+      <audio id="som3" class="clip" src="comum/som/pop.mp3" data-start="10.376" data-duration="0.3" data-track-index="11" data-volume="0.3"></audio>
+      <audio id="som4" class="clip" src="comum/som/pop.mp3" data-start="13.804" data-duration="0.3" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som5" class="clip" src="comum/som/whoosh.mp3" data-start="15.690" data-duration="0.57" data-track-index="13" data-volume="0.3"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="27.499" data-duration="0.36" data-track-index="11" data-volume="0.55"></audio>
+      <audio id="som7" class="clip" src="comum/som/whoosh-short.mp3" data-start="27.619" data-duration="0.57" data-track-index="12" data-volume="0.28"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="29.784" data-duration="0.36" data-track-index="13" data-volume="0.55"></audio>
+      <audio id="som9" class="clip" src="comum/som/click.mp3" data-start="33.213" data-duration="0.36" data-track-index="11" data-volume="0.55"></audio>
+      <audio id="som10" class="clip" src="comum/som/click-soft.mp3" data-start="36.601" data-duration="0.36" data-track-index="12" data-volume="0.55"></audio>
+      <audio id="som11" class="clip" src="comum/som/whoosh.mp3" data-start="40.833" data-duration="0.57" data-track-index="13" data-volume="0.3"></audio>
+      <audio id="som12" class="clip" src="comum/som/click-soft.mp3" data-start="43.499" data-duration="0.36" data-track-index="11" data-volume="0.55"></audio>
+      <audio id="som13" class="clip" src="comum/som/pop.mp3" data-start="45.804" data-duration="0.3" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som14" class="clip" src="comum/som/whoosh-short.mp3" data-start="52.461" data-duration="0.57" data-track-index="13" data-volume="0.28"></audio>
+      <audio id="som15" class="clip" src="comum/som/whoosh-short.mp3" data-start="54.747" data-duration="0.57" data-track-index="11" data-volume="0.28"></audio>
+      <audio id="som16" class="clip" src="comum/som/whoosh.mp3" data-start="56.833" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som17" class="clip" src="comum/som/click-soft.mp3" data-start="66.927" data-duration="0.36" data-track-index="13" data-volume="0.55"></audio>
+      <audio id="som18" class="clip" src="comum/som/whoosh.mp3" data-start="67.119" data-duration="0.57" data-track-index="11" data-volume="0.3"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script>
+      const grande = (cena, id, n, x, y, l, em) => {
+        cria(cena, `<img id="${id}" class="abs" src="${IMG}btn-${n}-normal.png" alt="" style="left:${x}px;top:${y}px;width:${l}px">`);
+        tl.fromTo(`#${id}`, { scale: 0 }, { scale: 1, duration: 0.35, ease: "back.out(1.6)" }, em);
+      };
+
+      // ---------------------------------------------------------------- abertura: a fileira de botões
+      titulo("#c0", "t0", ["Tudo a um clique"], 96, 150, 176);
+      sub("#c0", "u0", "Os botões ficam acima da janela do aparelho.", 106, 366, 1100);
+      BOTOES.forEach((n, i) => {
+        cria("#c0", `<img id="g${i}" class="bt0" src="${IMG}btn-${n}-normal.png" alt="" style="left:${226 + i * 315}px;top:600px">`);
+        tl.fromTo(`#g${i}`, { scale: 0 }, { scale: 1, duration: 0.4, ease: "back.out(1.6)" }, b(0.5 + i * 0.125));
+      });
+      gsap.set("#t0 .p", { opacity: 1 }); surge("#u0", 0.7);
+      some("#t0, #u0, #g1, #g2, #g3, #g4", b(2) - 0.62);
+
+      // ---------------------------------------------------------------- 1. carga no EqM Móvel
+      const A = aparelho("#c1", { id: "ta", telas: [["home", "and-home.jpg"]], x: 740, y: 220, w: 1090 });
+      const alvoA = A.bt("carga");
+      tl.to("#g0", { x: alvoA[0] - 330, y: alvoA[1] - 704, scale: (0.0197 * 1090) / 208, duration: 0.6, ease: "power3.inOut" }, b(2) - 0.55);
+      tl.fromTo("#ta", { y: 980 }, { y: 0, duration: 0.6, ease: "power3.out" }, b(2) - 0.55);
+      fundo("#bfd7ee", b(2) - 0.5);
+      titulo("#c1", "t1", ["O EqM Móvel", "com dados", "prontos"], 96, 310, 88);
+      grande("#c1", "gcarga", "carga", 96, 150, 120, b(2) + 0.2);
+      sub("#c1", "u1", "Um backup ou um banco pronto, com as fotos. Sem servidor e sem Carga Inicial.", 100, 628, 540);
+      palavras("#t1", b(2) + 0.3); surge("#u1", b(2) + 1.1);
+      mouse([alvoA[0], alvoA[1] - 2], b(2) + 0.8, 0.95, [1900, 1130]);
+      tl.set("#ta-bs-carga", { opacity: 1 }, b(3) - 0.55);
+      clique(b(3));
+      escondeCursor(b(3) + 0.3);
+      const D = A.tela, meio = D.x + D.w / 2;
+      cria("#c1", `<div id="veu" class="abs" style="${caixa(D.x, D.y, D.w, D.h)}"></div>`);
+      cria("#c1", `<div id="z1" class="arq" style="${caixa(meio - 440, 420, 400, 220)}"><b>.zip</b><span>o backup do app</span></div>`);
+      cria("#c1", `<div id="z2" class="arq" style="${caixa(meio + 40, 420, 400, 220)}"><b>.db</b><span>o banco e os Anexos</span></div>`);
+      tl.to("#veu", { opacity: 0.62, duration: 0.25 }, b(3) + 0.08);
+      ["#z1", "#z2"].forEach((z, i) => tl.fromTo(z, { opacity: 0, scale: 0.4, x: alvoA[0] - (i ? meio + 240 : meio - 240), y: alvoA[1] - 530 }, { opacity: 1, scale: 1, x: 0, y: 0, duration: 0.5, ease: "power4.out" }, b(3) + 0.1 + i * 0.1));
+      tl.to("#z1", { x: 240, y: 40, scale: 0.2, opacity: 0, duration: 0.4, ease: "power3.in" }, b(4.5) - 0.38);
+      tl.to("#z2", { x: -240, y: 40, scale: 0.2, opacity: 0, duration: 0.4, ease: "power3.in" }, b(4.5) - 0.38);
+      cria("#c1", `<div id="esp" class="janela" style="${caixa(meio - 345, 410, 690, 300)};border-radius:10px"><img src="${IMG}espera-carga.png" alt="" style="position:absolute;width:690px"><div class="marquee" style="${caixa(30, 210, 630, 20)}"><b id="mq"></b></div></div>`);
+      tl.fromTo("#esp", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power4.out" }, b(4.5));
+      tl.fromTo("#mq", { xPercent: -110 }, { xPercent: 340, duration: 1.3, ease: "none", repeat: 2 }, b(4.5));
+      tl.to("#esp", { opacity: 0, scale: 0.95, duration: 0.15, ease: "power2.in" }, b(6) - 0.12);
+      cria("#c1", `<div id="ok" class="abs" style="${caixa(meio - 390, 480, 780, 124)};line-height:122px">Carga aplicada, é só usar</div>`);
+      tl.fromTo("#ok", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.5)" }, b(6));
+      tl.to("#c1", { x: -1920, duration: 0.45, ease: "power3.in" }, b(7) - 0.42);
+
+      // ---------------------------------------------------------------- 2. teclado do PC
+      fundo("#003b72", b(7) - 0.3, 0.4);
+      cria("#c2", `<div id="c2m" class="abs cheio"></div>`);
+      titulo("#c2m", "t2", ["Digite pelo", "teclado do PC"], 96, 100, 88, true);
+      sub("#c2m", "u2", "Com acentos e cedilha. O teclado da tela fica escondido.", 100, 316, 560, true);
+      cria("#c2m", `<div id="t2t" class="tela sombra" style="${caixa(800, 90, 1470, 919)};border-radius:20px"><img class="cheio" src="${IMG}and-contato.jpg" alt="" style="width:2352px;height:1470px;left:-900px;top:-110px"></div>`);
+      quadrosDaDigitacao("#t2t", "digi");
+      gsap.set("#digi", { left: -900, top: -110, width: 2352, height: 1470 });
+      ["ã", "ç", "é", "õ"].forEach((k, i) => {
+        cria("#c2m", `<div id="k${i}" class="tecla" style="${caixa(100 + (i % 2) * 210, 520 + Math.floor(i / 2) * 210, 180, 180)};font-size:92px;line-height:166px">${k}</div>`);
+        tl.fromTo(`#k${i}`, { scale: 0 }, { scale: 1, duration: 0.35, ease: "back.out(1.6)" }, b(7) + 0.5 + i * 0.12);
+      });
+      const aperta = (k, em) => { tl.to(`#k${k}`, { y: 9, backgroundColor: "#b4d11b", boxShadow: "0 1px 0 #7f950f, 0 6px 12px rgba(0,32,66,0.2)", duration: 0.07 }, em); tl.to(`#k${k}`, { y: 0, backgroundColor: "#ffffff", boxShadow: "0 10px 0 #a9c3de, 0 22px 40px rgba(0,32,66,0.22)", duration: 0.2 }, em + 0.14); };
+      tl.fromTo("#c2m", { x: 1920 }, { x: 0, duration: 0.6, ease: "power3.out" }, b(7) - 0.25);
+      palavras("#t2", b(7) + 0.25); surge("#u2", b(7) + 0.9);
+      const Y = b(7.75);
+      digita(Y, 0.12);
+      [[0, 3], [1, 15], [0, 17], [1, 28], [0, 30], [1, 43], [0, 46]].forEach(([k, q]) => aperta(k, Y + q * 0.12 - 0.05));
+      tl.to("#c2m", { opacity: 0, scale: 0.94, transformOrigin: "50% 50%", duration: 0.25, ease: "power2.in" }, b(11) - 0.25);
+
+      // ---------------------------------------------------------------- 3. girar
+      fundo("#b4d11b", b(11) - 0.2, 0.35);
+      titulo("#c3", "t3", ["Deitado", "ou em pé"], 96, 380, 124);
+      grande("#c3", "ggirar", "girar", 96, 210, 130, b(11) + 0.1);
+      sub("#c3", "u3", "A janela se ajusta ao monitor.", 102, 676, 620);
+      tl.set("#u3", { color: "#003b72" }, 0);
+      const G = aparelho("#c3", { id: "tg", telas: [["deitado", "and-config-deitado.jpg"]], x: 800, y: 220, w: 1020 });
+      cria("#tg-tela", `<img id="tg-pe" src="${IMG}and-config-em-pe.jpg" alt="" style="left:50%;top:50%;width:${G.tela.h}px;height:${G.tela.w}px;margin-left:${-G.tela.h / 2}px;margin-top:${-G.tela.w / 2}px;transform:rotate(90deg);opacity:0">`);
+      tl.fromTo("#tg", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.45, ease: "power4.out" }, b(11));
+      palavras("#t3", b(11) + 0.15, 0.1); surge("#u3", b(11) + 0.75);
+      mouse(G.bt("girar"), b(11) + 0.6, 0.9, [1700, 1130]);
+      tl.set("#tg-bs-girar", { opacity: 1 }, b(11.5) + 0.25);
+      const gira = (em, volta) => {
+        clique(em);
+        tl.to(".tg-bt, #tg-bs-girar", { opacity: 0, duration: 0.12 }, em + 0.05);
+        tl.to("#tg-corpo", { rotation: volta ? 0 : -90, duration: 0.6, ease: "power3.inOut" }, em + 0.08);
+        tl.to("#tg-pe", { opacity: volta ? 0 : 1, duration: 0.2 }, em + 0.26);
+        tl.to(".tg-bt", { opacity: 1, duration: 0.15 }, em + 0.7);
+      };
+      gira(b(12), false);
+      // em pé a fileira de botões acompanha o canto de cima da janela
+      const dx = G.x + G.w / 2 + G.h / 2 - (G.x + G.w), dy = G.y + G.h / 2 - G.w / 2 - G.y;
+      tl.set(".tg-bt, #tg-bs-girar", { x: dx, y: dy }, b(12) + 0.4);
+      const p2 = [G.bt("girar")[0] + dx, G.bt("girar")[1] + dy];
+      mouse(p2, b(12) + 0.75, 0.7);
+      tl.set("#tg-bs-girar", { opacity: 1 }, b(12.5) + 0.32);
+      gira(b(13), true);
+      tl.set(".tg-bt, #tg-bs-girar", { x: 0, y: 0 }, b(13) + 0.4);
+      some("#t3, #u3, #ggirar", b(14) - 0.35);
+
+      // ---------------------------------------------------------------- 4. print e Ctrl+V
+      const alvoP = G.bt("print");
+      titulo("#c3", "t4", ["Print da tela,", "pronto para colar"], 290, 76, 92);
+      palavras("#t4", b(14) - 0.1);
+      grande("#c3", "gprint", "print", 100, 96, 150, b(14) - 0.15);
+      cria("#c3", `<img id="gok" class="abs" src="${IMG}btn-print-ok.png" alt="" style="left:100px;top:96px;width:150px;opacity:0">`);
+      tl.set("#gok", { opacity: 1 }, b(14.5) + 0.15);
+      cria("#tg-tela", `<div id="clarao" class="abs cheio"></div>`);
+      cria("#tg", `<img id="visto" src="${IMG}btn-print-ok.png" alt="" style="position:absolute;opacity:0">`);
+      gsap.set("#visto", { left: (0.8651 + 0.02426 * 2) * G.w, top: -0.0228 * G.w, width: 0.0197 * G.w });
+      tl.to("#tg", { y: 80, duration: 0.5, ease: "power2.inOut" }, b(14) - 0.35);
+      mouse([alvoP[0], alvoP[1] + 80], b(14) - 0.1, 0.8);
+      tl.set("#tg-bs-print", { opacity: 1 }, b(14) + 0.6);
+      clique(b(14.5));
+      tl.fromTo("#clarao", { opacity: 0 }, { opacity: 0.95, duration: 0.05 }, b(14.5) + 0.05);
+      tl.to("#clarao", { opacity: 0, duration: 0.3 }, b(14.5) + 0.12);
+      tl.set("#visto", { opacity: 1 }, b(14.5) + 0.15);
+      escondeCursor(b(14.5) + 0.4);
+      janela("#c3", "mail", 96, 360, 860, 620, "Novo e-mail", `<div class="linha" style="left:44px;top:44px;width:300px"></div><div class="linha" style="left:44px;top:86px;width:520px"></div><div class="linha" style="left:44px;top:128px;width:440px"></div>`, "");
+      cria("#mail .corpo", `<div id="colada" class="abs sombra" style="${caixa(44, 176, 560, 350)};overflow:hidden;border-radius:10px;opacity:0"><img class="cheio" src="${IMG}and-config-deitado.jpg" alt=""></div>`);
+      tl.fromTo("#mail", { x: -1000 }, { x: 0, duration: 0.6, ease: "expo.out" }, b(15));
+      tl.to("#tg", { x: 160, scale: 0.86, transformOrigin: "100% 50%", duration: 0.6, ease: "power2.inOut" }, b(15));
+      cria("#c3", `<div id="ctrl" class="tecla" style="${caixa(1050, 850, 220, 130)};font-size:52px;line-height:118px">Ctrl</div>`);
+      cria("#c3", `<div id="vv" class="tecla" style="${caixa(1300, 850, 140, 130)};font-size:56px;line-height:118px">V</div>`);
+      tl.fromTo("#ctrl, #vv", { scale: 0 }, { scale: 1, duration: 0.35, stagger: 0.1, ease: "back.out(1.6)" }, b(15) + 0.5);
+      tl.to("#ctrl, #vv", { y: 9, backgroundColor: "#003b72", color: "#ffffff", boxShadow: "0 1px 0 #002547", duration: 0.08 }, b(16) - 0.06);
+      tl.to("#ctrl, #vv", { y: 0, backgroundColor: "#ffffff", color: "#003b72", boxShadow: "0 10px 0 #a9c3de", duration: 0.2 }, b(16) + 0.2);
+      tl.fromTo("#colada", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power4.out" }, b(16));
+      sub("#c3", "u4", "No e-mail, no Teams ou no Word.", 294, 290, 800);
+      tl.set("#u4", { color: "#003b72" }, 0); surge("#u4", b(17));
+      tl.to("#c3 > *", { y: "-=1150", duration: 0.45, ease: "power3.in" }, b(18) - 0.43);
+
+      // ---------------------------------------------------------------- 5. arrastar arquivos
+      fundo("#bfd7ee", b(18) - 0.3, 0.4);
+      const R = aparelho("#c5", { id: "tr", telas: [["vazio", "and-arquivos-vazio.jpg"], ["foto", "and-arquivos-foto.jpg"]], x: 740, y: 250, w: 1090 });
+      titulo("#c5", "t5", ["Arraste", "e solte"], 96, 96, 140);
+      sub("#c5", "u5", "A foto vai para o app Arquivos, na pasta Downloads.", 102, 424, 540);
+      cria("#c5", `<div id="ico" class="abs" style="${caixa(180, 640, 250, 300)}"><img class="sombra" src="${IMG}foto-da-inspecao.jpg" alt="" style="left:0;top:0;width:250px;height:250px;border-radius:10px"><p class="pasta" style="left:-30px;top:262px;width:310px;color:#003b72">foto-da-inspecao.jpg</p></div>`);
+      tl.fromTo("#tr", { y: 1000 }, { y: 0, duration: 0.65, ease: "expo.out" }, b(18) - 0.05);
+      palavras("#t5", b(18) + 0.15, 0.1); surge("#u5", b(18) + 0.8);
+      tl.fromTo("#ico", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(1.5)" }, b(18) + 0.4);
+      mouse([320, 780], b(18) + 0.8, 0.8, [700, 1130]);
+      tl.fromTo("#cursor", { scale: 1 }, { scale: 0.84, duration: 0.08, transformOrigin: "10% 5%", immediateRender: false }, b(19));
+      const solta = R.ponto(640, 470);
+      mouse(solta, b(19) + 0.25, 1.1);
+      tl.to("#ico", { x: solta[0] - 320, y: solta[1] - 780, duration: 1.1, ease: "power3.inOut" }, b(19) + 0.25);
+      tl.to("#cursor", { scale: 1, duration: 0.12 }, b(20) - 0.04);
+      tl.to("#ico", { opacity: 0, scale: 0.35, duration: 0.2, ease: "power2.in" }, b(20));
+      troca("#tr-vazio", "#tr-foto", b(20) + 0.1);
+      const fo = R.ponto(24, 300), fo2 = R.ponto(276, 624);
+      cria("#c5", `<div id="anelf" class="anel" style="${caixa(fo[0], fo[1], fo2[0] - fo[0], fo2[1] - fo[1])}"></div>`);
+      tl.fromTo("#anelf", { opacity: 0, scale: 1.2 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" }, b(20.5));
+      escondeCursor(b(20.5));
+      tl.to("#c5", { opacity: 0, filter: "blur(12px)", duration: 0.25, ease: "power2.in" }, b(22) - 0.25);
+
+      // ---------------------------------------------------------------- 6. molduras
+      fundo("#e8eff7", b(22) - 0.2, 0.3);
+      titulo("#c6", "t6", ["A moldura que", "combina"], 96, 90, 120);
+      palavras("#t6", b(22) + 0.1, 0.1);
+      sub("#c6", "u6", "No painel, em Aparência.", 102, 372, 640);
+      surge("#u6", b(22) + 0.7);
+      const M = [["preta", "Preta"], ["prata", "Prata"], ["azul-informa", "Azul In Forma"]];
+      M.forEach(([s, n], i) => {
+        const alt = { preta: 0, prata: 0, "azul-informa": -14 }[s];
+        aparelho("#c6", { id: `m${i}`, skin: s, telas: [["home", "and-home.jpg"]], x: 760, y: 280 + alt, w: 1080, barra: false });
+        cria("#c6", `<div id="n${i}" class="nome" style="left:104px;top:560px">${n}</div>`);
+        const em = b(22 + i);
+        if (i) tl.fromTo(`#m${i}`, { clipPath: "inset(-5% -5% -5% 105%)" }, { clipPath: "inset(-5% -5% -5% -5%)", duration: 0.55, ease: "power3.inOut" }, em - 0.25);
+        else tl.fromTo("#m0", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.45, ease: "power4.out" }, em);
+        surge(`#n${i}`, em + 0.15, 0.15);
+        if (i < 2) { tl.to(`#n${i}`, { opacity: 0, duration: 0.1 }, em + COMPASSO - 0.05); tl.set(`#m${i}`, { opacity: 0 }, em + COMPASSO + 0.35); }
+      });
+      tl.to("#c6", { x: -1920, duration: 0.45, ease: "power3.in" }, b(25) - 0.42);
+
+      // ---------------------------------------------------------------- 7. o painel
+      fundo("#bfd7ee", b(25) - 0.3, 0.4);
+      cria("#c7", `<div id="c7m" class="abs cheio"></div>`);
+      titulo("#c7m", "t7", ["E no painel"], 96, 130, 108);
+      janela("#c7m", "pn", 820, 88, 998, 903, "Emulador In Forma", `<img class="cheio" src="${IMG}painel-fechado.png" alt="" style="height:853px;position:absolute">`);
+      tl.fromTo("#c7m", { x: 1920 }, { x: 0, duration: 0.6, ease: "power3.out" }, b(25) - 0.25);
+      palavras("#t7", b(25) + 0.2, 0.1);
+      const q = 998 / 580;
+      [["Restaurar deixa o<br>aparelho como novo", 28, 338, 166], ["Avisa quando sai<br>versão nova", 206, 338, 166], ["Reveja o passeio<br>pelos botões", 206, 390, 166]].forEach(([f, x, y, l], i) => {
+        const em = b(25.25 + i * 1.25);
+        cria("#c7m", `<div id="l${i}" class="abs" style="${caixa(96, 330 + i * 190, 650, 150)};color:#003b72;font-weight:700;font-size:44px;line-height:1.25;opacity:0">${f}</div>`);
+        cria("#c7m", `<div id="an${i}" class="anel" style="${caixa(820 + x * q - 10, 138 + y * q - 10, l * q + 20, 38 * q + 20)}"></div>`);
+        tl.fromTo(`#l${i}`, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.3, ease: "power3.out" }, em);
+        tl.fromTo(`#an${i}`, { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" }, em);
+        if (i < 2) tl.to(`#an${i}`, { opacity: 0, duration: 0.15 }, b(25.25 + (i + 1) * 1.25) - 0.05);
+      });
+      mouse([820 + 300 * q, 138 + 412 * q], b(28) + 0.5, 0.9, [1900, 1130]);
+      clique(b(29.25)); escondeCursor(b(29.25) + 0.12);
+      tl.to("#c7m", { y: -1100, duration: 0.45, ease: "power3.in" }, b(29.5) - 0.42);
+      fundo("#003b72", b(29.5) - 0.35, 0.35);
+
+      // ---------------------------------------------------------------- cartão final
+      cartaoFinal(b(29.5), { linhas: ["Experimente", "no seu PC"], tam: 116, chamada: "Baixar o instalador para Windows", linha: "Windows 10 ou 11, 64 bits" });
+      pronto();
+    </script>
+  </body>
+</html>

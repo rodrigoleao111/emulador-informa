@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Emulador In Forma: apresentação geral</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      #monitor { background: #1b222b; border-radius: 26px; }
+      #area { background: var(--mesa); border-radius: 10px; overflow: hidden; }
+      #marca { background: var(--verde); border-radius: 26px; }
+      #enche { inset: 0; background: var(--botao); opacity: 0; }
+      #abrir { border-radius: 17px; background: #1d4ed8; color: #fff; font: 24.5px "Segoe Semibold"; text-align: center; line-height: 63px; opacity: 0; }
+      #cartao { overflow: hidden; border-radius: 30px; box-shadow: 0 30px 70px rgba(30, 50, 0, 0.35); }
+      #alvo { width: 60px; height: 60px; border-radius: 50%; border: 6px solid var(--botao); opacity: 0; }
+      #etiqueta { background: var(--marinho); color: #fff; font-weight: 700; font-size: 32px; border-radius: 16px; padding: 12px 24px; opacity: 0; white-space: nowrap; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="38.0" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="s1" class="clip cena" data-start="0.000" data-duration="4.950" data-track-index="0" data-track-kind="graphics" style="z-index: 2"></section>
+      <section id="s2" class="clip cena" data-start="4.500" data-duration="4.740" data-track-index="1" data-track-kind="graphics" style="z-index: 3"></section>
+      <section id="s3" class="clip cena" data-start="9.180" data-duration="20.061" data-track-index="0" data-track-kind="graphics" style="z-index: 4"></section>
+      <section id="s4" class="clip cena" data-start="27.419" data-duration="4.701" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="32.070" data-duration="5.930" data-track-index="0" data-track-kind="graphics" style="z-index: 6"></section>
+      <div id="mouse" class="clip cena" data-start="0" data-duration="38.0" data-track-index="8" data-track-kind="graphics" style="z-index: 90"></div>
+      <audio id="som0" class="clip" src="comum/som/trilha-geral.mp3" data-start="0.000" data-duration="38.0" data-track-index="11" data-volume="1"></audio>
+      <audio id="som1" class="clip" src="comum/som/whoosh-short.mp3" data-start="4.100" data-duration="0.57" data-track-index="12" data-volume="0.28"></audio>
+      <audio id="som2" class="clip" src="comum/som/click.mp3" data-start="8.640" data-duration="0.36" data-track-index="13" data-volume="0.55"></audio>
+      <audio id="som3" class="clip" src="comum/som/whoosh-short.mp3" data-start="11.469" data-duration="0.57" data-track-index="11" data-volume="0.28"></audio>
+      <audio id="som4" class="clip" src="comum/som/click-soft.mp3" data-start="13.724" data-duration="0.36" data-track-index="12" data-volume="0.55"></audio>
+      <audio id="som5" class="clip" src="comum/som/whoosh-short.mp3" data-start="22.897" data-duration="0.57" data-track-index="13" data-volume="0.28"></audio>
+      <audio id="som6" class="clip" src="comum/som/click-soft.mp3" data-start="25.173" data-duration="0.36" data-track-index="11" data-volume="0.55"></audio>
+      <audio id="som7" class="clip" src="comum/som/click.mp3" data-start="28.641" data-duration="0.36" data-track-index="12" data-volume="0.55"></audio>
+      <audio id="som8" class="clip" src="comum/som/whoosh.mp3" data-start="28.861" data-duration="0.57" data-track-index="13" data-volume="0.3"></audio>
+      <audio id="som9" class="clip" src="comum/som/click-soft.mp3" data-start="35.499" data-duration="0.36" data-track-index="11" data-volume="0.55"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script>
+      // ---------------------------------------------------------------- 1. do papel de parede para o tablet dentro do PC
+      cria("#s1", `<div id="s1cam" class="cam">
+        <div class="abs" style="${caixa(1360, 968, 160, 80)};background:#2a333e"></div>
+        <div class="abs" style="${caixa(1240, 1046, 400, 20)};background:#1b222b;border-radius:10px 10px 0 0"></div>
+        <div id="monitor" class="abs" style="${caixa(740, 90, 1400, 880)}"></div>
+        <div id="area" class="abs" style="${caixa(758, 108, 1364, 844)}"><div class="abs" style="left:0;bottom:0;width:100%;height:46px;background:#f3f6fb"><img src="${IMG}icone-tablet.png" alt="" style="left:665px;top:6px;width:34px"></div></div>
+      </div>`);
+      aparelho("#s1cam", { id: "a1", telas: [["home", "and-home.jpg"]], x: 810, y: 190, w: 1040 });
+      cria("#s1", `<div id="marca" class="abs" style="${caixa(78, 566, 452, 138)}"></div>`);
+      titulo("#s1", "t1", ["Um tablet", "dentro do", "seu PC"], 96, 318, 118);
+      tl.fromTo("#s1cam", cam(1330, 532, 2.12), { ...cam(960, 540, 1), duration: 2.0, ease: "power2.inOut" }, 0);
+      palavras("#t1", 1.5);
+      tl.fromTo("#marca", { clipPath: "inset(0% 100% 0% 0% round 26px)" }, { clipPath: "inset(0% 0% 0% 0% round 26px)", duration: 0.4, ease: "power3.inOut" }, b(1) - 0.2);
+      tl.fromTo(".a1-bt", { scale: 0 }, { scale: 1, duration: 0.35, stagger: 0.07, ease: "back.out(1.6)" }, 2.7);
+      mouse([1500, 640], 2.9, 0.85, [1560, 1130]);
+      some("#t1", 4.0);
+      tl.to("#marca", { clipPath: "inset(0% 0% 0% 100% round 26px)", duration: 0.2, ease: "power2.in" }, 3.95);
+      tl.to("#s1cam", { ...cam(1440, 500, 1.6), duration: 0.65, ease: "power2.inOut" }, 4.05);
+      tl.to("#a1", { x: 188, y: -128.5, scale: 0.07, duration: 0.65, ease: "power2.inOut" }, 4.05);
+      tl.to("#a1", { opacity: 0, duration: 0.1 }, 4.64);
+      tl.set("#fundo", { backgroundColor: "#bfd7ee" }, 4.8);
+
+      // ---------------------------------------------------------------- 2. o painel
+      cria("#s2", `<div id="s2jan" class="abs cheio"></div>`);
+      janela("#s2jan", "painel", 820, 88, 998, 903, "Emulador In Forma", `<img class="cheio" src="${IMG}painel-fechado.png" alt="" style="height:853px;position:absolute">`);
+      cria("#s2jan", `<div id="abrir" class="abs" style="${caixa(916, 571, 337, 66)}">Abrir</div>`);
+      cria("#s2", `<div id="enche" class="abs"></div>`);
+      titulo("#s2", "t2", ["Escolha", "e abra"], 96, 350, 138);
+      sub("#s2", "u2", "O atalho fica no menu Iniciar.", 100, 676, 640);
+      tl.fromTo("#s2jan", { scale: 0.86, opacity: 0, transformOrigin: "56% 36%" }, { scale: 1, opacity: 1, duration: 0.45, ease: "power4.out" }, 4.58);
+      palavras("#t2", 4.95, 0.12);
+      surge("#u2", 5.6);
+      mouse([1430, 850], 4.3, 0.7);
+      mouse([1168, 608], 7.2, 0.9);
+      tl.to("#abrir", { opacity: 1, duration: 0.1 }, 7.92);
+      clique(8.66);
+      tl.fromTo("#abrir", { scale: 1 }, { scale: 0.97, duration: 0.07, immediateRender: false }, 8.59);
+      tl.set("#enche", { opacity: 1 }, 8.76);
+      tl.fromTo("#enche", { clipPath: "inset(571px 667px 443px 916px round 17px)" }, { clipPath: "inset(0px 0px 0px 0px round 0px)", duration: 0.42, ease: "power3.in", immediateRender: false }, 8.76);
+      escondeCursor(8.95);
+      some("#t2, #u2", 8.76);
+      tl.set("#fundo", { backgroundColor: "#2563eb" }, 9.18);
+
+      // ---------------------------------------------------------------- 3. o tablet em uso: apps, mapa, teclado, passeio
+      cria("#s3", `<div id="s3cam" class="cam"></div>`);
+      const A = aparelho("#s3cam", { id: "a3", telas: [["home", "and-home.jpg"], ["apps", "and-apps.jpg"], ["maps", "and-maps-perto.jpg"], ["contato", "and-contato.jpg"]], x: 340, y: 190, w: 1240 });
+      quadrosDaDigitacao("#a3-tela", "a3-digitacao");
+      fundo("#003b72", 9.22, 0.4);
+      tl.fromTo("#a3", { y: 980, scale: 0.9 }, { y: 0, scale: 1, duration: 0.8, ease: "expo.out" }, 9.2);
+      tl.fromTo(".a3-bt", { scale: 0 }, { scale: 1, duration: 0.3, stagger: 0.05, ease: "back.out(1.6)" }, 9.8);
+      titulo("#s3", "t3a", ["Android completo, em português"], 96, 46, 74, true);
+      palavras("#t3a", 9.95);
+      mouse(A.ponto(640, 640), 10.5, 0.7, [1500, 1130]);
+      tl.fromTo("#a3-apps", { opacity: 1, y: 720 }, { y: 0, duration: 0.45, ease: "power4.out", immediateRender: false }, b(5));
+      mouse(A.ponto(1090, 236), b(5) + 1.1, 0.75);
+      clique(b(6) - 0.06);
+      troca("#a3-home, #a3-apps", "#a3-maps", b(6));
+      some("#t3a", b(6) - 0.12);
+      titulo("#s3", "t3b", ["Google Maps já localizado"], 96, 46, 74, true);
+      palavras("#t3b", b(6) + 0.12);
+      escondeCursor(b(6) + 0.4);
+      const P = A.ponto(536, 423);
+      cria("#s3cam", `<div id="alvo" class="abs" style="left:${P[0] - 30}px;top:${P[1] - 30}px"></div>`);
+      cria("#s3cam", `<div id="etiqueta" class="abs" style="left:${P[0] - 330}px;top:${P[1] - 34}px">GPS na In Forma</div>`);
+      for (const t of [b(6) + 0.75, b(6.5) + 0.75, b(7) + 0.75]) tl.fromTo("#alvo", { opacity: 1, scale: 0.4 }, { opacity: 0, scale: 2.6, duration: 1.0, ease: "power2.out", immediateRender: false }, t);
+      tl.fromTo("#etiqueta", { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.3, ease: "power3.out" }, b(6) + 0.8);
+
+      tl.to("#etiqueta", { opacity: 0, duration: 0.12 }, b(8) - 0.15);
+      some("#t3b", b(8) - 0.15);
+      troca("#a3-maps", "#a3-contato", b(8) - 0.06);
+      titulo("#s3", "t3c", ["Digite pelo teclado do PC"], 96, 46, 74, true);
+      palavras("#t3c", b(8) + 0.05);
+      digita(b(8) + 0.25, 0.085);
+
+      const S = 2.5774;
+      const T = b(10);
+      some("#t3c", T - 0.12);
+      tl.set("#a3-contato, #a3-digitacao", { opacity: 0 }, T + 0.12);
+      tl.set("#a3-home", { opacity: 1 }, T + 0.12);
+      tl.to("#s3cam", { x: 960 - 1219.96 * S, y: 540 - 325.4 * S, scale: S, duration: 0.65, ease: "power2.inOut" }, T - 0.1);
+      tl.fromTo("#a3-tela", { filter: "blur(0px) brightness(1)" }, { filter: "blur(5px) brightness(0.8)", duration: 0.5, ease: "power2.inOut", immediateRender: false }, T);
+      titulo("#s3", "t3d", ["Um passeio explica cada botão"], 96, 52, 74, true);
+      palavras("#t3d", T + 0.4);
+      cria("#s3", `<img id="anel" class="abs" src="${IMG}anel-botao.png" alt="" style="${caixa(1418, 80, 140, 140)};opacity:0">`);
+      cria("#s3", `<img id="bal1" class="abs" src="${IMG}balao-aplicar-carga.png" alt="" style="left:989px;top:180px;width:900px;opacity:0">`);
+      cria("#s3", `<img id="bal2" class="abs" src="${IMG}balao-girar-aparelho.png" alt="" style="left:989px;top:180px;width:900px;opacity:0">`);
+      tl.fromTo("#anel", { opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1, duration: 0.25, ease: "power3.out" }, T + 0.5);
+      tl.set("#a3-bs-carga", { opacity: 1 }, T + 0.5);
+      tl.fromTo("#bal1", { opacity: 0, scale: 0.92, transformOrigin: "55% 3%" }, { opacity: 1, scale: 1, duration: 0.3, ease: "power4.out" }, T + 0.56);
+      mouse([1762, 632], T + 1.1, 0.85, [1980, 1010]);
+      clique(b(11) - 0.04);
+      tl.to("#bal1", { opacity: 0, duration: 0.1 }, b(11));
+      tl.fromTo("#bal2", { opacity: 0, scale: 0.96, transformOrigin: "64% 3%" }, { opacity: 1, scale: 1, duration: 0.25, ease: "power4.out" }, b(11) + 0.03);
+      tl.to("#anel", { x: 78, duration: 0.28, ease: "power3.inOut" }, b(11));
+      tl.set("#a3-bs-carga", { opacity: 0 }, b(11) + 0.04);
+      tl.set("#a3-bs-girar", { opacity: 1 }, b(11) + 0.04);
+      mouse([1762, 548], b(11) + 0.35, 0.45);
+
+      // ---------------------------------------------------------------- 4. a troca para o celular
+      const V = b(12);
+      cria("#s4", `<div id="s4cam" class="cam"></div>`);
+      titulo("#s4cam", "t4", ["Ou um", "celular"], 96, 350, 176);
+      aparelho("#s4cam", { id: "a4", tipo: "celular", telas: [["home", "and-fone.jpg"]], x: 1130, y: 96, w: 560 });
+      cria("#s4", `<div id="s4card" class="abs cheio" style="opacity:0"><div id="cartao" class="abs" style="${caixa(1270, 316, 554, 453)}"><img src="${IMG}painel-aberto.png" alt="" style="left:-660px;top:-211px;width:1276px"></div></div>`);
+      tl.set("#a4", { opacity: 0 }, 0);
+      tl.to("#bal2, #anel", { opacity: 0, duration: 0.15 }, V - 0.4);
+      some("#t3d", V - 0.4);
+      tl.set("#a3-bs-girar", { opacity: 0 }, V - 0.4);
+      tl.to("#s3cam", { x: -208.3, y: 33.3, scale: 0.8774, duration: 0.65, ease: "power2.inOut" }, V - 0.35);
+      tl.to("#a3-tela", { filter: "blur(0px) brightness(1)", duration: 0.5, ease: "power2.inOut" }, V - 0.3);
+      fundo("#b4d11b", V - 0.3);
+      tl.fromTo("#s4card", { opacity: 0, x: 420, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out", immediateRender: false }, V + 0.12);
+      mouse([1690, 712], V + 0.3, 0.7);
+      clique(b(12.5));
+      const W = b(12.5) + 0.08;
+      tl.to("#a3", { x: -2200, filter: "blur(16px)", duration: 0.34, ease: "power3.in" }, W);
+      tl.to("#s4card", { opacity: 0, scale: 0.94, transformOrigin: "80% 50%", duration: 0.16, ease: "power2.in" }, W + 0.05);
+      escondeCursor(W + 0.1);
+      tl.set("#a4", { opacity: 1 }, W + 0.2);
+      tl.fromTo("#a4", { x: 900, filter: "blur(16px)" }, { x: 0, filter: "blur(0px)", duration: 0.6, ease: "expo.out", immediateRender: false }, W + 0.2);
+      palavras("#t4", W + 0.45, 0.1);
+      tl.fromTo("#s4cam", { x: 0, y: 0, scale: 1 }, { ...cam(1560, 700, 7), duration: 0.5, ease: "power3.in", immediateRender: false }, b(14) - 0.52);
+
+      // ---------------------------------------------------------------- 5. cartão final
+      cartaoFinal(b(14), { linhas: ["Emulador", "In Forma"], chamada: "Baixar o instalador para Windows", linha: "Windows 10 ou 11, 64 bits" });
+      mouse([706, 818], b(14) + 1.9, 0.8, [1000, 1130]);
+      tl.to("#fcham", { backgroundColor: "#94ad10", duration: 0.12 }, b(14) + 2.6);
+      clique(b(15.5));
+      pronto();
+    </script>
+  </body>
+</html>

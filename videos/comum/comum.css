@@ -1,0 +1,31 @@
+/* nomes próprios: "Segoe UI" direto seria trocada pela fonte que o HyperFrames embute */
+@font-face { font-family: "Segoe Semibold"; src: local("Segoe UI Semibold"); }
+@font-face { font-family: "Segoe Normal"; src: local("Segoe UI"); }
+:root { --marinho: #003b72; --verde: #b4d11b; --verde-escuro: #94ad10; --gelo: #e8eff7; --mesa: #bfd7ee; --botao: #2563eb; --tinta: #1c2733; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--gelo); }
+#root { position: absolute; inset: 0; overflow: hidden; font-family: "Montserrat"; }
+#fundo { position: absolute; inset: 0; }
+.cena { position: absolute; inset: 0; }
+.cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.abs { position: absolute; }
+.abs > img, .tela img { position: absolute; display: block; }
+.cheio { left: 0; top: 0; width: 100%; height: 100%; }
+.tela { position: absolute; overflow: hidden; }
+.titulo { position: absolute; font-weight: 800; letter-spacing: -0.03em; line-height: 1.08; color: var(--marinho); white-space: nowrap; }
+.sub { position: absolute; font-weight: 500; font-size: 38px; line-height: 1.32; color: #23507c; }
+.claro { color: #fff; }
+.sub.claro { color: #d3e2f2; }
+.p { display: inline-block; opacity: 0; }
+.passo { position: absolute; width: 104px; height: 104px; border-radius: 50%; background: var(--verde); color: var(--marinho); font-weight: 800; font-size: 60px; line-height: 102px; text-align: center; }
+.janela { position: absolute; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 34px 80px rgba(0, 32, 66, 0.3); }
+.janela .barra { position: absolute; left: 0; top: 0; width: 100%; height: 50px; background: #f1f5fb; font: 22px "Segoe Semibold"; color: var(--tinta); line-height: 48px; padding-left: 62px; }
+.janela .barra img { position: absolute; left: 18px; top: 10px; width: 30px; height: 30px; }
+.janela .barra svg { position: absolute; right: 22px; top: 16px; }
+.janela .corpo { position: absolute; left: 0; top: 50px; right: 0; bottom: 0; overflow: hidden; }
+.sombra { box-shadow: 0 34px 80px rgba(0, 32, 66, 0.3); }
+#cursor { position: absolute; left: 0; top: 0; width: 52px; height: 74px; opacity: 0; }
+.selo { position: absolute; background: #fff; border-radius: 40px; width: 500px; height: 160px; }
+.selo img { position: absolute; left: 44px; top: 25px; width: 412px; height: 110px; }
+.chamada { position: absolute; height: 108px; border-radius: 22px; background: var(--verde); color: var(--marinho); font-weight: 700; font-size: 34px; text-align: center; line-height: 106px; }
+.tecla { position: absolute; background: #fff; border-radius: 20px; box-shadow: 0 10px 0 #a9c3de, 0 22px 40px rgba(0, 32, 66, 0.22); color: var(--marinho); font-weight: 700; text-align: center; }

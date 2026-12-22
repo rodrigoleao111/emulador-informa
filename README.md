@@ -2,7 +2,7 @@
 
 Pacote que instala o emulador oficial do Android (AVD do Google, sem anúncios) numa máquina Windows sem precisar do Android Studio. Feito para o time de CS apresentar e testar os apps em PCs fracos.
 
-**Baixar a versão mais recente:** https://rodrigoleao111.github.io/emulador-informa (a página lê o último release do GitHub, então se atualiza sozinha a cada versão nova; o código dela está em `docs\index.html`).
+**Baixar a versão mais recente:** https://rodrigoleao111.github.io/emulador-informa (a página lê o último release do GitHub, então se atualiza sozinha a cada versão nova; o código dela está em `docs\index.html`, e a fonte dos três vídeos que ela mostra, em `videos\`, com um [README próprio](videos/README.md)).
 
 ## Estado (22/12/2026)
 
@@ -272,7 +272,7 @@ O botão **Manutenção** do painel abre uma tela com três cartões: Liberar es
 3. Rode as oito suítes de `testes\` (comandos na seção da apresentação). Todas devem sair com código 0.
 4. Rode `.\build.ps1`. Ele confere o `passos.json` (erro para o build, aviso só avisa) e gera `dist\Instalar-Emulador-InForma-<versão>.exe` e o `.sha256`. Anote o hash que ele imprime.
 5. Crie o release com a tag `v<versão>` anexando o `.exe` e o `.sha256` de `dist\`. O corpo começa com a lista de novidades e correções sob um título e traz "Como atualizar" sob outro (é o que o site lê). Pelo `gh`: `gh release create v1.4.0 dist\Instalar-Emulador-InForma-1.4.0.exe dist\Instalar-Emulador-InForma-1.4.0.exe.sha256 --title "1.4.0" --notes-file dist\notas-1.4.0.md` (a pasta `dist` não vai para o repositório).
-6. Confira a página de download e, numa instalação anterior, a pergunta "Atualizar agora?". Quem abrir o emulador depois disso recebe a pergunta.
+6. Confira a página de download (se a versão mudou algo que aparece nos vídeos, gere-os de novo: `videos\README.md`) e, numa instalação anterior, a pergunta "Atualizar agora?". Quem abrir o emulador depois disso recebe a pergunta.
 7. Atualize a seção "Estado" deste README e mova as ideias lançadas para "Já feitas" em `docs\ideias.md`.
 
 **Segurança:** o `.sha256` vem do mesmo release que o `.exe`, então protege contra download corrompido ou interceptado no caminho, mas **não** contra quem controlar a conta do GitHub: a confiança do mecanismo é a conta dona do repositório (use autenticação em dois fatores). O instalador não tem assinatura de código.
@@ -367,6 +367,7 @@ Os `.ico` são instalados em `{app}\icones`, então existem desde o momento em q
 | `mcp\` | Servidor MCP para o Claude Code operar o emulador (ler a tela, tocar, digitar, log, banco). É ferramenta de quem desenvolve, não vai no instalador. Ver `mcp\README.md` |
 | `instalador\instalador.iss` | Definição do `.exe` do Inno Setup, com o código da barra de progresso |
 | `recursos\skins\` | Uma pasta por skin, com `skin.json` (ver `docs\criar-skin.md`) |
+| `videos\` | Fonte dos vídeos da página de download (HyperFrames). Não vai no instalador |
 | `recursos\fundos\` | Papéis de parede (`tablet.png`, `celular.png`), o aplicador (`aplicar-fundo.jar`, `AplicarFundo.java`), o do idioma (`aplicar-idioma.jar`, `AplicarIdioma.java`) e os scripts que os geram e compilam |
 | `recursos\teclado\` | A digitação pelo teclado do PC: o mapa do emulador (`emulador.kcm`), o layout do Android (`apk\`, `teclado.apk`), quem o escolhe (`aplicar-teclado.jar`, `AplicarTeclado.java`) e o `compilar.ps1` |
 | `recursos\apresentacao\passos.json` | O conteúdo da apresentação (janelas e balões) |
