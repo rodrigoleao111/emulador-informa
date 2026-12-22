@@ -29,7 +29,8 @@
 # passeio deixa de estar pendente; se o emulador fechar no meio, ele fica pendente e recomeça na próxima abertura.
 #
 # Os botões, da direita para a esquerda: fechar o emulador (X), configurações (engrenagem: abre as "Extended Controls", o botão "..." da
-# barra lateral, que continua escondida: o clique é mandado à janela dela por mensagem), print e girar.
+# barra lateral, que continua escondida: o clique é mandado à janela dela por mensagem), print, girar e aplicar carga no EqM Móvel (abre o
+# Carga.ps1, que faz tudo num processo à parte).
 #
 #   -SkinDir <pasta>     pasta da skin gerada (com o painel.json); vazio = sem botão do painel
 
@@ -143,19 +144,34 @@ namespace InForma {
 
     // Área clicável quase invisível, posta sobre o ícone desenhado na moldura. Clicar abre o painel.
     public class AreaClique : Form {
-        ToolTip dica = new ToolTip();
+        Dica dica;
         public AreaClique() {
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
             BackColor = Color.White; Cursor = Cursors.Hand; TabStop = false; Opacity = 0.02;
-            dica.InitialDelay = 300;
         }
-        public void Rotular(string texto) { dica.SetToolTip(this, texto); }
+        public void Rotular(string texto) { if (dica == null) dica = new Dica(this); dica.Texto = texto; }
         protected override bool ShowWithoutActivation { get { return true; } }
         protected override CreateParams CreateParams {
             get { CreateParams p = base.CreateParams; p.Style |= unchecked((int)0x80000000); p.ExStyle |= 0x08000000 | 0x00000080; return p; }
         }
         protected override void OnMouseEnter(EventArgs e) { Opacity = 0.2; base.OnMouseEnter(e); }    // brilho discreto ao passar o mouse
         protected override void OnMouseLeave(EventArgs e) { Opacity = 0.02; base.OnMouseLeave(e); }
+    }
+
+    // O balão com a explicação, quando o mouse para em cima de um botão. O automático do ToolTip (SetToolTip) nunca aparecia aqui, nem com
+    // ShowAlways: estas janelas não são ativadas. Por isso o tempo é contado e o balão é mostrado à mão, logo abaixo do botão.
+    public class Dica {
+        public string Texto = "";
+        readonly ToolTip balao = new ToolTip();
+        readonly System.Windows.Forms.Timer espera = new System.Windows.Forms.Timer();
+        public Dica(Form dono) {
+            espera.Interval = 450;
+            espera.Tick += delegate { espera.Stop(); try { balao.Show(Texto, dono, 0, dono.Height + 6, 8000); } catch { } };
+            dono.MouseEnter += delegate { espera.Stop(); espera.Start(); };
+            dono.MouseLeave += delegate { espera.Stop(); balao.Hide(dono); };
+            dono.MouseDown += delegate { espera.Stop(); balao.Hide(dono); };
+            dono.Disposed += delegate { espera.Dispose(); balao.Dispose(); };
+        }
     }
 
     // O botãozinho: um círculo com o ícone de menu, de tamanho FIXO (o rótulo aparece como dica ao passar o mouse). Um botão que
@@ -171,12 +187,12 @@ namespace InForma {
         [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
         [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
         [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
-        public int Tipo;                // 0 = engrenagem (configurações), 1 = câmera (copiar o print), 2 = girar o aparelho, 3 = X (fechar)
+        public int Tipo;                // 0 = engrenagem (configurações), 1 = câmera (copiar o print), 2 = girar o aparelho, 3 = X (fechar), 4 = aplicar carga
         int resultado;                  // 0 = normal, 1 = deu certo (visto verde), 2 = falhou (X vermelho); volta sozinho ao normal
         System.Windows.Forms.Timer relogio = new System.Windows.Forms.Timer();
         bool sobre;
         float k = 1f;
-        ToolTip dica = new ToolTip();
+        Dica dica;
         public int Lado { get { return (int)(26 * k); } }
         static GraphicsPath Arredondado(float x, float y, float w, float h, float r) {
             GraphicsPath c = new GraphicsPath(); float d = r * 2f;
@@ -207,11 +223,10 @@ namespace InForma {
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             using (Graphics g = CreateGraphics()) { k = g.DpiX / 96f; }
             Size = new Size(Lado, Lado);
-            dica.InitialDelay = 300;
             relogio.Interval = 1600;
             relogio.Tick += delegate { relogio.Stop(); resultado = 0; Redesenhar(); };
         }
-        public void Rotular(string texto) { dica.SetToolTip(this, texto); }
+        public void Rotular(string texto) { if (dica == null) dica = new Dica(this); dica.Texto = texto; }
         // Mostra por um instante se a ação do botão deu certo ou não.
         public void Piscar(bool ok) { resultado = ok ? 1 : 2; Redesenhar(); relogio.Stop(); relogio.Start(); }
         protected override void Dispose(bool descartar) { if (descartar) relogio.Dispose(); base.Dispose(descartar); }
@@ -290,6 +305,32 @@ namespace InForma {
                     using (GraphicsPath corpo = Arredondado(x0, y0, larg, alt, 2.4f * k)) g.DrawPath(pena, corpo);
                     g.DrawLines(pena, new PointF[] { new PointF(cx - 2.6f * k, y0), new PointF(cx - 1.6f * k, y0 - 2f * k), new PointF(cx + 1.6f * k, y0 - 2f * k), new PointF(cx + 2.6f * k, y0) });
                     g.DrawEllipse(pena, cx - 2.5f * k, cy + 1.2f * k - 2.5f * k, 5f * k, 5f * k);
+                } else if (Tipo == 4) {
+                    // carga: uma pasta com folhas e, no canto, um quadro com a seta para baixo. Desenhado numa grade de 512 e reduzido; o traço é
+                    // mais fino que o dos outros ícones, que têm menos detalhe.
+                    float e = 19f * k / 512f;
+                    GraphicsState antes = g.Save();
+                    g.TranslateTransform(cx - 256 * e, cy - 256 * e); g.ScaleTransform(e, e);
+                    pena.Width = 1.05f * k / e;
+                    using (GraphicsPath fundos = new GraphicsPath()) {          // a folha de trás
+                        fundos.AddLine(138, 50, 138, 24); fundos.AddArc(138, 8, 32, 32, 180, 90); fundos.AddArc(384, 8, 32, 32, 270, 90); fundos.AddLine(416, 24, 416, 130);
+                        g.DrawPath(pena, fundos);
+                    }
+                    using (GraphicsPath folha = new GraphicsPath()) {           // a da frente
+                        folha.AddLine(64, 208, 64, 66); folha.AddArc(64, 50, 32, 32, 180, 90); folha.AddArc(310, 50, 32, 32, 270, 90); folha.AddLine(342, 66, 342, 160);
+                        g.DrawPath(pena, folha);
+                    }
+                    g.DrawLine(pena, 104, 106, 304, 106); g.DrawLine(pena, 104, 160, 224, 160);
+                    using (GraphicsPath pasta = new GraphicsPath()) {
+                        pasta.AddLine(232, 480, 64, 480); pasta.AddArc(30, 412, 68, 68, 90, 90); pasta.AddArc(30, 215, 68, 68, 180, 90);
+                        pasta.AddBezier(222, 215, 262, 212, 246, 166, 288, 164); pasta.AddArc(398, 164, 52, 52, 270, 90); pasta.AddLine(450, 190, 450, 284);
+                        g.DrawPath(pena, pasta);
+                    }
+                    using (GraphicsPath etiqueta = Arredondado(75, 287, 133, 41, 12)) g.DrawPath(pena, etiqueta);
+                    using (GraphicsPath quadro = Arredondado(264, 288, 216, 216, 44)) g.DrawPath(pena, quadro);
+                    using (SolidBrush cheio = new SolidBrush(icone))
+                        g.FillPolygon(cheio, new PointF[] { new PointF(342, 316), new PointF(398, 316), new PointF(398, 382), new PointF(442, 382), new PointF(370, 470), new PointF(298, 382), new PointF(342, 382) });
+                    g.Restore(antes);
                 } else if (Tipo == 3) {
                     float d = 4.3f * k;
                     g.DrawLine(pena, cx - d, cy - d, cx + d, cy + d); g.DrawLine(pena, cx - d, cy + d, cx + d, cy - d);
@@ -403,6 +444,19 @@ $btnGirar.Add_Click({
     }
 })
 $btnGirar.Handle | Out-Null
+
+# O botão de carga: aplica um backup ou banco pronto no EqM Móvel instalado no aparelho. Tudo acontece no Carga.ps1, à parte: perguntas, cópia
+# e erros são dele, e este laço não pode parar para esperar.
+$btnCarga = New-Object InForma.BotaoBarra
+$btnCarga.Tipo = 4
+$btnCarga.Rotular("Aplicar uma carga no EqM Móvel`nEscolha um backup (.zip) ou um banco (.db) com a pasta Anexos")
+$btnCarga.Add_Click({
+    try {
+        Start-Process -FilePath (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -WindowStyle Hidden `
+            -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$PSScriptRoot\Carga.ps1`"")
+    } catch { Write-Log "Carga.ps1 não iniciou: $($_.Exception.Message)" 'AVISO'; $btnCarga.Piscar($false) }
+})
+$btnCarga.Handle | Out-Null
 
 $ov = New-Object InForma.AreaClique
 $ov.Rotular('Abrir o painel do emulador')
@@ -535,7 +589,7 @@ function Update-Passeio($Principal, $Rm, [double]$K) {
     if (-not $script:Anel.Visible) { $script:Anel.Show() }
     if (-not $script:Balao.Visible) { $script:Balao.Show() }
     # Ordem na pilha: balão, anel e só então os botões (a cada chamada a janela vai para logo acima da principal, então o primeiro fica no topo).
-    foreach ($z in @($script:Balao, $script:Anel, $btnFechar, $btn, $btnPrint, $btnGirar)) { if ($z.Visible) { [InForma.Janelas]::ColocarAcima($z.Handle, $Principal) } }
+    foreach ($z in @($script:Balao, $script:Anel, $btnFechar, $btn, $btnPrint, $btnGirar, $btnCarga)) { if ($z.Visible) { [InForma.Janelas]::ColocarAcima($z.Handle, $Principal) } }
 }
 
 try {
@@ -559,6 +613,7 @@ try {
             foreach ($bb in @($btn, $btnFechar)) { if ($bb.Visible) { $bb.Hide() } }
             if ($btnPrint.Visible) { $btnPrint.Hide() }
             if ($btnGirar.Visible) { $btnGirar.Hide() }
+            if ($btnCarga.Visible) { $btnCarga.Hide() }
             if ($ov.Visible) { $ov.Hide() }
             Hide-Passeio
             continue
@@ -590,9 +645,9 @@ try {
             $y = $rm.T - $btn.Lado - [int](4 * $k)
             if ($y -lt $area.Top) { $y = $rm.T + [int](15 * $k); $ancora = $rm.R - [int](64 * $k) }
         }
-        # da direita para a esquerda: X, engrenagem, print, girar
+        # da direita para a esquerda: X, engrenagem, print, girar, carga
         $x = $ancora
-        foreach ($bb in @($btnFechar, $btn, $btnPrint, $btnGirar)) {
+        foreach ($bb in @($btnFechar, $btn, $btnPrint, $btnGirar, $btnCarga)) {
             $x -= $bb.Width
             if ($bb.Left -ne $x -or $bb.Top -ne $y) { $bb.SetBounds($x, $y, $bb.Width, $bb.Height) }
             if (-not $bb.Visible) { $bb.Show() }
@@ -620,7 +675,7 @@ try {
         # janela custa uns milissegundos, então: na primeira volta e depois a cada ~1 s. O ponto é no topo da janela, na coluna do botão.
         if ($script:Volta % 8 -eq 0) {
             $larg = $rm.R - $rm.L
-            $todos = @($btnPrint, $btn, $btnGirar, $btnFechar)
+            $todos = @($btnPrint, $btn, $btnGirar, $btnFechar, $btnCarga)
             $xs = [int[]]@($todos | ForEach-Object { [Math]::Max(0, [Math]::Min($larg - 1, ($_.Left + [int]($_.Width / 2)) - $rm.L)) })
             $cores = [InForma.Janelas]::CoresDaMoldura($principal, $xs, [int](10 * $k))
             for ($n = 0; $n -lt $todos.Count; $n++) { $todos[$n].Moldura($cores[$n]) }
@@ -633,6 +688,7 @@ finally {
     $ov.Dispose()
     $btnFechar.Dispose()
     $btnGirar.Dispose()
+    $btnCarga.Dispose()
     $btnPrint.Dispose()
     $btn.Dispose()
     try { $script:Mutex.ReleaseMutex() } catch { }

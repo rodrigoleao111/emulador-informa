@@ -83,7 +83,8 @@ Como funciona: o emulador só lê skins em formato próprio (imagem + arquivo `l
 - **Serrilhado claro nas quinas** (investigado em 18/12/2026): o emulador redimensiona a moldura para caber na tela (nesta máquina, 1408 → 1321 px, escala 0,938, definida por `window.scale = -1` no `emulator-user.ini`) e mistura os pixels de borda com um fundo claro, de modo que qualquer pixel de **alfa parcial** na borda do PNG virava um ponto claro. O gerador agora desenha a borda externa **sem antialiasing** (só alfa 0 ou 255) e grava a cor do contorno nos pixels transparentes (`InForma.PngUtil`): os pontos caíram de dezenas de linhas para poucos pixels isolados, mas **não zeraram**, porque o redimensionamento do próprio emulador ainda cria pixels parciais. Fixar `window.scale = 1.0` não resolve: a janela sobe para 1729x1140 (o fator de DPI do emulador não é 1:1). Não adianta escurecer ou clarear a borda: o ponto claro sai da mistura com o fundo, não da cor da moldura.
 - **Botões de ação na moldura (◁ ○ □):** a skin `azul-informa` os desenha na faixa de baixo e o `layout` os declara como botões do aparelho (`back`, `home`, `app-switch`), então funcionam de verdade, mesmo com a barra lateral escondida. Testado com clique real do mouse: "início" tira o Configurações da frente, "voltar" fecha a tela e "recentes" abre a visão de apps recentes. **Toda skin gerada (preta, prata, azul) os tem por padrão**; o campo `botoes` do `skin.json` só ajusta tamanho e cor (ver `docs\criar-skin.md`). A "sem moldura" não tem onde desenhá-los: usa a barra lateral do emulador.
 - **Botão da barra que não recebia clique (corrigido):** a primeira versão tornava o botão "dono" (owned window) da janela do emulador, que é de outro processo. Com isso o Windows entregava mensagens sintéticas (`SendMessage`) mas **não** o mouse de verdade: o teste automático passava e o clique do usuário não fazia nada. Só apareceu repetindo o teste com clique real (`mouse_event`) e bissectando o script. Hoje o botão não tem dono e a ordem de empilhamento é refeita a cada volta (`SetWindowPos` logo acima do emulador). Moral: teste de interface com mensagem não prova que o clique real funciona.
-- **Botão do tamanho fixo:** a versão anterior virava uma pílula com o rótulo ao passar o mouse (a janela mudava de tamanho e posição); hoje o tamanho é fixo e o rótulo é uma dica (ToolTip).
+- **Botão do tamanho fixo:** a versão anterior virava uma pílula com o rótulo ao passar o mouse (a janela mudava de tamanho e posição); hoje o tamanho é fixo e o rótulo é um balão que aparece quando o mouse para no botão.
+- **O balão automático do `ToolTip` (`SetToolTip`) nunca aparecia nestes botões**, nem com `ShowAlways` (conferido com o mouse parado sobre eles): as janelas não são ativadas. A classe `Dica` do `Barra.ps1` conta o tempo e chama o `Show` do `ToolTip`.
 - **Com dois emuladores abertos o `adb` sem `-s` fica ambíguo.** Em testes, abra o segundo em outra porta (`-ports`) e use `adb -s`.
 - **Janela sem barra de título (com moldura):** `DwmGetWindowAttribute(CAPTION_BUTTON_BOUNDS)` falha, e o `Barra.ps1` põe o botão sobre a moldura, afastado do canto arredondado.
 - **Não testado:** moldura em tela com escala de Windows diferente de 100%, mover a janela com a barra escondida em monitor com escala diferente, e PC fraco real.
@@ -110,7 +111,7 @@ Na primeira abertura de cada aparelho (e de novo depois de "Restaurar aparelho")
 
 ## Fileira de botões acima da janela (a partir da 1.3.0)
 
-O `Barra.ps1` põe quatro botões pequenos acima da janela do emulador, alinhados à direita. Da direita para a esquerda: **X** (fecha o emulador), **engrenagem** (configurações do emulador), **câmera** (print, seção própria) e **girar** (seção própria). A barra lateral do emulador (imagem com ligar, volume, câmera, rotação, voltar, início e "...") fica sempre escondida; o botão que a mostrava e a opção da tela Aparência foram retirados, e a preferência `EsconderBarra` do `preferencias.json` é ignorada.
+O `Barra.ps1` põe cinco botões pequenos acima da janela do emulador, alinhados à direita. Da direita para a esquerda: **X** (fecha o emulador), **engrenagem** (configurações do emulador), **câmera** (print, seção própria), **girar** (seção própria) e **carga** (seção própria). A barra lateral do emulador (imagem com ligar, volume, câmera, rotação, voltar, início e "...") fica sempre escondida; o botão que a mostrava e a opção da tela Aparência foram retirados, e a preferência `EsconderBarra` do `preferencias.json` é ignorada.
 
 **Visual.** Cada botão é uma janela com transparência por pixel (borda arredondada suave). O fundo é da cor da moldura da janela, lida ao vivo (a cada ~1 s, por `PrintWindow` só da janela do emulador, no topo dela, na coluna de cada botão; acompanha o degradê e a troca de skin), e o ícone é branco ou preto, o que contrastar mais (luminância 0,179, o ponto em que os dois contrastam igual). Com o mouse em cima o fundo clareia 16% (ou escurece, em moldura clara), e o X fica vermelho como o de qualquer janela. Os ícones ficam um pouco apagados em repouso.
 
@@ -139,6 +140,32 @@ Um botão da fileira, à esquerda do de câmera, põe o aparelho em pé (vertica
 **A janela não passa do monitor.** Em pé o tablet fica bem mais alto (cerca de 1030 px contra 700), e num monitor de 1080p ele passaria da borda de baixo e deixaria os botões, que ficam acima da janela, fora da tela. Sempre que a orientação da janela muda (pelo meu botão ou pelo de girar da barra lateral do emulador) o `Barra.ps1` espera o emulador terminar de redimensionar e chama `Set-JanelaNaTela`: se a janela, mais o espaço dos botões em cima (40 px), não couber na área útil do monitor onde ela está (sem a barra de tarefas), reduz na mesma proporção (o emulador exige a proporção da tela) e depois a puxa para dentro dos quatro lados. Só reduz, nunca amplia, e não mexe em janela que já cabe. Cada ajuste vai para o registro (`janela ajustada ao monitor: ...`). O emulador perde uns 2 px de tamanho a cada giro (arredondamento dele, visto em quatro giros seguidos); não corrigi.
 
 **Testado em 21/12/2026** no tablet real: giro nos dois sentidos pelo script (0 ↔ 90, e o pedido repetido não faz nada), quatro giros seguidos com a janela sempre dentro da área útil (monitor de 1920x1032), e o ajuste com um monitor simulado de 1000x900 (a janela em pé reduziu de 673x1022 para 563x854 e subiu para dar espaço aos botões), ícones nos dois estados conferidos no bitmap. **Não testado:** o clique no botão de verdade (o app do Claude cobria a região na hora do teste), o celular, um segundo monitor com escala diferente e girar com a janela minimizada.
+
+## Botão de carga: aplicar um backup ou banco pronto no EqM Móvel (ainda sem release)
+
+O quinto botão da fileira (uma pasta com folhas e uma seta para baixo, à esquerda do de girar) coloca no EqM Móvel do aparelho uma carga que já existe, sem servidor e sem Carga Inicial. O caminho para a pessoa:
+
+1. **Qual app.** Procura os pacotes `com.informa.eqmmovel` e `com.informa.eqmmovel.<cliente>`. Nenhum: abre uma janela com o botão **Escolher o .apk**, instala o arquivo escolhido (`adb install -t`, que aceita também o `.apk` de depuração) e segue para o passo 2. Mais de um: pergunta qual, mostrando o nome e a versão.
+2. **Qual arquivo**, no seletor do Windows: o **`.zip`** de backup que o próprio app gera, ou o **`.db`** solto. Com o `.db`, a pasta `Anexos` ao lado dele vai junto; se não houver, pergunta se a pessoa quer apontar uma ou aplicar só o banco.
+3. **Substituir?** Só pergunta se o app já tem banco ou anexos.
+4. Copia, fecha o app se estiver aberto, troca e abre o app escolhido.
+
+**Como.** O clique abre o `Carga.ps1` num processo à parte (o laço do `Barra.ps1` não pode esperar uma cópia); a lógica sem janela está no `carga-logica.ps1`. O destino é `/sdcard/Android/data/<app>/files`, que o adb alcança sem root. A carga nova sobe inteira para `.carga-nova`, na mesma pasta, e é conferida (tamanho do banco e número de anexos). Só então o app é fechado e a troca é feita, apagando e renomeando: uma falha na cópia não toca no que está no aparelho. Junto com o banco antigo saem o `-wal`, o `-shm` e o `-journal` dele. **Se a carga nova não tem anexos, os do aparelho ficam.**
+
+**O caminho dos anexos é ajustado para o app escolhido.** O banco guarda o caminho completo de cada foto, com o nome do app em que ela foi tirada (`/storage/emulated/0/Android/data/com.informa.eqmmovel.<cliente>/files/Anexos/...`). Numa carga de outro cliente, o app procuraria as fotos na pasta errada. Antes do envio, o `carga-logica.ps1` troca na tabela `ANEXO` a parte do caminho que aponta para outro app; o que já aponta para o app de destino, ou está fora de `files/Anexos`, fica igual. Isso é feito **numa cópia temporária: o arquivo escolhido nunca é alterado**. O SQLite usado é o do próprio Windows 10 e 11 (`winsqlite3.dll`). Se o ajuste falhar, a carga é aplicada assim mesmo e uma mensagem avisa que as fotos podem não abrir. O registro mostra `caminhos_ajustados=N`.
+
+**A senha do `.zip`** é o último bloco do nome (`eqmmovel_backup_<data>_<hora>_<origem>_<id do aparelho>.zip`); o ` (1)` que o navegador acrescenta é ignorado. Arquivo renomeado não abre, e a mensagem explica. O registro não leva o nome do arquivo, porque ele contém a senha.
+
+**Armadilhas deste recurso:**
+- **O zip é AES-256 (formato WinZip), que nem o Windows nem o .NET Framework abrem.** O `carga-logica.ps1` lê o formato em C#, em vez de embutir um 7-Zip no pacote. O HMAC de cada arquivo é conferido, então backup cortado ou danificado é recusado em vez de virar um banco corrompido.
+- **O app recém-instalado não tem a pasta `files`, e abri-lo não basta para criá-la** (esperei 40 s na tela de Carga Inicial). O adb a cria; na abertura seguinte o Android passa a pasta para o app.
+- **Para abrir o app o script usa `am start`** com a tela que o `cmd package resolve-activity` devolve, e não o `monkey`, que tem fama de mexer na rotação automática (não conferido aqui).
+- **`run-as` não serve para conferir a permissão de escrita:** o Android nega a ele o armazenamento externo mesmo quando o app consegue.
+
+**Limitações conhecidas:**
+- A versão do banco não é conferida: quem trata disso é o app, que migra um banco mais antigo ao abrir.
+
+**Testado em 22/12/2026** num tablet descartável, com o EqM Móvel 2025.4 (o APK Android 16) e um segundo app, de outro cliente, disparando o botão com clique real do mouse: nenhum app instalado (cancelar, desistir no seletor, arquivo que não é `.apk`, e instalar um `.apk` numa pasta com acento e seguir até a carga aplicada); `.db` com `Anexos` em app nunca aberto; escolha entre os dois apps; `.zip` com senha, inclusive com ` (1)` no nome; responder Não e Sim à substituição; só o banco, com outro nome e em pasta com acento; `.zip` de 128 MB com 85 anexos (menos de 20 s); `.zip` renomeado; e arquivo que não é banco. O app de produção abriu com a equipe de cada carga e gravou no banco (migrou o schema). O leitor de zip abriu 11 backups reais. **Ajuste do caminho**, testado no mesmo dia: um `.db` com 8 fotos e um `.zip` com 5, cada um do app de um cliente, aplicados no EqM Móvel padrão; depois da carga, todos os caminhos do banco do aparelho apontavam para arquivos que existem lá, e o `.db` original ficou idêntico. **Não testado:** ver a foto aberta na tela do app, o celular, entrar no app com usuário e senha, tirar uma foto depois da carga, escolher a pasta `Anexos` à mão e PC fraco.
 
 ## Enviar arquivos para o aparelho: arrastar para a janela (já funciona, sem código nosso)
 
@@ -175,12 +202,14 @@ Na primeira instalação, uma janela de boas-vindas explica o emulador enquanto 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File testes\apresentacao.testes.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File testes\passeio.testes.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File testes\widgets.testes.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File testes\carga.testes.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\apresentacao.janela.testes.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\passeio.janelas.testes.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\apresentacao.processo.testes.ps1
 ```
 
-A primeira e a segunda são só lógica (56 e 32 casos); a terceira e a quarta desenham as janelas e testam as áreas de clique em várias escalas (39 e 20); a quinta abre o `Apresentacao.ps1` de verdade em pasta temporária, guiado por mensagens do Windows, e mostra janelas na tela por alguns segundos (20 casos). Para ver como ficou: `testes\ver-apresentacao.ps1` (`-Modo Completa|Novidades`, `-Escala`, `-CapturarEm`) e `testes\ver-passeio.ps1 -Saida <pasta>` (um PNG por balão).
+As quatro primeiras são só lógica (56, 32, 8 e 18 casos; a `widgets` e a `carga` são de outras seções); as duas seguintes desenham as janelas e testam as áreas de clique em várias escalas (39 e 20); a última abre o `Apresentacao.ps1` de verdade em pasta temporária, guiado por mensagens do Windows, e mostra janelas na tela por alguns segundos (20 casos). Para ver como ficou: `testes\ver-apresentacao.ps1` (`-Modo Completa|Novidades`, `-Escala`, `-CapturarEm`) e `testes\ver-passeio.ps1 -Saida <pasta>` (um PNG por balão).
 
 **Testado de ponta a ponta em 21/12/2026**, com o emulador real do tablet e uma instalação "espelho" no scratchpad (scripts copiados, `config.ps1` com a versão 1.3.0, junções para o `sdk` e o `avd` reais; apague as junções com `[IO.Directory]::Delete` ANTES de apagar o espelho, senão o `Remove-Item -Recurse` apaga o SDK de verdade): boas-vindas na primeira abertura, aceitar o passeio, o passeio inteiro com cliques reais (Próximo, Voltar, Concluir; eram seis balões na época do teste, hoje são oito: os da moldura e da quina ainda NÃO foram vistos com o emulador de verdade), Pular, fechar o emulador no meio e retomar, cancelar a abertura pelo "x" e o mutex (uma apresentação por vez). O painel foi aberto no espelho e o **Ver apresentação** clicado de verdade; o instalador foi testado com duas versões de teste (`/DAppGuid` próprio, `/SIMULAR=OK`, instaladas numa pasta temporária), conferindo a anotação da versão anterior.
 
@@ -210,7 +239,7 @@ O botão **Manutenção** do painel abre uma tela com três cartões: Liberar es
 
 1. **Conteúdo da apresentação:** se a versão tem novidade visível, acrescente os passos em `recursos\apresentacao\passos.json` com `desde` igual à versão nova (e aprove os textos). Sem novidade visível, nada a fazer: quem atualizar não vê nada e a versão é gravada em silêncio.
 2. Suba `Versao` em `scripts\config.ps1`.
-3. Rode as cinco suítes de `testes\` (comandos na seção da apresentação). Todas devem terminar com "Todos os N casos passaram".
+3. Rode as sete suítes de `testes\` (comandos na seção da apresentação). Todas devem sair com código 0.
 4. Rode `.\build.ps1`. Ele confere o `passos.json` (erro para o build, aviso só avisa) e gera `dist\Instalar-Emulador-InForma-<versão>.exe` e o `.sha256`. Anote o hash que ele imprime.
 5. Crie o release com a tag `v<versão>` anexando o `.exe` e o `.sha256` de `dist\`. O corpo começa com a lista de novidades sob um título e traz "Como atualizar" sob outro (é o que o site lê). Pelo `gh`: `gh release create v1.3.0 dist\Instalar-Emulador-InForma-1.3.0.exe dist\Instalar-Emulador-InForma-1.3.0.exe.sha256 --title "1.3.0" --notes-file notas.md`.
 6. Confira a página de download e, numa instalação anterior, a pergunta "Atualizar agora?". Quem abrir o emulador depois disso recebe a pergunta.
@@ -293,7 +322,9 @@ Os `.ico` são instalados em `{app}\icones`, então existem desde o momento em q
 | `scripts\manutencao.ps1` | Lógica da manutenção, sem janela: itens de limpeza, `Invoke-Limpeza`, relatório de suporte, troca de dados pessoais |
 | `scripts\tela-manutencao.ps1` | As telas "Manutenção" e "Liberar espaço" |
 | `scripts\Relatorio.ps1` | Gera o `.zip` do relatório de suporte (roda oculto, chamado pela tela Manutenção) |
-| `scripts\Barra.ps1` | Roda em toda abertura, oculto: mantém a barra lateral do emulador escondida, põe a área clicável do painel na moldura e a fileira de botões acima da janela (fechar, configurações, print e girar); também conduz o passeio pelos botões |
+| `scripts\Barra.ps1` | Roda em toda abertura, oculto: mantém a barra lateral do emulador escondida, põe a área clicável do painel na moldura e a fileira de botões acima da janela (fechar, configurações, print, girar e carga); também conduz o passeio pelos botões |
+| `scripts\Carga.ps1` | Aplica um backup ou banco pronto no EqM Móvel do aparelho (aberto pelo botão de carga): perguntas, cópia e troca |
+| `scripts\carga-logica.ps1` | Sem janela: a senha no nome, o leitor do `.zip` com AES, a lista de apps e os comandos do aparelho |
 | `scripts\Apresentacao.ps1` | A janela de boas-vindas e novidades (aberta pelo `Iniciar.ps1`; `-Rever` para o botão do painel) |
 | `scripts\apresentacao-logica.ps1` | Sem janela: quem vê o quê, estado, páginas, recado do passeio, conferência do conteúdo |
 | `scripts\apresentacao-janela.ps1` | A janela das páginas |
@@ -308,7 +339,7 @@ Os `.ico` são instalados em `{app}\icones`, então existem desde o momento em q
 | `recursos\fundos\` | Papéis de parede (`tablet.png`, `celular.png`), o aplicador (`aplicar-fundo.jar`, `AplicarFundo.java`), o do idioma (`aplicar-idioma.jar`, `AplicarIdioma.java`) e os scripts que os geram e compilam |
 | `recursos\apresentacao\passos.json` | O conteúdo da apresentação (janelas e balões) |
 | `recursos\licenca.txt` | Texto da tela de aceite |
-| `testes\` | Testes da apresentação e do passeio, e scripts para ver o resultado. Não vão no instalador |
+| `testes\` | Testes da apresentação, do passeio, dos widgets e da carga, e scripts para ver o resultado. Não vão no instalador |
 | `recursos\icones\` | PNGs de origem e os `.ico` gerados |
 
 ## Armadilhas que já custaram tempo
