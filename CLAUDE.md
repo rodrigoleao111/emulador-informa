@@ -8,7 +8,7 @@ Pacote Windows que instala o emulador oficial do Android (AVD do Google) sem And
 
 O repositório é **público**: nada de regra interna do EqM, credencial ou dado de cliente aqui.
 
-O `README.md` é a documentação de referência: uma seção por recurso, com o porquê das decisões, o que foi testado, o que **não** foi, e "Armadilhas que já custaram tempo". Leia a seção do recurso antes de mexer nele e atualize-a junto com a mudança. `docs/ideias.md` é a lista viva de melhorias, com status.
+O `README.md` é a documentação de referência: uma seção por recurso, com o porquê das decisões, o que foi testado, o que **não** foi, e "Armadilhas que já custaram tempo". Leia a seção do recurso antes de mexer nele e atualize-a junto com a mudança. `docs/ideias.md` é a lista viva de melhorias: as abertas por tema e, no fim, as já feitas por versão.
 
 ## Comandos
 
@@ -66,8 +66,18 @@ Estado em `home\`: `<passo>-<AVD>.ok` marca um passo de primeira abertura (anima
 
 ## Apresentação e novidades
 
-O conteúdo fica em `recursos\apresentacao\passos.json` (formato e limites na seção da apresentação no README). Versão com novidade visível ganha passos com `desde` igual a ela; o build falha se o arquivo tiver erro, inclusive `desde` maior que `$Cfg.Versao`. Alvo novo de balão precisa entrar em `$script:AlvosDaApresentacao` (`apresentacao-logica.ps1`) e em `Get-AlvoDoPasseio` (`Barra.ps1`).
+**Todo release leva a apresentação dos recursos novos e das correções, para quem atualiza e para quem instala do zero.** Ao preparar uma versão, faça isso sem esperar o usuário pedir, antes de gerar o instalador final:
+
+1. Levante o que mudou desde a última tag (`git fetch --tags`, porque o `gh` cria a tag só no GitHub, e `git log v<anterior>..HEAD`) e separe o que a pessoa vê ou faz diferente, recursos **e** correções.
+2. Para cada item, crie em `recursos\apresentacao\passos.json` um passo `janela` com `desde` igual à versão nova e, se há botão ou área nova na tela, também um passo `balao` que aponte para ele.
+3. Escreva um texto só que sirva aos dois públicos. Quem atualiza vê só os passos novos (resumo, páginas e balões); quem instala do zero vê o arquivo inteiro, na ordem dele. Diga como o recurso funciona hoje, sem "corrigimos" nem "agora", e corrija os passos antigos que a versão deixou desatualizados.
+4. Confira as duas visões com `testes\ver-apresentacao.ps1`: `-Modo Novidades -Base <versão anterior>` e `-Modo Completa`. Com balão novo, também `testes\ver-passeio.ps1 -Saida <pasta>`.
+5. Mostre os textos ao usuário e espere a aprovação antes de publicar.
+
+Correção que ninguém percebe na tela vai só para as notas do release. Se a versão inteira for assim, avise o usuário de que ela sai sem apresentação, em vez de pular em silêncio.
+
+O formato e os limites do `passos.json` estão na seção da apresentação no README. O build falha se o arquivo tiver erro, inclusive `desde` maior que `$Cfg.Versao`, e só avisa quando nenhum passo é da versão nova: não ignore esse aviso. Alvo novo de balão precisa entrar em `$script:AlvosDaApresentacao` (`apresentacao-logica.ps1`) e em `Get-AlvoDoPasseio` (`Barra.ps1`).
 
 ## Publicar versão
 
-A versão existe só em `$Cfg.Versao` (`scripts\config.ps1`). O passo a passo está no README, em "Como publicar uma versão nova". O release precisa da tag `v<versão>` com o `.exe` **e** o `.sha256` de `dist\`: as instalações descobrem a versão pelo redirecionamento de `/releases/latest` e só executam o instalador se o hash conferir. A página de download (`docs\index.html`, GitHub Pages) lê do mesmo release a versão, o link e as notas (só a primeira seção com título do corpo). Publicar um release faz todas as instalações oferecerem a atualização na próxima abertura.
+A versão existe só em `$Cfg.Versao` (`scripts\config.ps1`). O passo a passo está no README, em "Como publicar uma versão nova"; a apresentação (seção acima) faz parte dele e não é opcional. O release precisa da tag `v<versão>` com o `.exe` **e** o `.sha256` de `dist\`: as instalações descobrem a versão pelo redirecionamento de `/releases/latest` e só executam o instalador se o hash conferir. A página de download (`docs\index.html`, GitHub Pages) lê do mesmo release a versão, o link e as notas (só a primeira seção com título do corpo). Publicar um release faz todas as instalações oferecerem a atualização na próxima abertura.
