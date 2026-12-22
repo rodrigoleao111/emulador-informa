@@ -468,78 +468,6 @@ function Get-ArvoreDaTela($P) {
     try { $d = New-Object Xml.XmlDocument; $d.LoadXml($txt.Substring($i)); $d } catch { $null }
 }
 
-# Centro (X, Y) de um atributo bounds do uiautomator ("[l,t][r,b]"), ou $null.
-function Get-CentroDosLimites([string]$Limites) {
-    if ($Limites -match '\[(\d+),(\d+)\]\[(\d+),(\d+)\]') {
-        @{ X = [int](([int]$Matches[1] + [int]$Matches[3]) / 2); Y = [int](([int]$Matches[2] + [int]$Matches[4]) / 2) }
-    }
-}
-
-# Tira os widgets que o Pixel Launcher já traz na tela inicial (relógio, Calendar...), em todas as páginas. O launcher não deixa o adb
-# mexer nos favoritos dele sem root, então o gesto é o mesmo de uma pessoa: segurar o widget, arrastar até "Remove" (que só aparece
-# durante o arrasto, no topo; é procurado na própria tela, sem coordenada fixa) e soltar. Os widgets são achados na árvore da tela
-# pela classe (LauncherAppWidgetHostView), então não depende de qual widget a imagem traz. Só mexe em widgets: o "At a glance" (a data
-# no topo) é outra coisa e este gesto não o remove. Devolve $true se, depois de olhar todas as páginas, não sobrou widget.
-function Remove-WidgetsDaTelaInicial($P) {
-    $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-    try {
-        $sobrou = 0
-        & $P.Adb shell input keyevent KEYCODE_HOME 2>&1 | Out-Null
-        Start-Sleep -Seconds 2
-        for ($pagina = 0; $pagina -lt 3; $pagina++) {   # o launcher traz no máximo duas páginas; uma a mais por segurança
-            $falhas = 0
-            while ($falhas -lt 5) {
-                & $P.Adb shell input keyevent KEYCODE_HOME 2>&1 | Out-Null      # um toque que abriu algo (o "Sign in" do Calendar) não pode estragar a próxima tentativa
-                $d = Get-ArvoreDaTela $P
-                if (-not $d) { break }
-                $ws = @($d.SelectNodes("//node[contains(@class,'AppWidgetHostView')]"))
-                if ($ws.Count -eq 0) { break }
-                $w = $ws[0]
-                # Onde segurar: nunca no centro, que costuma cair num botão do widget (o "Sign in" do Calendar), onde o toque longo
-                # não inicia o arrasto e ainda vira um clique. Começa pelo canto superior esquerdo e varia a cada falha.
-                $c = $null
-                if ($w.GetAttribute('bounds') -match '\[(\d+),(\d+)\]\[(\d+),(\d+)\]') {
-                    $l = [int]$Matches[1]; $tp = [int]$Matches[2]; $rt = [int]$Matches[3]; $bt = [int]$Matches[4]
-                    $pontos = @(@(0.08, 0.08), @(0.5, 0.12), @(0.92, 0.08), @(0.08, 0.92), @(0.92, 0.92))
-                    $f = $pontos[$falhas % $pontos.Count]
-                    $c = @{ X = [int]($l + ($rt - $l) * $f[0]); Y = [int]($tp + ($bt - $tp) * $f[1]) }
-                }
-                if (-not $c) { break }
-                # Segura (o launcher só inicia o arrasto depois de ~0,5 s parado), sobe em passos e procura o alvo "Remove".
-                & $P.Adb shell input motionevent DOWN $c.X $c.Y 2>&1 | Out-Null
-                Start-Sleep -Milliseconds 1400
-                foreach ($k in 1..5) { & $P.Adb shell input motionevent MOVE $c.X ([int]($c.Y - ($c.Y - 60) * $k / 5)) 2>&1 | Out-Null; Start-Sleep -Milliseconds 100 }
-                $t = Get-ArvoreDaTela $P
-                $alvo = $null
-                if ($t) { $alvo = $t.SelectSingleNode("//node[@text='Remove' or @content-desc='Remove' or @text='Remover' or @content-desc='Remover']") }
-                $a = if ($alvo) { Get-CentroDosLimites $alvo.GetAttribute('bounds') } else { $null }
-                if ($a) {
-                    foreach ($k in 1..3) { & $P.Adb shell input motionevent MOVE ([int]($c.X + ($a.X - $c.X) * $k / 3)) ([int](60 + ($a.Y - 60) * $k / 3)) 2>&1 | Out-Null; Start-Sleep -Milliseconds 100 }
-                    & $P.Adb shell input motionevent UP $a.X $a.Y 2>&1 | Out-Null
-                } else {
-                    # Sem alvo: o arrasto não começou. Solta fora do widget (no topo) para não virar clique nele.
-                    & $P.Adb shell input motionevent UP $c.X 60 2>&1 | Out-Null
-                }
-                Start-Sleep -Milliseconds 1500
-                $d2 = Get-ArvoreDaTela $P
-                $depois = if ($d2) { @($d2.SelectNodes("//node[contains(@class,'AppWidgetHostView')]")).Count } else { $ws.Count }
-                if ($depois -lt $ws.Count) { $falhas = 0 } else { $falhas++ }
-            }
-            # Sobrou widget nesta página (não saiu em 6 tentativas)?
-            $d = Get-ArvoreDaTela $P
-            if ($d -and $d.SelectSingleNode("//node[contains(@class,'AppWidgetHostView')]")) { $sobrou++ }
-            # Próxima página: arrasta da direita para a esquerda, pelo meio da tela (na última página nada muda).
-            $tam = if ($d) { Get-CentroDosLimites ($d.SelectSingleNode('//node').GetAttribute('bounds')) } else { $null }
-            if (-not $tam) { break }
-            & $P.Adb shell input swipe ([int]($tam.X * 1.7)) $tam.Y ([int]($tam.X * 0.3)) $tam.Y 250 2>&1 | Out-Null
-            Start-Sleep -Seconds 1
-        }
-        & $P.Adb shell input keyevent KEYCODE_HOME 2>&1 | Out-Null
-        return ($sobrou -eq 0)
-    }
-    finally { $ErrorActionPreference = $antes }
-}
-
 # Espera o launcher carregar a tela inicial (a área de trabalho e os ícones da base na árvore da tela). Logo depois do boot ela ainda
 # está vazia, e "não achei widget" seria um falso negativo. Devolve $true se carregou dentro do prazo.
 function Wait-LauncherPronto($P, [int]$Segundos = 60) {
@@ -553,9 +481,27 @@ function Wait-LauncherPronto($P, [int]$Segundos = 60) {
     $false
 }
 
+# Pacotes donos dos widgets que estão na tela, a partir do texto de `dumpsys appwidget`. Só a seção "Widgets:" (os colocados); a
+# "Providers:" lista todos os que existem. O launcher fica de fora: desativá-lo deixaria o aparelho sem tela inicial.
+function Get-DonosDosWidgets([string]$Dumpsys) {
+    $secao = [regex]::Match($Dumpsys, '(?ms)^Widgets:(.*?)(?=^Hosts:|\z)').Groups[1].Value
+    @([regex]::Matches($secao, 'provider=ProviderId\{[^\r\n]*?cmp:ComponentInfo\{([^/}]+)/') |
+        ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -notmatch 'launcher' } | Sort-Object -Unique)
+}
+
+# Os mesmos donos, lidos do aparelho. $null = não deu para ler (diferente de lista vazia, que é "não há widget").
+function Read-DonosDosWidgets($P) {
+    $texto = (& $P.Adb shell dumpsys appwidget 2>$null) -join "`n"
+    if ($texto -notmatch '(?m)^Widgets:') { return $null }
+    $donos = @(Get-DonosDosWidgets $texto)
+    , $donos
+}
+
 # Deixa a tela inicial do Android limpa: sem os widgets que o launcher traz (relógio, Calendar) e com o "At a Glance" (clima e
 # eventos) desligado. O "At a Glance" é a configuração secure/smartspace=0, a mesma que o interruptor das Home settings grava
 # (o launcher relê ao reiniciar). A data que fica no topo é a parte mínima dele, que o Pixel Launcher não deixa esconder.
+# Não há comando do adb que apague um widget, mas o launcher descarta os de um app desativado e não os traz de volta quando ele é
+# reativado. Por isso os apps donos são desativados e reativados num comando só, que roda inteiro dentro do aparelho.
 # Devolve $true se o launcher carregou e não sobrou widget; senão $false e quem chamou tenta de novo na próxima abertura.
 function Set-TelaInicialLimpa($P) {
     $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
@@ -563,8 +509,16 @@ function Set-TelaInicialLimpa($P) {
         & $P.Adb shell settings put secure smartspace 0 2>&1 | Out-Null
         if (-not (Wait-LauncherPronto $P 60)) { return $false }
         Start-Sleep -Seconds 4          # os widgets são ligados à tela um instante depois do resto
-        $ok = Remove-WidgetsDaTelaInicial $P
-        try { "$(Get-Date -Format 's') widgets : $ok" | Add-Content -Path (Join-Path $P.Logs 'fundo.log') -Encoding UTF8 } catch { }
+        $donos = Read-DonosDosWidgets $P
+        $apps = @($donos) -join ', '
+        if ($donos) {
+            $comando = @($donos | ForEach-Object { "pm disable-user --user 0 $_" }) + 'sleep 2' + @($donos | ForEach-Object { "pm enable $_" })
+            & $P.Adb shell ($comando -join '; ') 2>&1 | Out-Null
+            Start-Sleep -Seconds 2
+            $donos = Read-DonosDosWidgets $P
+        }
+        $ok = ($null -ne $donos -and @($donos).Count -eq 0)
+        try { "$(Get-Date -Format 's') widgets : $ok ($apps)" | Add-Content -Path (Join-Path $P.Logs 'fundo.log') -Encoding UTF8 } catch { }
         return $ok
     }
     finally { $ErrorActionPreference = $antes }

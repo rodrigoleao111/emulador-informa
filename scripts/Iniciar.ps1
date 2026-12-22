@@ -212,14 +212,13 @@ try {
                         if (Set-FundoDeTela $P $Perfil) { New-Item -ItemType File -Force $marcaFundo | Out-Null; Write-Log 'papel de parede aplicado' }
                         else { Write-Log 'papel de parede NÃO aplicado (tenta de novo na próxima abertura)' 'AVISO' }
                     }
-                    # Tela inicial sem widgets, também uma vez por aparelho (o gesto de remover roda no próprio Android e leva ~1 min).
+                    # Tela inicial sem widgets, também uma vez por aparelho (desativa e reativa os apps donos dos widgets).
                     if (-not (Test-Path $marcaWidgets)) {
                         Set-TelaCarregando $tela 'Quase pronto...' 'Limpando a tela inicial do Android (só na primeira abertura).'
                         if (Set-TelaInicialLimpa $P) { New-Item -ItemType File -Force $marcaWidgets | Out-Null; Write-Log 'tela inicial limpa (sem widgets)' }
                         else { Write-Log 'widgets NÃO removidos (tenta de novo na próxima abertura)' 'AVISO' }
                     }
-                    # Idioma do Android em português, também uma vez por aparelho. Fica por último de propósito: o gesto dos widgets procura
-                    # o alvo "Remove" na tela e a troca de idioma recria o launcher.
+                    # Idioma do Android em português, também uma vez por aparelho. Fica depois dos widgets porque a troca de idioma recria o launcher.
                     if (-not (Test-Path $marcaIdioma)) {
                         Set-TelaCarregando $tela 'Quase pronto...' 'Colocando o Android em português (só na primeira abertura).'
                         if (Set-IdiomaDoAparelho $P) { New-Item -ItemType File -Force $marcaIdioma | Out-Null }
