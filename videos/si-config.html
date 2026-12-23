@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>EqM Intervenção: configurações</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <link rel="stylesheet" href="comum/app.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .nota { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="93.09" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="palco" class="clip cena" data-start="4.100" data-duration="82.211" data-track-index="0" data-track-kind="graphics" style="z-index: 3">
+        <div id="mundo" class="cam"><div id="mouse" class="abs cheio" style="z-index: 90"></div></div>
+      </section>
+      <section id="topo" class="clip cena" data-start="0" data-duration="86.311" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="85.761" data-duration="7.329" data-track-index="2" data-track-kind="graphics" style="z-index: 10"></section>
+      <audio id="som0" class="clip" src="comum/som/trilha-media.mp3" data-start="0.000" data-duration="93.09" data-track-index="11" data-volume="1"></audio>
+      <!-- sons -->
+      <audio id="som1" class="clip" src="comum/som/whoosh.mp3" data-start="4.161" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som2" class="clip" src="comum/som/click.mp3" data-start="9.004" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som3" class="clip" src="comum/som/click.mp3" data-start="12.433" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som4" class="clip" src="comum/som/click.mp3" data-start="17.919" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som5" class="clip" src="comum/som/click.mp3" data-start="33.004" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="35.747" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som7" class="clip" src="comum/som/click.mp3" data-start="39.176" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="41.919" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som9" class="clip" src="comum/som/click.mp3" data-start="46.033" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som10" class="clip" src="comum/som/click.mp3" data-start="48.776" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som11" class="clip" src="comum/som/click.mp3" data-start="52.204" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som12" class="clip" src="comum/som/click.mp3" data-start="54.490" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som13" class="clip" src="comum/som/click.mp3" data-start="57.004" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som14" class="clip" src="comum/som/click.mp3" data-start="59.290" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som15" class="clip" src="comum/som/click.mp3" data-start="61.576" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som16" class="clip" src="comum/som/click.mp3" data-start="65.919" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som17" class="clip" src="comum/som/click.mp3" data-start="79.176" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som18" class="clip" src="comum/som/whoosh.mp3" data-start="85.384" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script src="comum/app.js"></script>
+    <script>
+      const FIM = 37.5;
+      faixa({
+        linhas: ["Configurações"],
+        resumo: "As preferências do app, o idioma e os dados do aparelho.",
+        fim: FIM,
+        passos: [
+          [2, "Abra as Configurações", "Elas ficam no menu do alto da tela.", "Abrir"],
+          [6.6, "Cards expandidos", "As PTs abertas ou recolhidas na lista.", "Cards"],
+          [9.7, "Manter usuário logado", "Para não digitar o login toda vez.", "Login"],
+          [13.4, "Botão de navegação rápida", "Leva ao fim da lista e de volta ao começo.", "Navegar"],
+          [22, "Idioma", "Português, inglês ou espanhol.", "Idioma"],
+          [29.6, "Dados do aparelho", "Úteis na hora de falar com o suporte.", "Aparelho"],
+          [33.6, "Sair", "Para outra pessoa entrar no mesmo aparelho.", "Sair"],
+        ],
+      });
+      const { T, mostra, foco, inteiro, toca, escreve, anel } = celularDoApp("si/config", "l0");
+      const S = 0.78;
+
+      // 1. abrir
+      mouse(T.ponto(700, 900, 1080), b(2.7), 0.8, [1500, 1900]);
+      foco(600, b(2.8), S, 0.8);
+      toca(1013, 148, b(3.9), "a1");
+      aoLado("Toque nos três pontos e em Configurações.", b(4.05), b(6.2));
+      toca(752, 733, b(5.4), "g0");
+
+      // 2. cards
+      toca(1009, 430, b(7.8), "g1");
+      anel([25, 355, 1030, 150], b(8.1), b(9.4));
+      aoLado("Com a chave desligada, as PTs ficam recolhidas dentro de cada DGO.", b(7.1), b(9.5));
+
+      // 3. login
+      anel([25, 528, 1030, 150], b(9.9), b(11.1));
+      aoLado("Com a chave ligada, o app oferece entrar com o último login quando você abre de novo.", b(9.85), b(13.2));
+      mostra("c0", b(11.3), 0.3);
+      foco(1100, b(11.25), S);
+      mostra("g1", b(13.2), 0.3);
+      foco(600, b(13.1), S);
+
+      // 4. navegação
+      toca(1009, 799, b(14.4), "g2");
+      aoLado("Ligue e volte para a lista.", b(14.55), b(15.8));
+      toca(75, 148, b(15.6), "l1");
+      foco(1700, b(15.6) + 0.4, S);
+      aoLado("A seta para baixo vai ao fim da lista. A seta para cima volta.", b(16), b(19.2));
+      toca(92, 2204, b(17.1), "l2");
+      toca(92, 2204, b(18.3), "l3");
+      foco(900, b(18.3) + 0.45, S);
+      aoLado("Com os cards recolhidos, um toque abre as PTs só daquele DGO.", b(19.35), b(21.8));
+      toca(540, 1168, b(20.1), "l4");
+      toca(540, 1168, b(21.3), "l3");
+
+      // 5. idioma
+      toca(1013, 148, b(22.8), "l5");
+      toca(752, 733, b(23.8), "h3");
+      toca(540, 974, b(24.9), "h0");
+      foco(1200, b(24.9) + 0.35, S);
+      toca(82, 1141, b(25.9), "h1");
+      toca(778, 1459, b(26.9), "h2");
+      aoLado("A troca pede internet e uma nova carga de dados.", b(27), b(29.2));
+      anel([60, 1000, 960, 200], b(27.3), b(28.4));
+      toca(302, 1340, b(28.8), "h3");
+
+      // 6. aparelho
+      foco(1500, b(29.4), S);
+      anel([25, 1160, 1030, 530], b(30), b(31.6));
+      anel([918, 1570, 96, 96], b(31.8), b(33.3));
+      aoLado("Aqui estão a versão do app, o ambiente e o ID do dispositivo. O ícone copia o ID.", b(29.9), b(33.4));
+
+      // 7. sair
+      toca(540, 2032, b(34.6), "x0");
+      foco(1300, b(34.6) + 0.35, S);
+      aoLado("O app pede a confirmação e volta para a tela de login.", b(34.8), b(FIM) - 0.45);
+      cartaoFinal(b(FIM), { linhas: ["Treine no", "seu PC"], tam: 128, chamada: "Baixar o instalador para Windows", linha: "Windows 10 ou 11, 64 bits" });
+      window.__sons = SONS;
+      pronto();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>EqM Intervenção: programação diária</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <link rel="stylesheet" href="comum/app.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .nota { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="102.23" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="palco" class="clip cena" data-start="4.100" data-duration="91.354" data-track-index="0" data-track-kind="graphics" style="z-index: 3">
+        <div id="mundo" class="cam"><div id="mouse" class="abs cheio" style="z-index: 90"></div></div>
+      </section>
+      <section id="topo" class="clip cena" data-start="0" data-duration="95.454" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="94.904" data-duration="7.326" data-track-index="2" data-track-kind="graphics" style="z-index: 10"></section>
+      <audio id="som0" class="clip" src="comum/som/trilha-media2.mp3" data-start="0.000" data-duration="102.23" data-track-index="11" data-volume="1"></audio>
+      <!-- sons -->
+      <audio id="som1" class="clip" src="comum/som/whoosh.mp3" data-start="4.161" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som2" class="clip" src="comum/som/click.mp3" data-start="8.776" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som3" class="clip" src="comum/som/click.mp3" data-start="11.519" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som4" class="clip" src="comum/som/click.mp3" data-start="14.033" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som5" class="clip" src="comum/som/click.mp3" data-start="16.090" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="18.833" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som7" class="clip" src="comum/som/click.mp3" data-start="25.004" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="32.090" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som9" class="clip" src="comum/som/click.mp3" data-start="34.833" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som10" class="clip" src="comum/som/click.mp3" data-start="37.347" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som11" class="clip" src="comum/som/click.mp3" data-start="42.833" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som12" class="clip" src="comum/som/click.mp3" data-start="46.947" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som13" class="clip" src="comum/som/click.mp3" data-start="49.461" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som14" class="clip" src="comum/som/click.mp3" data-start="54.261" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som15" class="clip" src="comum/som/click.mp3" data-start="56.547" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som16" class="clip" src="comum/som/click.mp3" data-start="58.833" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som17" class="clip" src="comum/som/click.mp3" data-start="60.890" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som18" class="clip" src="comum/som/click.mp3" data-start="63.176" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som19" class="clip" src="comum/som/click.mp3" data-start="69.804" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som20" class="clip" src="comum/som/click.mp3" data-start="72.319" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som21" class="clip" src="comum/som/click.mp3" data-start="79.176" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som22" class="clip" src="comum/som/click.mp3" data-start="88.319" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som23" class="clip" src="comum/som/whoosh.mp3" data-start="94.527" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script src="comum/app.js"></script>
+    <script>
+      const FIM = 41.5;
+      faixa({
+        linhas: ["Programação", "diária"],
+        resumo: "Um horário para cada dia, no lugar de um período só.",
+        fim: FIM,
+        passos: [
+          [2, "Abra a Programação", "Ela é a terceira guia do DGO.", "Abrir"],
+          [9.1, "Troque para Diário", "Cada dia passa a ter começo e fim.", "Diário"],
+          [13.1, "Escolha os dias", "Toque no primeiro e no último.", "Dias"],
+          [17.2, "Fim de semana", "Você decide se o sábado entra.", "Sábado"],
+          [22.7, "Horário de um dia só", "O lápis muda aquele dia e mais nenhum.", "Horário"],
+          [29.6, "O mesmo horário em todos", "Replicar para todos troca o horário padrão.", "Replicar"],
+          [33.6, "Tire um dia", "A lixeira remove o dia da lista.", "Remover"],
+          [37.7, "Salve", "O período aparece dia por dia na guia.", "Salvar"],
+        ],
+      });
+      const { T, mostra, foco, inteiro, toca, escreve, anel } = celularDoApp("si/diaria", "l0");
+      const S = 0.78;
+
+      // 1. abrir
+      mouse(T.ponto(760, 1100, 1080), b(2.7), 0.8, [1500, 1900]);
+      foco(600, b(2.8), S, 0.8);
+      toca(540, 621, b(3.8), "a1");
+      aoLado("Toque no DGO e em Editar DGO.", b(3.95), b(6));
+      toca(540, 1593, b(5), "dg");
+      foco(700, b(5) + 0.35, S);
+      toca(717, 288, b(6.1), "eq");
+      toca(717, 288, b(7), "g0");
+      aoLado("O período atual tem dois dias seguidos.", b(7.1), b(8.45));
+      toca(540, 450, b(8.2), "g1");
+
+      // 2. diário
+      anel([330, 508, 250, 108], b(9.2), b(10.3));
+      aoLado("Contínuo é um período só, do primeiro ao último dia.", b(8.6), b(10.6));
+      toca(65, 548, b(10.9), "g2");
+      foco(1250, b(10.9) + 0.35, S);
+      anel([12, 1360, 1056, 475], b(11.4), b(12.9));
+      aoLado("Em Diário, o mesmo período vira uma lista de dias.", b(11.1), b(13));
+
+      // 3. dias
+      toca(280, 838, b(14), "g3");
+      foco(1350, b(14) + 0.35, S);
+      aoLado("O calendário marca o começo e o fim.", b(14.2), b(17.1));
+      toca(263, 1420, b(15.2), "g4");
+      toca(400, 1523, b(16.3), "g5");
+
+      // 4. sábado
+      aoLado("O dia riscado fica de fora. Aqui, sábado e domingo.", b(17.4), b(18.8));
+      toca(790, 1925, b(18.7), "g6");
+      anel([907, 1372, 92, 92], b(19), b(20.2));
+      aoLado("Em Exceto dom., o sábado entra.", b(18.95), b(20.6));
+      toca(290, 1925, b(20.5), "g7");
+      toca(836, 2062, b(21.6), "h0");
+      foco(1300, b(21.6) + 0.35, S);
+      aoLado("Sete dias, todos com o horário padrão.", b(21.8), b(23.5));
+
+      // 5. um dia
+      toca(850, 1725, b(23.7), "i0");
+      toca(958, 1811, b(24.7), "i1");
+      aoLado("Toque no relógio e escolha a hora. Neste dia, o serviço acaba às 12:00.", b(24), b(27.4));
+      toca(538, 1131, b(25.7), "i2");
+      toca(869, 1770, b(26.6), "i4");
+      toca(240, 1956, b(27.6), "j0");
+      anel([345, 1660, 180, 72], b(28), b(29.3));
+      aoLado("O aviso individual marca o dia que saiu do padrão.", b(27.8), b(29.5));
+
+      // 6. replicar
+      toca(850, 1725, b(30.5), "j1");
+      toca(659, 1956, b(31.6), "j2");
+      foco(1100, b(31.6) + 0.35, S);
+      anel([15, 970, 1050, 200], b(32), b(33.3));
+      aoLado("O horário deste dia passa a valer para todos.", b(31.8), b(33.5));
+
+      // 7. remover
+      toca(980, 1910, b(34.6), "k0");
+      aoLado("O dia 13 saiu.", b(34.8), b(35.9));
+      mostra("k1", b(35.8), 0.3);
+      foco(1400, b(35.75), S);
+      anel([12, 1885, 400, 78], b(36.3), b(37.4));
+      aoLado("No fim da lista, o total de dias.", b(36.05), b(37.6));
+
+      // 8. salvar
+      toca(794, 2231, b(38.6), "m0");
+      foco(700, b(38.6) + 0.35, S);
+      anel([20, 540, 1040, 530], b(39), b(39.95));
+      aoLado("Falta salvar o DGO, no visto do alto da tela.", b(38.85), b(FIM) - 0.45);
+      anel([815, 88, 120, 120], b(40.05), b(FIM) - 0.45);
+      cartaoFinal(b(FIM), { linhas: ["Treine no", "seu PC"], tam: 128, chamada: "Baixar o instalador para Windows", linha: "Windows 10 ou 11, 64 bits" });
+      window.__sons = SONS;
+      pronto();
+    </script>
+  </body>
+</html>

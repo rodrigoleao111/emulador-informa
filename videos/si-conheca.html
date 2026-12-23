@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Conheça o EqM Intervenção</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <link rel="stylesheet" href="comum/app.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .nota { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="38.0" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="palco" class="clip cena" data-start="0" data-duration="32.597" data-track-index="0" data-track-kind="graphics" style="z-index: 3">
+        <div id="mundo" class="cam"><div id="mouse" class="abs cheio" style="z-index: 90"></div></div>
+      </section>
+      <section id="topo" class="clip cena" data-start="0" data-duration="32.597" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="32.047" data-duration="5.953" data-track-index="2" data-track-kind="graphics" style="z-index: 10"></section>
+      <audio id="som0" class="clip" src="comum/som/trilha-geral.mp3" data-start="0.000" data-duration="38.0" data-track-index="11" data-volume="1"></audio>
+      <!-- sons -->
+      <audio id="som1" class="clip" src="comum/som/click.mp3" data-start="2.490" data-duration="0.36" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som2" class="clip" src="comum/som/whoosh.mp3" data-start="4.361" data-duration="0.57" data-track-index="12" data-volume="0.28"></audio>
+      <audio id="som3" class="clip" src="comum/som/click.mp3" data-start="6.033" data-duration="0.36" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som4" class="clip" src="comum/som/click.mp3" data-start="7.861" data-duration="0.36" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som5" class="clip" src="comum/som/whoosh.mp3" data-start="8.933" data-duration="0.57" data-track-index="12" data-volume="0.28"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="10.719" data-duration="0.36" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som7" class="clip" src="comum/som/whoosh.mp3" data-start="13.504" data-duration="0.57" data-track-index="12" data-volume="0.28"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="15.519" data-duration="0.36" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som9" class="clip" src="comum/som/whoosh.mp3" data-start="18.076" data-duration="0.57" data-track-index="12" data-volume="0.28"></audio>
+      <audio id="som10" class="clip" src="comum/som/click.mp3" data-start="19.861" data-duration="0.36" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som11" class="clip" src="comum/som/whoosh.mp3" data-start="22.647" data-duration="0.57" data-track-index="12" data-volume="0.28"></audio>
+      <audio id="som12" class="clip" src="comum/som/click.mp3" data-start="24.547" data-duration="0.36" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som13" class="clip" src="comum/som/whoosh.mp3" data-start="27.219" data-duration="0.57" data-track-index="12" data-volume="0.28"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script src="comum/app.js"></script>
+    <script>
+      const FIM = 14;
+      // abertura da página: um celular só, que troca de lado e de assunto a cada dois compassos
+      const T = aparelho("#mundo", { id: "t", tipo: "celular", telas: [["ini", "si/pesquisa/l0.jpg"]], x: 1040, y: 130, w: 760, barra: false });
+      const ESQ = -920; // o celular do lado esquerdo
+      const VISTA = 1080 - T.tela.y; // o pedaço da tela do app que cabe no quadro
+      cria("#t-tela", `<div id="cena" class="cheio abs" style="transform-origin:0 0"></div>`);
+      let nt = 0;
+      const tela = (arq, em, dur = 0.2) => {
+        const id = `s${nt++}`;
+        cria("#cena", `<img id="${id}" class="cheio" src="${IMG}si/${arq}.jpg" alt="" style="opacity:0">`);
+        tl.to(`#${id}`, { opacity: 1, duration: dur, ease: "power1.out" }, em);
+      };
+      const toque = (px, py, em, arq) => {
+        const id = `o${nt++}`;
+        cria("#cena", `<div id="${id}" class="onda" style="left:${pct(px, 1080)};top:${pct(py, 2400)};width:13%;padding-top:13%;margin:-6.5% 0 0 -6.5%"></div>`);
+        tl.fromTo(`#${id}`, { opacity: 0.6, scale: 0.3 }, { opacity: 0, scale: 1.4, duration: 0.6, ease: "power1.out", immediateRender: false }, em);
+        som("click", em, 0.4);
+        if (arq) tela(arq, em + 0.25);
+      };
+      // leva a altura py do app para o meio do quadro, sem deixar sobrar borda
+      const foco = (py, em, s = 1, dur = 0.65, px = 540) => {
+        const k = T.tela.w / 1080;
+        const x = Math.min(0, Math.max(T.tela.w - T.tela.w * s, T.tela.w / 2 - px * k * s)), y = Math.min(0, Math.max(VISTA - T.tela.h * s, VISTA / 2 - py * k * s));
+        tl.to("#cena", { x, y, scale: s, duration: dur, ease: "power2.inOut" }, em);
+      };
+      const tema = (n, { em, cor, claro, linhas, frase }) => {
+        const esq = n % 2 === 0, x = esq ? 980 : 100; // celular à esquerda, texto à direita, e vice-versa
+        som("whoosh", em - 0.3, 0.28);
+        tl.to("#t", { x: esq ? ESQ : 0, duration: 0.7, ease: "power3.inOut" }, em - 0.3);
+        fundo(cor, em - 0.25, 0.45);
+        titulo("#topo", `h${n}`, linhas, x, 330, 116, claro);
+        sub("#topo", `f${n}`, frase, x + 6, 620, 740, claro);
+        palavras(`#h${n}`, em + 0.2, 0.1);
+        surge(`#f${n}`, em + 0.65);
+        some(`#h${n}, #f${n}`, em + 2 * COMPASSO - 0.45);
+      };
+
+      // abertura
+      gsap.set("#fundo", { backgroundColor: "#003b72" });
+      titulo("#topo", "h0", ["EqM", "Intervenção"], 96, 290, 136, true);
+      sub("#topo", "f0", "A solicitação de intervenção no celular, do pedido ao acompanhamento.", 104, 640, 760, true);
+      gsap.set("#h0 .p", { opacity: 1 });
+      surge("#f0", 0.5);
+      tl.fromTo("#t", { y: 1000 }, { y: 0, duration: 0.9, ease: "expo.out" }, 0.25);
+      toque(540, 621, b(1.05), "pt/a1");
+      foco(1700, b(1.05) + 0.4);
+      some("#h0, #f0", b(2) - 0.45);
+
+      // 1. pesquisa
+      tema(1, { em: b(2), cor: "#e8eff7", linhas: ["Ache o", "DGO certo"], frase: "Busca, filtros e grupos mostram só o que interessa." });
+      tela("pesquisa/l0", b(2) - 0.05, 0.08);
+      foco(600, b(2) - 0.05, 1, 0.05);
+      toque(843, 329, b(2.6), "pesquisa/f0");
+      tela("pesquisa/f6", b(3.05));
+      foco(1700, b(3.05));
+      toque(731, 1996, b(3.4), "pesquisa/f8");
+      foco(600, b(3.4) + 0.3, 1, 0.5);
+
+      // 2. criar
+      tema(2, { em: b(4), cor: "#003b72", claro: true, linhas: ["Crie a", "solicitação"], frase: "Quem, onde, quando e com que segurança." });
+      tela("criar/ger9", b(4) - 0.05, 0.08);
+      toque(717, 288, b(4.65), "criar/eq5");
+      tela("criar/eq15", b(5.3));
+
+      // 3. programar
+      tema(3, { em: b(6), cor: "#b4d11b", linhas: ["Programe", "cada dia"], frase: "Um período só ou um horário para cada dia." });
+      tela("diaria/g5", b(6) - 0.05, 0.08);
+      foco(1500, b(6) - 0.05, 1, 0.05);
+      toque(836, 2062, b(6.75), "diaria/h0");
+      tela("diaria/j0", b(7.3));
+
+      // 4. PT
+      tema(4, { em: b(8), cor: "#bfd7ee", linhas: ["Divida em", "frentes"], frase: "Cada equipe com a sua PT e os seus líderes." });
+      tela("pt/a1", b(8) - 0.05, 0.08);
+      foco(1700, b(8) - 0.05, 1, 0.05);
+      toque(540, 2047, b(8.65), "pt/i3");
+      foco(700, b(8.65) + 0.2);
+      tela("pt/l1", b(9.35));
+
+      // 5. acompanhar
+      tema(5, { em: b(10), cor: "#003b72", claro: true, linhas: ["Acompanhe", "cada passo"], frase: "O histórico mostra a data, a pessoa e o motivo." });
+      tela("encaminhar/b2", b(10) - 0.05, 0.08);
+      toque(437, 513, b(10.7), "encaminhar/b3");
+      foco(700, b(10.7) + 0.3, 1.15);
+
+      // 6. sem internet
+      tema(6, { em: b(12), cor: "#b4d11b", linhas: ["Trabalhe", "sem internet"], frase: "O app guarda tudo no aparelho até você mandar enviar." });
+      tela("offline/l1", b(12) - 0.05, 0.08);
+      foco(600, b(12) - 0.05, 1, 0.05);
+      tela("offline/s0", b(12.95), 0.25);
+      foco(1100, b(12.95), 1.1);
+      cartaoFinal(b(FIM), { linhas: ["Aprenda", "cada tela"], tam: 128, chamada: "Veja os vídeos desta página", linha: "Cada um tem até 3 minutos" });
+      window.__sons = SONS;
+      pronto();
+    </script>
+  </body>
+</html>
