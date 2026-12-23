@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>EqM Móvel: banco de dados</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <link rel="stylesheet" href="comum/app.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .nota { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="56.6" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="palco" class="clip cena" data-start="4.100" data-duration="45.640" data-track-index="0" data-track-kind="graphics" style="z-index: 3">
+        <div id="mundo" class="cam"><div id="mouse" class="abs cheio" style="z-index: 90"></div></div>
+      </section>
+      <section id="topo" class="clip cena" data-start="0" data-duration="49.740" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="49.190" data-duration="7.410" data-track-index="2" data-track-kind="graphics" style="z-index: 10"></section>
+      <audio id="som0" class="clip" src="comum/som/trilha-instalacao.mp3" data-start="0.000" data-duration="56.6" data-track-index="11" data-volume="1"></audio>
+      <!-- sons -->
+      <audio id="som1" class="clip" src="comum/som/whoosh.mp3" data-start="4.161" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som2" class="clip" src="comum/som/click.mp3" data-start="6.947" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som3" class="clip" src="comum/som/click.mp3" data-start="8.319" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som4" class="clip" src="comum/som/click.mp3" data-start="9.690" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som5" class="clip" src="comum/som/click.mp3" data-start="14.033" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="16.090" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som7" class="clip" src="comum/som/click.mp3" data-start="21.804" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="25.233" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som9" class="clip" src="comum/som/click.mp3" data-start="30.947" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som10" class="clip" src="comum/som/click.mp3" data-start="32.319" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som11" class="clip" src="comum/som/click.mp3" data-start="39.633" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som12" class="clip" src="comum/som/click.mp3" data-start="41.233" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som13" class="clip" src="comum/som/click.mp3" data-start="45.119" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som14" class="clip" src="comum/som/whoosh.mp3" data-start="48.813" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script src="comum/app.js"></script>
+    <script>
+      const FIM = 21.5;
+      faixa({
+        linhas: ["Banco", "de dados"],
+        resumo: "Backup, restauração e exportação do que está no aparelho.",
+        fim: FIM,
+        passos: [
+          [2, "Abra o gerenciamento", "Em Preferências, a última seção.", "Abrir"],
+          [5.6, "Gere um backup", "Faça isso antes de mexer nos dados.", "Backup"],
+          [9, "Restaure pela data", "O que não foi sincronizado se perde.", "Restaurar"],
+          [13, "Exporte para fora do aparelho", "Sai um arquivo compactado para compartilhar.", "Exportar"],
+          [16.8, "Redefinir apaga tudo", "Por isso o app pede duas confirmações.", "Redefinir"],
+        ],
+      });
+      const { T, mostra, zoom, semZoom, toca, escreve, anel } = tabletDoApp("eqm/banco", "det0");
+      const dialogo = (em) => zoom(640, 400, 1.3, em);
+      const lista = (em) => zoom(640, 330, 1.25, em);
+
+      // 1. abrir
+      mouse(T.ponto(900, 420), b(2.4), 0.7, [1900, 1130]);
+      toca(1242, 74, b(3), "menu0");
+      toca(1117, 212, b(3.6), "pref0");
+      toca(195, 223, b(4.2), "ger0");
+      lista(b(4.2) + 0.15);
+      anel([520, 3, 752, 490], b(4.5), b(5.5));
+
+      // 2. backup
+      toca(681, 48, b(6.1), "bkp0");
+      dialogo(b(6.1) + 0.15);
+      toca(912, 462, b(7), "bkp1");
+      lista(b(7) + 0.15);
+      anel([446, 352, 388, 84], b(7.25), b(8.8));
+      nota("O backup fica guardado no próprio aparelho", b(7.35), b(8.8));
+
+      // 3. restaurar
+      mostra("ger0", b(8.95), 0.2);
+      toca(741, 147, b(9.5), "rest0");
+      dialogo(b(9.5) + 0.15);
+      anel([298, 352, 624, 84], b(9.8), b(10.85));
+      toca(946, 469, b(11), "rest1");
+      anel([284, 402, 526, 50], b(11.3), b(12.8));
+      nota("Cada backup aparece com a data e a hora", b(11.3), b(12.8));
+
+      // 4. exportar
+      mostra("ger0", b(13), 0.2);
+      lista(b(13));
+      toca(735, 246, b(13.5), "exp0");
+      toca(946, 462, b(14.1), "exp1");
+      zoom(640, 475, 1.2, b(14.1) + 0.15);
+      nota("Escolha por onde enviar o arquivo", b(14.4), b(15.4));
+      mostra("ger0", b(15.5), 0.2);
+      lista(b(15.5));
+      anel([520, 302, 752, 90], b(15.7), b(16.75));
+      nota("Importar faz a volta, com login no servidor", b(15.7), b(16.75));
+
+      // 5. redefinir
+      toca(707, 444, b(17.3), "red0");
+      dialogo(b(17.3) + 0.15);
+      toca(928, 465, b(18), "red1");
+      anel([302, 330, 676, 116], b(18.25), b(19.4));
+      nota("Só limpa se você digitar a palavra LIMPAR", b(18.25), b(19.4));
+      toca(767, 494, b(19.7), "ger0");
+      lista(b(19.7) + 0.15);
+      nota("Exporte antes: os backups do aparelho também se vão", b(19.9), b(FIM) - 0.5);
+      escondeCursor(b(20));
+      cartaoFinal(b(FIM), { linhas: ["Treine no", "seu PC"], tam: 128, chamada: "Baixar o instalador para Windows", linha: "Windows 10 ou 11, 64 bits" });
+      window.__sons = SONS;
+      pronto();
+    </script>
+  </body>
+</html>

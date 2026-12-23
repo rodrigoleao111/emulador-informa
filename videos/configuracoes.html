@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>EqM Móvel: configurações</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <link rel="stylesheet" href="comum/app.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .nota { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="56.6" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="palco" class="clip cena" data-start="4.100" data-duration="45.640" data-track-index="0" data-track-kind="graphics" style="z-index: 3">
+        <div id="mundo" class="cam"><div id="mouse" class="abs cheio" style="z-index: 90"></div></div>
+      </section>
+      <section id="topo" class="clip cena" data-start="0" data-duration="49.740" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="49.190" data-duration="7.410" data-track-index="2" data-track-kind="graphics" style="z-index: 10"></section>
+      <audio id="som0" class="clip" src="comum/som/trilha-instalacao.mp3" data-start="0.000" data-duration="56.6" data-track-index="11" data-volume="1"></audio>
+      <!-- sons -->
+      <audio id="som1" class="clip" src="comum/som/whoosh.mp3" data-start="4.161" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som2" class="clip" src="comum/som/click.mp3" data-start="7.176" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som3" class="clip" src="comum/som/click.mp3" data-start="8.776" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som4" class="clip" src="comum/som/click.mp3" data-start="13.804" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som5" class="clip" src="comum/som/click.mp3" data-start="27.976" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="30.261" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som7" class="clip" src="comum/som/click.mp3" data-start="36.890" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="40.890" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som9" class="clip" src="comum/som/click.mp3" data-start="42.604" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som10" class="clip" src="comum/som/whoosh.mp3" data-start="48.813" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script src="comum/app.js"></script>
+    <script>
+      const FIM = 21.5;
+      faixa({
+        linhas: ["Configurações", "do aplicativo"],
+        tam: 140,
+        resumo: "Onde ajustar a conexão com o servidor e o GPS.",
+        fim: FIM,
+        passos: [
+          [2, "Abra as Preferências", "Elas ficam no menu do canto da tela.", "Abrir"],
+          [5.6, "Aponte para o servidor", "Em Configuração de Sincronização.", "Servidor"],
+          [11, "Ou importe de um arquivo", "Ele preenche a conexão de uma vez.", "Importar"],
+          [15.8, "Ajuste o GPS", "A distância, o raio de busca e o mapa.", "GPS"],
+        ],
+      });
+      const { T, mostra, zoom, semZoom, toca, escreve, anel } = tabletDoApp("eqm/config", "det0");
+
+      // 1. abrir
+      mouse(T.ponto(900, 420), b(2.4), 0.7, [1900, 1130]);
+      toca(1242, 74, b(3.1), "menu0");
+      toca(1117, 212, b(3.8), "pref0");
+      anel([3, 3, 506, 250], b(4.05), b(5.4));
+      nota("Quatro seções: GPS, sincronização, aparelho e banco", b(4.05), b(5.4));
+
+      // 2. a conexão
+      toca(177, 95, b(6), "sinc0");
+      zoom(640, 340, 1.35, b(6) + 0.15);
+      anel([522, 214, 748, 176], b(6.45), b(7.8));
+      nota("Endereço de exemplo: use o da sua empresa", b(6.45), b(7.8));
+      zoom(640, 500, 1.35, b(7.8));
+      anel([522, 412, 748, 90], b(8.1), b(8.95));
+      nota("HTTPS: conexão mais segura e criptografada", b(8.1), b(8.95));
+      anel([522, 534, 748, 90], b(9.05), b(9.9));
+      nota("Marque para criptografar os dados trafegados", b(9.05), b(9.9));
+      anel([522, 654, 748, 70], b(10), b(10.85));
+      nota("Só aceita o certificado definido antes", b(10), b(10.85));
+
+      // 3. importar
+      mostra("vazio0", b(11), 0.2);
+      zoom(640, 400, 1.2, b(11));
+      nota("A mesma tela, com a conexão em branco", b(11.15), b(12.05));
+      toca(654, 48, b(12.2), "imp0");
+      zoom(640, 400, 1.15, b(12.2) + 0.15);
+      toca(149, 440, b(13.2), "imp1");
+      zoom(640, 485, 1.2, b(13.2) + 0.15);
+      anel([522, 214, 748, 176], b(13.7), b(14.55));
+      anel([522, 412, 748, 310], b(14.65), b(15.5));
+      nota("Endereço, porta e segurança vieram do arquivo", b(13.7), b(15.5));
+
+      // 4. GPS
+      toca(131, 31, b(16.1), "pref0");
+      zoom(640, 330, 1.25, b(16.1) + 0.15);
+      anel([522, 4, 748, 90], b(16.5), b(17.6));
+      nota("Quanto você precisa andar para a posição atualizar", b(16.5), b(17.6));
+      toca(590, 147, b(17.85), "gps2");
+      toca(640, 393, b(18.6), "gps3");
+      anel([522, 104, 748, 86], b(18.8), b(19.8));
+      nota("O filtro de equipamentos próximos usa este raio", b(18.8), b(19.8));
+      anel([522, 202, 748, 92], b(19.95), b(FIM) - 0.5);
+      nota("Tenta mostrar todos os ativos no mapa", b(19.95), b(FIM) - 0.5);
+      escondeCursor(b(19.95));
+      cartaoFinal(b(FIM), { linhas: ["Treine no", "seu PC"], tam: 128, chamada: "Baixar o instalador para Windows", linha: "Windows 10 ou 11, 64 bits" });
+      window.__sons = SONS;
+      pronto();
+    </script>
+  </body>
+</html>

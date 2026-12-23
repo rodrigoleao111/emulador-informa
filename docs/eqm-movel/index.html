@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O EqM Móvel em vídeo — In Forma</title>
+<meta name="description" content="Vídeos curtos do EqM Móvel: preencher uma OS, registrar inspeção e medição, pesquisar, configurar e cuidar do banco de dados.">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+
+<header class="topo">
+  <div class="wrap">
+    <img src="../img/logo-informa.png" alt="In Forma">
+    <nav aria-label="Seções">
+      <a href="#assistir">Assistir</a>
+      <a href="#videos">Todos os vídeos</a>
+      <a href="../">Emulador</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="faixa">
+    <div class="wrap">
+      <a href="../">← Emulador In Forma</a>
+      <h1>O EqM Móvel em vídeo</h1>
+      <p class="sub">Cada vídeo mostra uma tarefa do começo ao fim, em um ou dois minutos, com música e sem narração.</p>
+      <p>Os dados são fictícios. No seu app, campos e botões podem variar conforme a configuração da empresa.</p>
+    </div>
+  </div>
+
+  <section class="cinza" id="assistir">
+    <div class="wrap">
+      <video class="player" id="player" data-enderecos controls playsinline preload="none" poster="../videos/ciclo.jpg" src="../videos/ciclo.mp4" aria-label="O ciclo completo"></video>
+      <article class="roteiro" data-passos="ciclo">
+        <h2>O ciclo completo</h2>
+        <p class="intro">Do aplicativo recém-instalado à OS sincronizada.</p>
+        <ol>
+          <li><strong>Instale o EqM Móvel</strong>No emulador, o botão <em>Aplicar carga</em> pede o <code>.apk</code> quando o app não está no aparelho.</li>
+          <li><strong>Importe o banco</strong>Escolha o backup (<code>.zip</code>) ou o banco (<code>.db</code>) do app.</li>
+          <li><strong>Libere as permissões</strong>Na primeira abertura, o app faz seis pedidos.</li>
+          <li><strong>Configure a sincronização</strong>Em <em>Preferências</em>: o endereço do servidor, a porta e o HTTPS.</li>
+          <li><strong>Entre no app</strong>Com a matrícula e a senha de um usuário da carga.</li>
+          <li><strong>Preencha a OS</strong>Inicie a execução e passe pelas abas: empresa, ações e características.</li>
+          <li><strong>Anexe as fotos</strong>Pela câmera do tablet ou com uma imagem vinda do PC.</li>
+          <li><strong>Finalize e sincronize</strong>O app avisa que há dados pendentes e envia tudo ao servidor.</li>
+        </ol>
+      </article>
+      <article class="roteiro" data-passos="os">
+        <h2>Preencher uma OS</h2>
+        <p class="intro">Do início à conclusão, com uma pausa no meio e as conferências do app.</p>
+        <ol>
+          <li><strong>Confira antes de começar</strong>Equipamento, local e prazo estão nas abas da OS.</li>
+          <li><strong>Inicie a execução</strong>O botão de play marca a hora e abre o preenchimento. Prioridade, esquema e causa já vêm da programação.</li>
+          <li><strong>Marque as ações feitas</strong>Cada ação traz os perigos e as medidas de controle: abra a ação e marque as medidas tomadas.</li>
+          <li><strong>Preencha as características</strong>Ao salvar um valor, o app já abre a próxima do grupo. A faixa azul mostra o que está preenchido.</li>
+          <li><strong>Precisou parar? Salve e saia</strong>O app pergunta se quer salvar, e a OS fica na lista com uma faixa amarela até você voltar.</li>
+          <li><strong>Lance os tempos</strong>Informe o início e o fim de cada atividade: o app calcula a duração.</li>
+          <li><strong>Recursos, materiais e anotações</strong>Registre o que foi usado e escreva o que vale contar.</li>
+          <li><strong>Confirme: o app confere</strong>Se faltar algo obrigatório, ele diz o que é. Volte à aba, preencha e confirme de novo.</li>
+          <li><strong>Conclua a OS</strong>Confira o início e o fim da execução e salve. A OS fica com uma faixa verde na lista e no aparelho até você sincronizar.</li>
+        </ol>
+      </article>
+      <article class="roteiro" data-passos="inspecao">
+        <h2>Registrar inspeção</h2>
+        <p class="intro">O defeito com valor, comentário e foto, direto no equipamento.</p>
+        <ol>
+          <li><strong>Abra pelo menu da OS</strong>Escolha <em>Registrar Inspeção</em>, no equipamento da OS ou em outro.</li>
+          <li><strong>Escolha a ficha e o ponto</strong>Cada ficha traz a sua lista de pontos. Se está tudo certo, use <em>Nada a registrar</em>.</li>
+          <li><strong>Diga como achou e como deixou</strong>São dois valores, antes e depois do seu serviço, e um comentário.</li>
+          <li><strong>Junte uma foto</strong>Tire na hora, busque nas imagens do aparelho ou anexe um documento.</li>
+          <li><strong>Cada ponto pede um tipo</strong>Lista, sim ou não, número ou data. Se o número sai da faixa esperada, o app avisa.</li>
+          <li><strong>Consulte no equipamento</strong>O registro fica na aba <em>Defeitos</em>. O ponto de interrogação explica as cores.</li>
+        </ol>
+      </article>
+      <article class="roteiro" data-passos="medicao">
+        <h2>Registrar medição</h2>
+        <p class="intro">Ponto a ponto, com rascunho para parar e continuar depois.</p>
+        <ol>
+          <li><strong>Abra a ficha de medição</strong>Com a OS em execução, pelo menu do canto da tela.</li>
+          <li><strong>Meça ponto a ponto</strong>Amarelo é obrigatório e verde já foi medido. Com a edição sequencial, salvar já abre o próximo ponto.</li>
+          <li><strong>Precisou parar? Salve o rascunho</strong>Ao sair no meio da ficha, o app pergunta o que fazer.</li>
+          <li><strong>O app lembra você</strong>Ao sincronizar, ele avisa onde ainda há rascunho.</li>
+          <li><strong>Continue de onde parou</strong>A ficha com rascunho aparece em negrito na lista.</li>
+          <li><strong>Esqueceu um ponto?</strong>Ao salvar, o app leva você ao obrigatório que falta.</li>
+          <li><strong>Salve a ficha</strong>Pronta, ela fica verde na lista de fichas.</li>
+        </ol>
+      </article>
+      <article class="roteiro" data-passos="pesquisa">
+        <h2>Pesquisa, filtros e grupos</h2>
+        <p class="intro">Ache a OS ou o equipamento certo em poucos toques.</p>
+        <ol>
+          <li><strong>A lista já vem em grupos</strong>As OS abrem agrupadas por lote. Toque no título de um grupo para recolhê-lo.</li>
+          <li><strong>Digite o que procura</strong>A lista encolhe enquanto você escreve, e o rodapé conta os resultados.</li>
+          <li><strong>Filtre pelo tipo de OS</strong>Em <em>Pesquisa avançada</em>: programadas, avulsas ou com ações decorrentes.</li>
+          <li><strong>Agrupe de outro jeito</strong>Por equipamento, espécie, instalação, esquema de serviço ou lote.</li>
+          <li><strong>Some filtro e grupo</strong>As duas escolhas valem juntas: só as decorrentes, separadas por subestação.</li>
+          <li><strong>Procure equipamentos também</strong>A aba <em>Equipamento</em> tem a mesma busca, com filtros próprios. O filtro ligado aparece como etiqueta acima da lista.</li>
+        </ol>
+      </article>
+      <article class="roteiro" data-passos="configuracoes">
+        <h2>Configurações</h2>
+        <p class="intro">Onde o app guarda o endereço do servidor e as opções de localização.</p>
+        <ol>
+          <li><strong>Abra as Preferências</strong>Elas ficam no menu do canto da tela, em quatro seções.</li>
+          <li><strong>Aponte para o servidor</strong>Em <em>Configuração de Sincronização</em>: endereço, porta, HTTPS, criptografia e certificado.</li>
+          <li><strong>Ou importe de um arquivo</strong><em>Importar configurações</em> preenche a conexão de uma vez.</li>
+          <li><strong>Ajuste o GPS</strong>A distância mínima para atualizar a posição, o raio de busca e os ativos no mapa.</li>
+        </ol>
+      </article>
+      <article class="roteiro" data-passos="banco">
+        <h2>Banco de dados</h2>
+        <p class="intro">Backup, restauração e exportação do que está no aparelho.</p>
+        <ol>
+          <li><strong>Abra o gerenciamento</strong>Em <em>Preferências</em>, é a última seção.</li>
+          <li><strong>Gere um backup</strong>Faça isso antes de mexer nos dados. Ele fica guardado no próprio aparelho.</li>
+          <li><strong>Restaure pela data</strong>Escolha o backup pela data e pela hora. O que não foi sincronizado se perde.</li>
+          <li><strong>Exporte para fora do aparelho</strong>Sai um arquivo compactado para compartilhar. <em>Importar</em> faz o caminho de volta e pede login no servidor.</li>
+          <li><strong>Redefinir apaga tudo</strong>Por isso o app pede duas confirmações. Exporte antes: os backups guardados no aparelho também se vão.</li>
+        </ol>
+      </article>
+    </div>
+  </section>
+
+  <section id="videos">
+    <div class="wrap">
+      <h2>Todos os vídeos</h2>
+      <div class="grupos">
+        <div>
+          <h3>Comece aqui</h3>
+          <div class="videos">
+            <a href="../videos/ciclo.mp4" aria-current="true"><img src="../videos/ciclo.jpg" alt="" loading="lazy"><span><strong>O ciclo completo</strong>Do .apk à sincronização. 2&nbsp;min</span></a>
+          </div>
+          <h3>No campo</h3>
+          <div class="videos">
+            <a href="../videos/os.mp4"><img src="../videos/os.jpg" alt="" loading="lazy"><span><strong>Preencher uma OS</strong>Do início à conclusão, com pausa no meio. 2&nbsp;min</span></a>
+            <a href="../videos/inspecao.mp4"><img src="../videos/inspecao.jpg" alt="" loading="lazy"><span><strong>Registrar inspeção</strong>O defeito com valor, comentário e foto. 1&nbsp;min&nbsp;15&nbsp;s</span></a>
+            <a href="../videos/medicao.mp4"><img src="../videos/medicao.jpg" alt="" loading="lazy"><span><strong>Registrar medição</strong>Com rascunho, para parar e continuar depois. 2&nbsp;min</span></a>
+          </div>
+        </div>
+        <div>
+          <h3>Encontrar</h3>
+          <div class="videos">
+            <a href="../videos/pesquisa.mp4"><img src="../videos/pesquisa.jpg" alt="" loading="lazy"><span><strong>Pesquisa, filtros e grupos</strong>Ache a OS ou o equipamento certo. 1&nbsp;min&nbsp;15&nbsp;s</span></a>
+          </div>
+          <h3>Ajustes e dados</h3>
+          <div class="videos">
+            <a href="../videos/configuracoes.mp4"><img src="../videos/configuracoes.jpg" alt="" loading="lazy"><span><strong>Configurações</strong>Servidor, importação da conexão e GPS. 57&nbsp;s</span></a>
+            <a href="../videos/banco.mp4"><img src="../videos/banco.jpg" alt="" loading="lazy"><span><strong>Banco de dados</strong>Backup, restauração e exportação. 57&nbsp;s</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Emulador In Forma · <a href="https://github.com/rodrigoleao111/emulador-informa">código e documentação no GitHub</a> ·
+    <a href="https://github.com/rodrigoleao111/emulador-informa/releases">versões anteriores</a>
+  </div>
+</footer>
+
+<script src="../videos.js"></script>
+</body>
+</html>

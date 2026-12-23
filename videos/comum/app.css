@@ -1,0 +1,12 @@
+/* Vídeos do EqM Móvel: a faixa dos passos e o que aparece por cima da tela do app */
+#capa { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #003b72; }
+#topo .titulo { font-size: 54px; }
+#topo .num { position: absolute; left: 64px; top: 33px; opacity: 0; }
+#topo .dica { font-size: 30px; }
+.seg { position: absolute; height: 14px; border-radius: 7px; background: #b4d11b; transform-origin: 0 0; }
+.rot { position: absolute; font-weight: 600; font-size: 28px; color: #d3e2f2; }
+.onda { position: absolute; width: 4.6%; padding-top: 4.6%; margin: -2.3% 0 0 -2.3%; border-radius: 50%; background: #0a84d8; opacity: 0; }
+.digi { position: absolute; overflow: hidden; }
+.anel { position: absolute; border: 6px solid var(--botao); border-radius: 16px; opacity: 0; }
+.nota { position: absolute; left: 0; top: 968px; width: 1920px; text-align: center; opacity: 0; }
+.nota span { display: inline-block; height: 74px; border-radius: 37px; background: #003b72; color: #fff; font-weight: 600; font-size: 31px; line-height: 72px; padding: 0 44px; white-space: nowrap; box-shadow: 0 12px 30px rgba(0, 32, 66, 0.35); }

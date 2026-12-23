@@ -1,15 +1,22 @@
 # Vídeos do site
 
-Fonte dos quatro vídeos da página de download (`docs/videos`): `geral.html`, `instalacao.html`, `recursos.html` e `ciclo.html`. Cada um é uma página animada com GSAP que o [HyperFrames](https://github.com/heygen-com/hyperframes) transforma em MP4. Nada daqui vai no instalador.
+Fonte dos dez vídeos do site (`docs/videos`). Na página de download: `geral.html`, `instalacao.html`, `recursos.html` e `ciclo.html`. Na página do EqM Móvel (`docs/eqm-movel`): o `ciclo.html` de novo, `os.html`, `inspecao.html`, `medicao.html`, `pesquisa.html`, `configuracoes.html` e `banco.html`. Cada um é uma página animada com GSAP que o [HyperFrames](https://github.com/heygen-com/hyperframes) transforma em MP4. Nada daqui vai no instalador.
 
 - `comum/comum.js`: aparelhos com moldura e botões, títulos, cursor, digitação, cartão final. O tempo é contado em compassos da música: `b(8)` é a virada do oitavo compasso, a 105 bpm.
 - `comum/comum.css`: cores e estilos.
+- `comum/app.js` e `comum/app.css`: o que os vídeos do EqM Móvel têm em comum, por cima do `comum.js`: a capa que vira a faixa dos passos, o tablet, os toques, a digitação, os contornos e as notas. O `ciclo.html` é anterior a eles e tem as próprias cópias.
 - `comum/img`: imagens. As molduras, os botões, o painel, os balões e as telas de espera saem do código do pacote com `gerar-material.ps1`; se uma dessas peças mudar, rode de novo. As `and-*.jpg` e `tec/` são capturas do Android e as `wiz-*.png` são do instalador, feitas à mão, sem versão nem caminho de usuário à vista. `site.jpg` é a página de download.
 - `comum/som`: fora do repositório, por causa da licença (veja abaixo).
-- `comum/img/eqm`: telas do EqM Móvel usadas no `ciclo.html`, na ordem do uso. O número da OS, as pessoas, as empresas, a subestação e o servidor são fictícios. Algumas têm retoque: relógio, campos ainda vazios, a unidade "N/A" das medições e o título do segundo anexo.
+- `comum/img/eqm`: telas do EqM Móvel. As da raiz são do `ciclo.html`, na ordem do uso; cada um dos outros vídeos tem a sua pasta (`config` é a do `configuracoes.html`). O número da OS, as pessoas, as empresas, a subestação e o servidor são fictícios. Algumas têm retoque: relógio, campos ainda vazios, a unidade "N/A" das medições e o título do segundo anexo.
 - `comum/roboto-recorte.ttf`: a Roboto do Android (licença Apache 2.0), só com as letras latinas, para o que é redesenhado por cima das telas.
 
-No `ciclo.html`, a sincronização é encenada: o cartão de progresso e a mensagem de sucesso foram redesenhados com os textos do app e nada foi enviado, como a etiqueta na tela avisa. As janelas do pacote e a de escolher arquivo também são desenhadas, e o texto digitado é a própria captura descoberta letra a letra. Os toques e os tempos ficam no próprio arquivo; as marcas `<audio>` dos cliques repetem o que o `som(...)` registra em `window.__sons`, então, ao mudar um tempo, rode `node marcar-sons.mjs ciclo.html`.
+No `ciclo.html`, a sincronização é encenada: o cartão de progresso e a mensagem de sucesso foram redesenhados com os textos do app e nada foi enviado, como a etiqueta na tela avisa. As janelas do pacote e a de escolher arquivo também são desenhadas, e o texto digitado é a própria captura descoberta letra a letra. Os toques e os tempos ficam no próprio arquivo; as marcas `<audio>` dos cliques repetem o que o `som(...)` registra em `window.__sons`, então, ao mudar um tempo, rode `node marcar-sons.mjs ciclo.html` (vale para os outros vídeos do app).
+
+Os outros vídeos do app usam telas reais com dados fictícios, capturadas a 1280×800 com o tablet em modo avião; nada foi enviado. Os retoques:
+
+- Em todos: a faixa preta que o teclado deixa e o campo com foco ainda vazio, para o texto ser digitado no vídeo.
+- `inspecao.html`: a câmera do emulador só mostra uma cena quadriculada, então a foto do radiador é uma ilustração desenhada para o vídeo, com a nota "Imagem ilustrativa".
+- `configuracoes.html` e `banco.html`: o relógio, que o app desenha por cima da tela de Preferências, e o nome do arquivo exportado.
 
 O aviso do Windows ("O Windows protegeu o computador") e a pergunta da Plataforma de Hipervisor foram redesenhados em HTML, não capturados.
 
@@ -19,14 +26,18 @@ O aviso do Windows ("O Windows protegeu o computador") e a pergunta da Plataform
 powershell -NoProfile -ExecutionPolicy Bypass -STA -File gerar-material.ps1 -Saida comum\img
 ```
 
-Para conferir um vídeo, copie-o para `index.html` e rode `hyperframes check` e `hyperframes snapshot --at 2,5,10` nesta pasta. Para o MP4, `hyperframes render --quality high --video-frame-format png --output renders\geral.mp4`. O arquivo que vai para o site é recomprimido:
+Para conferir um vídeo, copie-o para `index.html` e rode `hyperframes check` e `hyperframes snapshot --at 2,5,10` nesta pasta. Para o MP4, `hyperframes render --quality high --video-frame-format png --output renders\geral.mp4`. O arquivo que vai para o site é recomprimido, com um limitador para o efeito sonoro não estourar por cima da música:
 
 ```powershell
-ffmpeg -i renders\geral.mp4 -c:v libx264 -preset slower -crf 23 -tune animation -pix_fmt yuv420p -af volume=3dB -c:a aac -b:a 128k -movflags +faststart ..\docs\videos\geral.mp4
+ffmpeg -i renders\geral.mp4 -c:v libx264 -preset slower -crf 23 -tune animation -pix_fmt yuv420p -af "volume=3dB,alimiter=limit=0.8:level=false" -c:a aac -b:a 128k -movflags +faststart ..\docs\videos\geral.mp4
 ```
 
 ## Som
 
 A música é "Close Up", de Michael Ramir C., baixada do [Mixkit](https://mixkit.co/free-stock-music/) sob a [Mixkit Stock Music Free License](https://mixkit.co/license/#musicFree), que permite usar em vídeo na web. Os efeitos (`click`, `click-soft`, `whoosh`, `whoosh-short`, `pop`) são do Pixabay (Pixabay Content License) e vêm dentro do HyperFrames, em `media-use/audio/assets/sfx`.
 
-Cada trilha é a música cortada em trechos inteiros de 8 compassos, com o primeiro tempo em 0,09 s e 2,2857 s por compasso, e nivelada em -20 LUFS: `trilha-geral` usa os compassos 0 a 8 e do 32 ao fim; `trilha-instalacao`, 0 a 16 e do 32 ao fim; `trilha-recursos`, 0 a 16 e do 24 ao fim; `trilha-ciclo` é a `trilha-recursos` até o compasso 28, emendada nela mesma a partir do 8.
+Cada trilha é a música cortada em trechos inteiros de 8 compassos, com o primeiro tempo em 0,09 s e 2,2857 s por compasso, e nivelada em -20 LUFS: `trilha-geral` usa os compassos 0 a 8 e do 32 ao fim; `trilha-instalacao`, 0 a 16 e do 32 ao fim; `trilha-recursos`, 0 a 16 e do 24 ao fim; `trilha-ciclo` é a `trilha-recursos` até o compasso 28, emendada nela mesma a partir do 8. Os vídeos do EqM Móvel reaproveitam essas trilhas: 57 s com `trilha-instalacao`, 1 min 15 s com `trilha-recursos` e 2 min com `trilha-ciclo`.
+
+## A página
+
+`docs/site.css` e `docs/videos.js` servem às duas páginas. Cada item da lista é um link para o MP4, então sem JavaScript o vídeo abre direto. Com ele, o clique troca o vídeo do player e, na página do EqM Móvel, o passo a passo ao lado e o endereço (`eqm-movel/#medicao` abre na medição). Para acrescentar um vídeo: o MP4 e a capa JPG de 1280×720 em `docs/videos`, um item na lista e um `<article data-passos>` com o mesmo nome.
