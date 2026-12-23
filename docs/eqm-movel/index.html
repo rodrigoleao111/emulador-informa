@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>O EqM Móvel em vídeo — In Forma</title>
-<meta name="description" content="Vídeos curtos do EqM Móvel: preencher uma OS, registrar inspeção e medição, pesquisar, configurar e cuidar do banco de dados.">
+<meta name="description" content="Vídeos curtos do EqM Móvel: preencher uma OS, registrar inspeção e medição, abrir uma OS avulsa, pesquisar, sincronizar e cuidar do banco de dados.">
 <link rel="stylesheet" href="../site.css">
 </head>
 <body>
@@ -25,14 +25,26 @@
     <div class="wrap">
       <a href="../">← Emulador In Forma</a>
       <h1>O EqM Móvel em vídeo</h1>
-      <p class="sub">Cada vídeo mostra uma tarefa do começo ao fim, em um ou dois minutos, com música e sem narração.</p>
+      <p class="sub">Comece pela apresentação. Cada um dos outros vídeos mostra uma tarefa do começo ao fim, em um ou dois minutos, com música e sem narração.</p>
       <p>Os dados são fictícios. No seu app, campos e botões podem variar conforme a configuração da empresa.</p>
     </div>
   </div>
 
   <section class="cinza" id="assistir">
     <div class="wrap">
-      <video class="player" id="player" data-enderecos controls playsinline preload="none" poster="../videos/ciclo.jpg" src="../videos/ciclo.mp4" aria-label="O ciclo completo"></video>
+      <video class="player" id="player" data-enderecos controls playsinline preload="none" poster="../videos/conheca.jpg" src="../videos/conheca.mp4" aria-label="Conheça o EqM Móvel"></video>
+      <article class="roteiro" data-passos="conheca">
+        <h2>Conheça o EqM Móvel</h2>
+        <p class="intro">O que dá para fazer em campo com o app, em 38 segundos. Cada item leva ao vídeo que mostra a tarefa inteira.</p>
+        <ol>
+          <li><strong>Ache o serviço</strong>Busca, filtros e grupos mostram só o que interessa. <a href="#pesquisa">Pesquisa</a></li>
+          <li><strong>Preencha a OS</strong>Ações, características, tempos, recursos e materiais. <a href="#os">Preencher uma OS</a></li>
+          <li><strong>Registre o defeito</strong>Valor, comentário e foto, direto no equipamento. <a href="#inspecao">Registrar inspeção</a></li>
+          <li><strong>Pare e continue</strong>O rascunho guarda a medição até você voltar. <a href="#medicao">Registrar medição</a></li>
+          <li><strong>Abra uma OS na hora</strong>Para o defeito que ninguém programou. <a href="#avulsa">OS avulsa</a></li>
+          <li><strong>Envie tudo depois</strong>O app trabalha sem rede e guarda tudo até você sincronizar. <a href="#pendentes">Sincronizações pendentes</a></li>
+        </ol>
+      </article>
       <article class="roteiro" data-passos="ciclo">
         <h2>O ciclo completo</h2>
         <p class="intro">Do aplicativo recém-instalado à OS sincronizada.</p>
@@ -87,6 +99,17 @@
           <li><strong>Salve a ficha</strong>Pronta, ela fica verde na lista de fichas.</li>
         </ol>
       </article>
+      <article class="roteiro" data-passos="avulsa">
+        <h2>OS avulsa</h2>
+        <p class="intro">O defeito que ninguém programou vira OS ali mesmo, no equipamento.</p>
+        <ol>
+          <li><strong>Abra pelo equipamento</strong>No menu do canto da tela: <em>Registrar inspeção em OS avulsa</em>.</li>
+          <li><strong>Preencha os dados da OS</strong>Prioridade, esquema de serviço, causa e centro de custos. Nada é gravado até você confirmar a OS.</li>
+          <li><strong>Marque as ações e o executor</strong>As ações vêm do esquema escolhido. Para o executor, informe as datas e as horas.</li>
+          <li><strong>Crie a OS e registre o defeito</strong>O visto grava a OS, e o app já abre a ficha de inspeção.</li>
+          <li><strong>Finalize quando terminar</strong>Até lá, a OS avulsa fica na sua lista, como as outras. Se ela tem inspeção, só é enviada depois de finalizada.</li>
+        </ol>
+      </article>
       <article class="roteiro" data-passos="pesquisa">
         <h2>Pesquisa, filtros e grupos</h2>
         <p class="intro">Ache a OS ou o equipamento certo em poucos toques.</p>
@@ -97,6 +120,16 @@
           <li><strong>Agrupe de outro jeito</strong>Por equipamento, espécie, instalação, esquema de serviço ou lote.</li>
           <li><strong>Some filtro e grupo</strong>As duas escolhas valem juntas: só as decorrentes, separadas por subestação.</li>
           <li><strong>Procure equipamentos também</strong>A aba <em>Equipamento</em> tem a mesma busca, com filtros próprios. O filtro ligado aparece como etiqueta acima da lista.</li>
+        </ol>
+      </article>
+      <article class="roteiro" data-passos="equipamento">
+        <h2>Equipamento</h2>
+        <p class="intro">O cadastro, o histórico e as preventivas num lugar só.</p>
+        <ol>
+          <li><strong>Ache pela pesquisa</strong>Na aba <em>Equipamento</em>, digite parte do código ou da descrição e toque no resultado.</li>
+          <li><strong>Passe pelas abas</strong>Defeitos, medições, características e preventivas. Dá para tratar um defeito dali mesmo.</li>
+          <li><strong>Corrija a localização</strong>O lápis abre a latitude, a longitude e a altitude. O botão <em>GPS</em> usa a posição do aparelho.</li>
+          <li><strong>Confira o que mudou</strong>Em <em>Sincronizações pendentes</em>, o cartão <em>Ativos</em> lista o que você alterou e ainda não enviou.</li>
         </ol>
       </article>
       <article class="roteiro" data-passos="configuracoes">
@@ -120,6 +153,16 @@
           <li><strong>Redefinir apaga tudo</strong>Por isso o app pede duas confirmações. Exporte antes: os backups guardados no aparelho também se vão.</li>
         </ol>
       </article>
+      <article class="roteiro" data-passos="pendentes">
+        <h2>Sincronizações pendentes</h2>
+        <p class="intro">O que falta enviar ao servidor, por categoria.</p>
+        <ol>
+          <li><strong>Veja o que falta enviar</strong>A lista fica no menu do canto da tela. O Android também avisa quando há dados a enviar.</li>
+          <li><strong>Abra cada categoria</strong>O ícone de lista mostra registro por registro. As OS têm um filtro: pendentes, executadas, inspecionadas ou avulsas.</li>
+          <li><strong>Envie ao servidor</strong>O visto manda tudo de uma vez: primeiro os anexos, depois os dados. No vídeo, o envio é uma simulação.</li>
+          <li><strong>Confira de novo</strong>Sem cartões na tela, não há nada esperando.</li>
+        </ol>
+      </article>
     </div>
   </section>
 
@@ -130,24 +173,28 @@
         <div>
           <h3>Comece aqui</h3>
           <div class="videos">
-            <a href="../videos/ciclo.mp4" aria-current="true"><img src="../videos/ciclo.jpg" alt="" loading="lazy"><span><strong>O ciclo completo</strong>Do .apk à sincronização. 2&nbsp;min</span></a>
+            <a href="../videos/conheca.mp4" aria-current="true"><img src="../videos/conheca.jpg" alt="" loading="lazy"><span><strong>Conheça o EqM Móvel</strong>O que o app faz, num giro rápido. 38&nbsp;s</span></a>
+            <a href="../videos/ciclo.mp4"><img src="../videos/ciclo.jpg" alt="" loading="lazy"><span><strong>O ciclo completo</strong>Do .apk à sincronização. 2&nbsp;min</span></a>
           </div>
           <h3>No campo</h3>
           <div class="videos">
             <a href="../videos/os.mp4"><img src="../videos/os.jpg" alt="" loading="lazy"><span><strong>Preencher uma OS</strong>Do início à conclusão, com pausa no meio. 2&nbsp;min</span></a>
             <a href="../videos/inspecao.mp4"><img src="../videos/inspecao.jpg" alt="" loading="lazy"><span><strong>Registrar inspeção</strong>O defeito com valor, comentário e foto. 1&nbsp;min&nbsp;15&nbsp;s</span></a>
             <a href="../videos/medicao.mp4"><img src="../videos/medicao.jpg" alt="" loading="lazy"><span><strong>Registrar medição</strong>Com rascunho, para parar e continuar depois. 2&nbsp;min</span></a>
+            <a href="../videos/avulsa.mp4"><img src="../videos/avulsa.jpg" alt="" loading="lazy"><span><strong>OS avulsa</strong>O defeito que ninguém programou. 1&nbsp;min&nbsp;15&nbsp;s</span></a>
           </div>
         </div>
         <div>
           <h3>Encontrar</h3>
           <div class="videos">
             <a href="../videos/pesquisa.mp4"><img src="../videos/pesquisa.jpg" alt="" loading="lazy"><span><strong>Pesquisa, filtros e grupos</strong>Ache a OS ou o equipamento certo. 1&nbsp;min&nbsp;15&nbsp;s</span></a>
+            <a href="../videos/equipamento.mp4"><img src="../videos/equipamento.jpg" alt="" loading="lazy"><span><strong>Equipamento</strong>Cadastro, histórico e localização. 57&nbsp;s</span></a>
           </div>
           <h3>Ajustes e dados</h3>
           <div class="videos">
             <a href="../videos/configuracoes.mp4"><img src="../videos/configuracoes.jpg" alt="" loading="lazy"><span><strong>Configurações</strong>Servidor, importação da conexão e GPS. 57&nbsp;s</span></a>
             <a href="../videos/banco.mp4"><img src="../videos/banco.jpg" alt="" loading="lazy"><span><strong>Banco de dados</strong>Backup, restauração e exportação. 57&nbsp;s</span></a>
+            <a href="../videos/pendentes.mp4"><img src="../videos/pendentes.jpg" alt="" loading="lazy"><span><strong>Sincronizações pendentes</strong>O que falta enviar, e o envio. 57&nbsp;s</span></a>
           </div>
         </div>
       </div>

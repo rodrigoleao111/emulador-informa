@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>EqM Móvel: equipamento</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <link rel="stylesheet" href="comum/app.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .nota { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="56.6" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="palco" class="clip cena" data-start="4.100" data-duration="45.640" data-track-index="0" data-track-kind="graphics" style="z-index: 3">
+        <div id="mundo" class="cam"><div id="mouse" class="abs cheio" style="z-index: 90"></div></div>
+      </section>
+      <section id="topo" class="clip cena" data-start="0" data-duration="49.740" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="49.190" data-duration="7.410" data-track-index="2" data-track-kind="graphics" style="z-index: 10"></section>
+      <audio id="som0" class="clip" src="comum/som/trilha-instalacao.mp3" data-start="0.000" data-duration="56.6" data-track-index="11" data-volume="1"></audio>
+      <!-- sons -->
+      <audio id="som1" class="clip" src="comum/som/whoosh.mp3" data-start="4.161" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som2" class="clip" src="comum/som/click.mp3" data-start="7.633" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som3" class="clip" src="comum/som/click.mp3" data-start="12.661" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som4" class="clip" src="comum/som/click.mp3" data-start="16.776" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som5" class="clip" src="comum/som/click.mp3" data-start="21.347" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="22.719" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som7" class="clip" src="comum/som/click.mp3" data-start="26.376" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="27.747" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som9" class="clip" src="comum/som/click.mp3" data-start="32.776" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som10" class="clip" src="comum/som/click.mp3" data-start="34.261" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som11" class="clip" src="comum/som/click.mp3" data-start="36.090" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som12" class="clip" src="comum/som/click.mp3" data-start="39.861" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som13" class="clip" src="comum/som/click.mp3" data-start="42.147" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som14" class="clip" src="comum/som/click.mp3" data-start="43.519" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som15" class="clip" src="comum/som/click.mp3" data-start="46.033" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som16" class="clip" src="comum/som/whoosh.mp3" data-start="48.813" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script src="comum/app.js"></script>
+    <script>
+      const FIM = 21.5;
+      faixa({
+        linhas: ["Equipamento"],
+        resumo: "O cadastro, o histórico e as preventivas num lugar só.",
+        fim: FIM,
+        passos: [
+          [2, "Ache pela pesquisa", "Digite parte do código ou da descrição.", "Achar"],
+          [6.2, "Passe pelas abas", "Tudo o que se sabe do equipamento, sem sair dele.", "Abas"],
+          [13.9, "Corrija a localização", "O lápis abre a latitude, a longitude e a altitude.", "Editar"],
+          [18, "Confira o que mudou", "A alteração fica guardada até você sincronizar.", "Conferir"],
+        ],
+      });
+      const { T, mostra, zoom, semZoom, toca, escreve, anel } = tabletDoApp("eqm/equipamento", "vazia");
+
+      // 1. achar
+      mouse(T.ponto(760, 560), b(2.4), 0.7, [1900, 1130]);
+      zoom(340, 290, 1.4, b(2.6));
+      toca(240, 56, b(3.3), "foco");
+      mostra("limpa", b(3.3) + 0.33, 0.01);
+      escreve("eqp-02-resultado", [10, 40, 110, 32], 9, b(3.3) + 0.35, 0.1);
+      zoom(340, 402, 1.2, b(4.2));
+      anel([76, 711, 382, 44], b(4.4), b(5.2));
+      toca(266, 282, b(5.5), "eqp-03-aba-equipamento");
+      semZoom(b(5.5) + 0.1);
+
+      // 2. as abas
+      anel([4, 168, 1068, 58], b(6.35), b(7));
+      toca(319, 197, b(7.3), "eqp-04-defeitos");
+      zoom(640, 330, 1.2, b(7.3) + 0.15);
+      anel([704, 396, 560, 50], b(7.6), b(8.9));
+      nota("Dá para tratar o defeito daqui mesmo", b(7.6), b(8.9));
+      toca(532, 197, b(9.3), "eqp-05-medicoes");
+      toca(200, 272, b(9.9), "eqp-05b-medicao-aberta");
+      nota("O que já foi medido, ponto a ponto", b(10.05), b(11.2));
+      toca(751, 197, b(11.5), "eqp-06-caracteristicas");
+      toca(200, 336, b(12.1), "eqp-06b-caracteristicas-abertas");
+      nota("Os dados técnicos, separados por grupo", b(12.3), b(13.9) - 0.15);
+
+      // 3. a localização
+      semZoom(b(13.9));
+      toca(106, 197, b(14.3), "eqp-03-aba-equipamento");
+      toca(1103, 74, b(14.95), "eqp-08-edicao");
+      zoom(640, 340, 1.2, b(14.95) + 0.15);
+      toca(1200, 358, b(15.75), "eqp-09-edicao-gps", 0.55);
+      anel([14, 214, 1104, 194], b(16), b(17));
+      nota("O botão GPS usa a posição do tablet", b(16), b(17));
+      toca(1231, 74, b(17.4), "eqp-10-salvo");
+      semZoom(b(17.4) + 0.15);
+
+      // 4. o que mudou
+      toca(1242, 74, b(18.4), "eqp-11-menu");
+      toca(1088, 148, b(19), "eqp-12-pendentes");
+      anel([4, 121, 632, 92], b(19.25), b(19.9));
+      toca(600, 189, b(20.1), "eqp-13-ativos");
+      nota("Só o que você alterou aparece aqui", b(20.3), b(FIM) - 0.5);
+      escondeCursor(b(20.6));
+      cartaoFinal(b(FIM), { linhas: ["Treine no", "seu PC"], tam: 128, chamada: "Baixar o instalador para Windows", linha: "Windows 10 ou 11, 64 bits" });
+      window.__sons = SONS;
+      pronto();
+    </script>
+  </body>
+</html>

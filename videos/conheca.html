@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Conheça o EqM Móvel</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <link rel="stylesheet" href="comum/app.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .nota { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="38.0" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="palco" class="clip cena" data-start="0" data-duration="32.597" data-track-index="0" data-track-kind="graphics" style="z-index: 3">
+        <div id="mundo" class="cam"><div id="mouse" class="abs cheio" style="z-index: 90"></div></div>
+      </section>
+      <section id="topo" class="clip cena" data-start="0" data-duration="32.597" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="32.047" data-duration="5.953" data-track-index="2" data-track-kind="graphics" style="z-index: 10"></section>
+      <audio id="som0" class="clip" src="comum/som/trilha-geral.mp3" data-start="0.000" data-duration="38.0" data-track-index="11" data-volume="1"></audio>
+      <!-- sons -->
+      <audio id="som1" class="clip" src="comum/som/click.mp3" data-start="2.147" data-duration="0.36" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som2" class="clip" src="comum/som/whoosh.mp3" data-start="4.361" data-duration="0.57" data-track-index="12" data-volume="0.28"></audio>
+      <audio id="som3" class="clip" src="comum/som/click.mp3" data-start="6.147" data-duration="0.36" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som4" class="clip" src="comum/som/click.mp3" data-start="7.404" data-duration="0.36" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som5" class="clip" src="comum/som/whoosh.mp3" data-start="8.933" data-duration="0.57" data-track-index="12" data-volume="0.28"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="10.376" data-duration="0.36" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som7" class="clip" src="comum/som/click.mp3" data-start="10.879" data-duration="0.36" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="11.381" data-duration="0.36" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som9" class="clip" src="comum/som/whoosh.mp3" data-start="13.504" data-duration="0.57" data-track-index="12" data-volume="0.28"></audio>
+      <audio id="som10" class="clip" src="comum/som/click.mp3" data-start="16.890" data-duration="0.36" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som11" class="clip" src="comum/som/whoosh.mp3" data-start="18.076" data-duration="0.57" data-track-index="12" data-volume="0.28"></audio>
+      <audio id="som12" class="clip" src="comum/som/click.mp3" data-start="20.776" data-duration="0.36" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som13" class="clip" src="comum/som/whoosh.mp3" data-start="22.647" data-duration="0.57" data-track-index="12" data-volume="0.28"></audio>
+      <audio id="som14" class="clip" src="comum/som/click.mp3" data-start="24.319" data-duration="0.36" data-track-index="12" data-volume="0.4"></audio>
+      <audio id="som15" class="clip" src="comum/som/whoosh.mp3" data-start="27.219" data-duration="0.57" data-track-index="12" data-volume="0.28"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script src="comum/app.js"></script>
+    <script>
+      const FIM = 14;
+      // abertura da página: um tablet só, que troca de lado e de assunto a cada dois compassos
+      const T = aparelho("#mundo", { id: "t", telas: [["ini", "eqm/home.jpg"]], x: 760, y: 174, w: 1110, barra: false });
+      const ESQ = -710; // o tablet do lado esquerdo
+      cria("#t-tela", `<div id="cena" class="cheio abs" style="transform-origin:0 0"></div>`);
+      let nt = 0;
+      const tela = (arq, em, dur = 0.12) => {
+        const id = `s${nt++}`;
+        cria("#cena", `<img id="${id}" class="cheio" src="${IMG}eqm/${arq}.jpg" alt="" style="opacity:0">`);
+        tl.to(`#${id}`, { opacity: 1, duration: dur, ease: "power1.out" }, em);
+      };
+      const toque = (px, py, em, arq) => {
+        const id = `o${nt++}`;
+        cria("#cena", `<div id="${id}" class="onda" style="left:${pct(px, 1280)};top:${pct(py, 800)}"></div>`);
+        tl.fromTo(`#${id}`, { opacity: 0.6, scale: 0.3 }, { opacity: 0, scale: 1.4, duration: 0.4, ease: "power2.out", immediateRender: false }, em);
+        som("click", em, 0.4);
+        if (arq) tela(arq, em + 0.1);
+      };
+      // aproxima a tela do app dentro da moldura, sem deixar sobrar borda
+      const foco = (px, py, s, em, dur = 0.6) => {
+        const k = T.tela.w / 1280, preso = (v, tam) => Math.min(0, Math.max(tam - tam * s, v));
+        tl.to("#cena", { x: preso(T.tela.w / 2 - px * k * s, T.tela.w), y: preso(T.tela.h / 2 - py * k * s, T.tela.h), scale: s, duration: dur, ease: "power2.inOut" }, em);
+      };
+      const tema = (n, { em, cor, claro, linhas, frase }) => {
+        const esq = n % 2 === 0, x = esq ? 1226 : 84; // tablet à esquerda, texto à direita, e vice-versa
+        som("whoosh", em - 0.3, 0.28);
+        tl.to("#t", { x: esq ? ESQ : 0, duration: 0.7, ease: "power3.inOut" }, em - 0.3);
+        fundo(cor, em - 0.25, 0.45);
+        titulo("#topo", `h${n}`, linhas, x, 336, 96, claro);
+        sub("#topo", `f${n}`, frase, x + 4, 586, 600, claro);
+        palavras(`#h${n}`, em + 0.2, 0.1);
+        surge(`#f${n}`, em + 0.65);
+        some(`#h${n}, #f${n}`, em + 2 * COMPASSO - 0.45);
+      };
+
+      // abertura
+      gsap.set("#fundo", { backgroundColor: "#003b72" });
+      titulo("#topo", "h0", ["EqM", "Móvel"], 80, 280, 176, true);
+      sub("#topo", "f0", "O trabalho de campo no tablet, do começo ao fim.", 92, 704, 600, true);
+      gsap.set("#h0 .p", { opacity: 1 });
+      surge("#f0", 0.5);
+      tl.fromTo("#t", { y: 960 }, { y: 0, duration: 0.9, ease: "expo.out" }, 0.25);
+      toque(1123, 716, b(0.9));
+      tela("os/det0", b(0.9) + 0.15, 0.2);
+      foco(400, 330, 1.25, b(1.1), 1.2);
+      some("#h0, #f0", b(2) - 0.45);
+
+      // 1. pesquisa
+      tema(1, { em: b(2), cor: "#e8eff7", linhas: ["Ache o", "serviço"], frase: "Busca, filtros e grupos mostram só o que interessa." });
+      tela("pesquisa/lote0", b(2) - 0.02, 0.08);
+      foco(300, 250, 1.6, b(2) - 0.1);
+      toque(480, 262, b(2.65), "pesquisa/lote1");
+      toque(200, 56, b(3.2), "pesquisa/busca2");
+
+      // 2. a OS
+      tema(2, { em: b(4), cor: "#003b72", claro: true, linhas: ["Preencha", "a OS"], frase: "Ações, características, tempos, recursos e materiais." });
+      tela("os/acoes0", b(4) - 0.02, 0.08);
+      foco(420, 420, 1.5, b(4) - 0.1);
+      toque(43, 348, b(4.5), "os/acoes1");
+      toque(43, 425, b(4.72), "os/acoes2");
+      toque(43, 500, b(4.94), "os/acoes3");
+      tela("os/carac8", b(5.3), 0.15);
+      foco(330, 420, 1.5, b(5.3), 0.4);
+
+      // 3. a inspeção
+      tema(3, { em: b(6), cor: "#b4d11b", linhas: ["Registre", "o defeito"], frase: "Valor, comentário e foto, direto no equipamento." });
+      tela("inspecao/vaz4", b(6) - 0.02, 0.08);
+      foco(470, 330, 1.35, b(6) - 0.1);
+      tela("inspecao/vaz7", b(6.5), 0.15);
+      foco(640, 400, 1, b(6.8), 0.35);
+      tela("inspecao/foto1", b(6.95), 0.12);
+      toque(640, 664, b(7.35), "inspecao/foto5");
+      cria("#palco", `<div id="ilust" class="nota" style="left:760px;width:1110px;top:936px"><span>Imagem ilustrativa</span></div>`);
+      tl.fromTo("#ilust", { opacity: 0 }, { opacity: 1, duration: 0.2 }, b(6.95));
+      tl.to("#ilust", { opacity: 0, duration: 0.12 }, b(8) - 0.45);
+
+      // 4. a medição
+      tema(4, { em: b(8), cor: "#bfd7ee", linhas: ["Pare e", "continue"], frase: "O rascunho guarda a medição até você voltar." });
+      tela("medicao/pontos1", b(8) - 0.02, 0.08);
+      foco(400, 340, 1.4, b(8) - 0.1);
+      tela("medicao/sair0", b(8.5), 0.15);
+      foco(640, 400, 1.6, b(8.5), 0.4);
+      toque(846, 463, b(9.05), "medicao/volta4");
+      tela("medicao/volta5", b(9.4), 0.15);
+      foco(450, 520, 1.4, b(9.4), 0.4);
+
+      // 5. a OS avulsa
+      tema(5, { em: b(10), cor: "#003b72", claro: true, linhas: ["Abra uma", "OS na hora"], frase: "Para o defeito que ninguém programou." });
+      tela("avulsa/av-02-menu", b(10) - 0.02, 0.08);
+      foco(900, 230, 1.7, b(10) - 0.1);
+      toque(1088, 340, b(10.6), "avulsa/av-03-nova-os");
+      foco(480, 460, 1.3, b(10.65), 0.4);
+      tela("avulsa/av-10-obrigatorios", b(11), 0.15);
+      tela("avulsa/av-26-registrado", b(11.4), 0.15);
+      foco(400, 330, 1.6, b(11.4), 0.4);
+
+      // 6. o envio
+      tema(6, { em: b(12), cor: "#b4d11b", linhas: ["Envie tudo", "depois"], frase: "O app trabalha sem rede e guarda tudo até você sincronizar." });
+      tela("pendentes/aviso", b(12) - 0.02, 0.08);
+      foco(900, 200, 1.5, b(12) - 0.1);
+      tela("pendentes/sp-02-lista", b(12.85), 0.15);
+      foco(640, 400, 1, b(12.85), 0.5);
+      cartaoFinal(b(FIM), { linhas: ["Aprenda", "cada tela"], tam: 128, chamada: "Veja os vídeos desta página", linha: "Cada um tem até 2 minutos" });
+      window.__sons = SONS;
+      pronto();
+    </script>
+  </body>
+</html>

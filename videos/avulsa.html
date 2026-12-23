@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>EqM Móvel: OS avulsa</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <link rel="stylesheet" href="comum/app.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .nota { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="74.8" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="palco" class="clip cena" data-start="4.100" data-duration="63.926" data-track-index="0" data-track-kind="graphics" style="z-index: 3">
+        <div id="mundo" class="cam"><div id="mouse" class="abs cheio" style="z-index: 90"></div></div>
+      </section>
+      <section id="topo" class="clip cena" data-start="0" data-duration="68.026" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="67.476" data-duration="7.324" data-track-index="2" data-track-kind="graphics" style="z-index: 10"></section>
+      <audio id="som0" class="clip" src="comum/som/trilha-recursos.mp3" data-start="0.000" data-duration="74.8" data-track-index="11" data-volume="1"></audio>
+      <!-- sons -->
+      <audio id="som1" class="clip" src="comum/som/whoosh.mp3" data-start="4.161" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som2" class="clip" src="comum/som/click.mp3" data-start="6.947" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som3" class="clip" src="comum/som/click.mp3" data-start="8.776" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som4" class="clip" src="comum/som/click.mp3" data-start="11.061" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som5" class="clip" src="comum/som/click.mp3" data-start="15.176" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="16.433" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som7" class="clip" src="comum/som/click.mp3" data-start="17.804" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="19.061" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som9" class="clip" src="comum/som/click.mp3" data-start="21.119" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som10" class="clip" src="comum/som/click.mp3" data-start="22.261" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som11" class="clip" src="comum/som/click.mp3" data-start="25.919" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som12" class="clip" src="comum/som/click.mp3" data-start="27.176" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som13" class="clip" src="comum/som/click.mp3" data-start="28.547" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som14" class="clip" src="comum/som/click.mp3" data-start="29.576" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som15" class="clip" src="comum/som/click.mp3" data-start="31.061" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som16" class="clip" src="comum/som/click.mp3" data-start="32.204" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som17" class="clip" src="comum/som/click.mp3" data-start="33.461" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som18" class="clip" src="comum/som/click.mp3" data-start="34.833" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som19" class="clip" src="comum/som/click.mp3" data-start="37.576" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som20" class="clip" src="comum/som/click.mp3" data-start="41.804" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som21" class="clip" src="comum/som/click.mp3" data-start="43.976" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som22" class="clip" src="comum/som/click.mp3" data-start="45.233" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som23" class="clip" src="comum/som/click.mp3" data-start="46.033" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som24" class="clip" src="comum/som/click.mp3" data-start="47.061" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som25" class="clip" src="comum/som/click.mp3" data-start="49.461" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som26" class="clip" src="comum/som/click.mp3" data-start="52.890" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som27" class="clip" src="comum/som/click.mp3" data-start="54.033" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som28" class="clip" src="comum/som/click.mp3" data-start="55.176" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som29" class="clip" src="comum/som/click.mp3" data-start="57.690" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som30" class="clip" src="comum/som/click.mp3" data-start="59.061" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som31" class="clip" src="comum/som/click.mp3" data-start="60.661" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som32" class="clip" src="comum/som/click.mp3" data-start="62.947" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som33" class="clip" src="comum/som/whoosh.mp3" data-start="67.099" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script src="comum/app.js"></script>
+    <script>
+      const FIM = 29.5;
+      faixa({
+        linhas: ["OS avulsa"],
+        resumo: "O defeito que ninguém programou vira OS ali mesmo, no equipamento.",
+        fim: FIM,
+        passos: [
+          [2, "Abra pelo equipamento", "No menu do equipamento: Registrar inspeção em OS avulsa.", "Abrir"],
+          [5.8, "Preencha os dados da OS", "Prioridade, esquema de serviço, causa e centro de custos.", "Preencher"],
+          [11, "Marque as ações e o executor", "As ações vêm do esquema escolhido.", "Executor"],
+          [17.4, "Crie a OS e registre o defeito", "Ao confirmar, o app já abre a ficha de inspeção.", "Registrar"],
+          [22.8, "Finalize quando terminar", "Até lá, a OS avulsa fica na sua lista, como as outras.", "Finalizar"],
+        ],
+      });
+      const { T, mostra, zoom, semZoom, toca, escreve, anel } = tabletDoApp("eqm/avulsa", "av-00-pesquisa");
+      const corpo = (em) => zoom(640, 480, 1.2, em); // o formulário da OS
+
+      // 1. abrir
+      mouse(T.ponto(760, 560), b(2.4), 0.6, [1900, 1130]);
+      toca(266, 282, b(3), "av-27-saiu");
+      toca(1242, 74, b(3.8), "av-02-menu");
+      anel([912, 312, 350, 56], b(4), b(4.6));
+      toca(1088, 340, b(4.8), "av-03-nova-os");
+
+      // 2. os dados
+      corpo(b(5.8));
+      nota("Nada é gravado até você confirmar a OS", b(5.95), b(7.3));
+      toca(640, 518, b(6.6), "av-04-prioridade-lista");
+      toca(200, 285, b(7.15), "av-05-prioridade");
+      toca(640, 612, b(7.75), "av-06-esquema-lista");
+      toca(220, 505, b(8.3), "av-07-esquema");
+      mostra("av-08-rolada", b(8.75), 0.2);
+      toca(640, 475, b(9.2), "av-09-causa-lista");
+      toca(180, 543, b(9.7), "causa");
+      mostra("av-10-obrigatorios", b(10.2), 0.2);
+
+      // 3. as ações e o executor
+      semZoom(b(11));
+      toca(48, 74, b(11.3), "av-11-gaveta");
+      toca(213, 384, b(11.85), "av-12-acoes");
+      toca(39, 428, b(12.45), "av-13-acao1");
+      toca(39, 588, b(12.9), "av-14-acoes-marcadas", 0.35);
+      toca(48, 74, b(13.55), "av-15-gaveta2");
+      toca(213, 320, b(14.05), "av-16-programacao");
+      toca(1221, 634, b(14.6), "av-17-tecnicos");
+      toca(400, 240, b(15.2), "av-18-executor-vazio");
+      zoom(640, 400, 1.2, b(15.2) + 0.15);
+      mostra("av-19-executor-horas", b(15.8), 0.2);
+      toca(886, 638, b(16.4), "executor");
+      semZoom(b(16.4) + 0.15);
+      anel([8, 672, 420, 28], b(16.75), b(17.5));
+
+      // 4. criar e registrar
+      anel([1138, 36, 80, 76], b(17.55), b(18.15));
+      nota("É aqui que a OS avulsa é gravada", b(17.55), b(18.5));
+      toca(1178, 74, b(18.25), "av-22-ficha");
+      zoom(640, 380, 1.2, b(18.6));
+      toca(500, 306, b(19.2), "av-23-ponto");
+      toca(45, 245, b(19.75));
+      toca(45, 315, b(20.1), "av-24-valores", 0.35);
+      toca(400, 440, b(20.55), "comentario-foco", 0.4);
+      escreve("av-25-comentario", [6, 390, 300, 38], 25, b(20.55) + 0.25, 0.04);
+      toca(1231, 74, b(21.6), "av-26-registrado");
+      anel([2, 284, 1276, 144], b(21.85), b(22.7));
+
+      // 5. finalizar
+      semZoom(b(22.8));
+      toca(1162, 74, b(23.1), "av-27-saiu");
+      toca(48, 74, b(23.6), "av-28-gaveta");
+      toca(266, 179, b(24.1), "av-29-gaveta-os");
+      anel([26, 306, 498, 180], b(24.3), b(25));
+      toca(274, 396, b(25.2), "av-31-retomada");
+      toca(1120, 74, b(25.8), "execucao");
+      toca(1184, 74, b(26.5), "av-32-tempos", 0.35);
+      zoom(640, 400, 1.15, b(26.5) + 0.15);
+      toca(955, 704, b(27.5), "av-31-retomada");
+      semZoom(b(27.5) + 0.15);
+      mostra("avulsas", b(28.1), 0.2);
+      anel([30, 208, 1220, 182], b(28.3), b(FIM) - 0.5);
+      nota("Executada e pronta para sincronizar", b(28.3), b(FIM) - 0.5);
+      escondeCursor(b(28));
+      cartaoFinal(b(FIM), { linhas: ["Treine no", "seu PC"], tam: 128, chamada: "Baixar o instalador para Windows", linha: "Windows 10 ou 11, 64 bits" });
+      window.__sons = SONS;
+      pronto();
+    </script>
+  </body>
+</html>
