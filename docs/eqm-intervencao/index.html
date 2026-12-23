@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O EqM Intervenção em vídeo — In Forma</title>
+<meta name="description" content="Vídeos curtos do EqM Intervenção: entrar e baixar os dados, criar uma solicitação, montar a PT, encaminhar, pesquisar e trabalhar sem internet.">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+
+<header class="topo">
+  <div class="wrap">
+    <img src="../img/logo-informa.png" alt="In Forma">
+    <nav aria-label="Seções">
+      <a href="#assistir">Assistir</a>
+      <a href="#videos">Todos os vídeos</a>
+      <a href="../eqm-movel/">EqM Móvel</a>
+      <a href="../">Emulador</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="faixa">
+    <div class="wrap">
+      <a href="../">← Emulador In Forma</a>
+      <h1>O EqM Intervenção em vídeo</h1>
+      <p class="sub">Cada vídeo mostra uma tarefa do começo ao fim, em até três minutos, com música e sem narração.</p>
+      <p>Os dados são fictícios. Os nomes dos campos e os termos podem variar, porque cada cliente pode ter um dicionário próprio configurado. Aqui, <strong>DGO</strong> é a solicitação de intervenção, que em outra empresa pode se chamar <strong>SI</strong>, e <strong>PT</strong> é a frente de trabalho de uma equipe dentro dela.</p>
+    </div>
+  </div>
+
+  <section class="cinza" id="assistir">
+    <div class="wrap">
+      <video class="player" id="player" data-enderecos controls playsinline preload="none" poster="../videos/si-entrar.jpg" src="../videos/si-entrar.mp4" aria-label="Entrar e baixar os dados"></video>
+      <article class="roteiro" data-passos="si-entrar">
+        <h2>Entrar e baixar os dados</h2>
+        <p class="intro">Do primeiro acesso à lista de solicitações da sua equipe.</p>
+        <ol>
+          <li><strong>Escolha o idioma</strong>Português, inglês ou espanhol. O app pergunta no primeiro acesso.</li>
+          <li><strong>Entre com o seu usuário</strong>Digite o login e a senha e toque em <em>Próximo</em>.</li>
+          <li><strong>Escolha a equipe</strong>A lista de solicitações é a da equipe escolhida. A seta circular ao lado atualiza as equipes.</li>
+          <li><strong>Baixe os dados</strong>Marque <em>Baixar carga de dados ao acessar</em> na primeira vez e sempre que quiser dados novos. É a carga que permite trabalhar sem internet.</li>
+          <li><strong>Troque de equipe sem sair</strong>Quem tem mais de uma usa o seletor no alto da lista.</li>
+          <li><strong>Os nomes podem mudar</strong>Cada cliente pode ter um dicionário próprio configurado, com outros nomes para campos e termos. O que uma empresa chama de DGO, outra chama de SI: é a mesma solicitação de intervenção.</li>
+          <li><strong>Nas próximas vezes</strong>O app se lembra do último usuário. Sem internet, ele entra com os dados que já estão no aparelho.</li>
+        </ol>
+      </article>
+      <article class="roteiro" data-passos="si-criar">
+        <h2>Criar uma solicitação</h2>
+        <p class="intro">As oito guias do DGO, do botão + até salvar.</p>
+        <ol>
+          <li><strong>Toque em + e escolha DGO</strong>As oito guias ficam no alto da tela e no menu lateral. Preencha na ordem que quiser.</li>
+          <li><strong>Dados Gerais</strong>Responsável, substituto, descrição do serviço e observações para a equipe.</li>
+          <li><strong>Equipamentos</strong>Busque, marque os que entram no serviço e escolha o principal. Todos precisam ser da mesma instalação.</li>
+          <li><strong>Programação</strong>No período contínuo, informe a data e a hora de início e de fim.</li>
+          <li><strong>Caracterização</strong>Natureza, tipo e antecedência saem de listas. Ligue as chaves de risco que valem para o serviço.</li>
+          <li><strong>Condições de Segurança</strong>Para cada equipamento, a condição e a etapa.</li>
+          <li><strong>Destinatários</strong>As equipes já configuradas vêm preenchidas. Dá para acrescentar outras.</li>
+          <li><strong>Complementos</strong>O formulário da sua empresa. As perguntas mudam de uma para outra.</li>
+          <li><strong>Anexos</strong>Documento, imagem da galeria ou foto da câmera, com título, categoria e classificação.</li>
+          <li><strong>Confira e salve</strong>O visto no alto da tela salva todas as guias de uma vez. Sem internet, a solicitação espera no aparelho.</li>
+        </ol>
+      </article>
+      <article class="roteiro" data-passos="si-pt">
+        <h2>PT a partir do DGO</h2>
+        <p class="intro">PT é a frente de trabalho: a parte de uma equipe dentro do DGO.</p>
+        <ol>
+          <li><strong>Crie a PT pelo DGO</strong>Toque no cartão do DGO e em <em>Criar PT</em>.</li>
+          <li><strong>Confira o que já veio</strong>Descrição, equipamentos e programação vêm do DGO. O período da PT tem de caber no dele.</li>
+          <li><strong>Marque a equipe responsável</strong>Fica em <em>Destinatários</em>, é uma só e é obrigatória. Os destinatários não vêm do DGO.</li>
+          <li><strong>Indique os líderes de trabalho</strong>Um titular e até três substitutos. A lista mostra até quando vale a autorização de cada pessoa.</li>
+          <li><strong>Quem não está na lista</strong>Entra por <em>Informar líder manualmente</em>, com nome e telefone. Neste caso, o app não confere a autorização.</li>
+          <li><strong>Salve</strong>A PT aparece dentro do cartão do DGO.</li>
+          <li><strong>PT avulsa</strong>Ainda não há DGO? Toque em + e escolha <em>PT (Avulso)</em>. O servidor cria o DGO junto.</li>
+        </ol>
+      </article>
+      <article class="roteiro" data-passos="si-encaminhar">
+        <h2>Encaminhar e acompanhar</h2>
+        <p class="intro">Leve a solicitação adiante e saiba em que pé ela está.</p>
+        <ol>
+          <li><strong>Toque na solicitação</strong>O cartão abre as ações, que mudam conforme o estado.</li>
+          <li><strong>Encaminhe para análise</strong>O estado passa de Em Elaboração para Encaminhada.</li>
+          <li><strong>Acompanhe o histórico</strong>Em <em>Visualizar</em>, o histórico mostra cada passo, com data, pessoa e motivo.</li>
+          <li><strong>Corrija e encaminhe de novo</strong>Se foi indeferida, acerte o que pediram em <em>Editar DGO</em> e encaminhe outra vez.</li>
+          <li><strong>Cancele com o motivo</strong>Uma solicitação encaminhada pode ser cancelada ou indeferida. Nos dois casos, o app pede o motivo.</li>
+          <li><strong>Encaminhe várias de uma vez</strong>No menu do alto da tela, <em>Encaminhar DGO</em> lista as que estão Em Elaboração.</li>
+        </ol>
+      </article>
+      <article class="roteiro" data-passos="si-pesquisa">
+        <h2>Pesquisa, filtros e grupos</h2>
+        <p class="intro">Ache a solicitação certa e organize a lista.</p>
+        <ol>
+          <li><strong>Busque por texto</strong>Pelo número, pelo equipamento ou pela descrição. O × limpa a busca.</li>
+          <li><strong>Filtre pelo período</strong>Toque no primeiro e no último dia do calendário. Com o ícone azul, há um período valendo: toque nele de novo para limpar.</li>
+          <li><strong>Combine filtros</strong>O funil abre sete campos, e cada um aceita mais de um valor.</li>
+          <li><strong>Tire um filtro por vez</strong>Cada filtro vira uma etiqueta acima da lista. O × tira só aquele.</li>
+          <li><strong>Agrupe a lista</strong>Por localização, natureza, modalidade e outros. Cada grupo mostra quantas solicitações tem e pode ser recolhido.</li>
+          <li><strong>Abra e feche as PTs</strong>Sem grupo, o cartão do DGO mostra quantas PTs tem. Toque ali para esconder ou mostrar.</li>
+        </ol>
+      </article>
+      <article class="roteiro" data-passos="si-offline">
+        <h2>Trabalhar sem internet</h2>
+        <p class="intro">O que fica no aparelho e como enviar depois.</p>
+        <ol>
+          <li><strong>Abra o app normalmente</strong>A lista e os cadastros da última carga continuam no aparelho.</li>
+          <li><strong>Edite e salve</strong>A alteração fica guardada até haver rede.</li>
+          <li><strong>Veja o que falta enviar</strong>Uma faixa amarela avisa que há pendência, e a solicitação alterada ganha um asterisco.</li>
+          <li><strong>Encaminhar espera</strong>O botão fica apagado até a alteração ser enviada. Se você tocar, o app explica o motivo.</li>
+          <li><strong>Antes de baixar, envie</strong>Quando a rede voltar, não comece por <em>Baixar DGO</em> nem por <em>Carga Geral</em>: o que ainda não foi enviado se perde.</li>
+          <li><strong>Envie as alterações</strong>No mesmo menu, <em>Enviar alterações</em> manda tudo o que está pendente. No vídeo, o envio é uma simulação.</li>
+        </ol>
+      </article>
+    </div>
+  </section>
+
+  <section id="videos">
+    <div class="wrap">
+      <h2>Todos os vídeos</h2>
+      <div class="grupos">
+        <div>
+          <h3>Comece aqui</h3>
+          <div class="videos">
+            <a href="../videos/si-entrar.mp4" aria-current="true"><img src="../videos/si-entrar.jpg" alt="" loading="lazy"><span><strong>Entrar e baixar os dados</strong>Do primeiro acesso à lista da equipe. 1&nbsp;min&nbsp;33&nbsp;s</span></a>
+          </div>
+          <h3>A solicitação</h3>
+          <div class="videos">
+            <a href="../videos/si-criar.mp4"><img src="../videos/si-criar.jpg" alt="" loading="lazy"><span><strong>Criar uma solicitação</strong>As oito guias, do botão + até salvar. 2&nbsp;min&nbsp;46&nbsp;s</span></a>
+            <a href="../videos/si-pt.mp4"><img src="../videos/si-pt.jpg" alt="" loading="lazy"><span><strong>PT a partir do DGO</strong>A frente de trabalho de cada equipe. 1&nbsp;min&nbsp;42&nbsp;s</span></a>
+          </div>
+        </div>
+        <div>
+          <h3>O andamento</h3>
+          <div class="videos">
+            <a href="../videos/si-encaminhar.mp4"><img src="../videos/si-encaminhar.jpg" alt="" loading="lazy"><span><strong>Encaminhar e acompanhar</strong>Do envio para análise ao histórico. 1&nbsp;min&nbsp;33&nbsp;s</span></a>
+          </div>
+          <h3>Dia a dia</h3>
+          <div class="videos">
+            <a href="../videos/si-pesquisa.mp4"><img src="../videos/si-pesquisa.jpg" alt="" loading="lazy"><span><strong>Pesquisa, filtros e grupos</strong>Ache a solicitação e organize a lista. 2&nbsp;min</span></a>
+            <a href="../videos/si-offline.mp4"><img src="../videos/si-offline.jpg" alt="" loading="lazy"><span><strong>Trabalhar sem internet</strong>O que fica no aparelho e como enviar. 1&nbsp;min&nbsp;33&nbsp;s</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Emulador In Forma · <a href="https://github.com/rodrigoleao111/emulador-informa">código e documentação no GitHub</a> ·
+    <a href="https://github.com/rodrigoleao111/emulador-informa/releases">versões anteriores</a>
+  </div>
+</footer>
+
+<script src="../videos.js"></script>
+</body>
+</html>

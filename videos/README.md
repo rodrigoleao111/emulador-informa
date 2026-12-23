@@ -1,10 +1,10 @@
 # Vídeos do site
 
-Fonte dos 14 vídeos do site (`docs/videos`). Na página de download: `geral.html`, `instalacao.html`, `recursos.html` e `ciclo.html`. Na página do EqM Móvel (`docs/eqm-movel`): `conheca.html`, o `ciclo.html` de novo, `os.html`, `inspecao.html`, `medicao.html`, `avulsa.html`, `pesquisa.html`, `equipamento.html`, `configuracoes.html`, `banco.html` e `pendentes.html`. Cada um é uma página animada com GSAP que o [HyperFrames](https://github.com/heygen-com/hyperframes) transforma em MP4. Nada daqui vai no instalador.
+Fonte dos 20 vídeos do site (`docs/videos`). Na página de download: `geral.html`, `instalacao.html`, `recursos.html` e `ciclo.html`. Na página do EqM Móvel (`docs/eqm-movel`): `conheca.html`, o `ciclo.html` de novo, `os.html`, `inspecao.html`, `medicao.html`, `avulsa.html`, `pesquisa.html`, `equipamento.html`, `configuracoes.html`, `banco.html` e `pendentes.html`. Na página do EqM Intervenção (`docs/eqm-intervencao`): `si-entrar.html`, `si-criar.html`, `si-pt.html`, `si-encaminhar.html`, `si-pesquisa.html` e `si-offline.html`. Cada um é uma página animada com GSAP que o [HyperFrames](https://github.com/heygen-com/hyperframes) transforma em MP4. Nada daqui vai no instalador.
 
 - `comum/comum.js`: aparelhos com moldura e botões, títulos, cursor, digitação, cartão final. O tempo é contado em compassos da música: `b(8)` é a virada do oitavo compasso, a 105 bpm.
 - `comum/comum.css`: cores e estilos.
-- `comum/app.js` e `comum/app.css`: o que os vídeos do EqM Móvel têm em comum, por cima do `comum.js`: a capa que vira a faixa dos passos, o tablet, os toques, a digitação, os contornos e as notas. O `ciclo.html` é anterior a eles e tem as próprias cópias. O `conheca.html` usa só os toques e as notas: o tablet troca de lado a cada tema, com as telas dos outros vídeos.
+- `comum/app.js` e `comum/app.css`: o que os vídeos do EqM Móvel têm em comum, por cima do `comum.js`: a capa que vira a faixa dos passos, o tablet, os toques, a digitação, os contornos e as notas. O `ciclo.html` é anterior a eles e tem as próprias cópias. O `conheca.html` usa só os toques e as notas: o tablet troca de lado a cada tema, com as telas dos outros vídeos. Os `si-*.html` usam o `celularDoApp`, também do `app.js`: o celular em pé não cabe inteiro num tamanho legível, então a câmera segue os toques e o texto fica ao lado.
 - `comum/img`: imagens. As molduras, os botões, o painel, os balões e as telas de espera saem do código do pacote com `gerar-material.ps1`; se uma dessas peças mudar, rode de novo. As `and-*.jpg` e `tec/` são capturas do Android e as `wiz-*.png` são do instalador, feitas à mão, sem versão nem caminho de usuário à vista. `site.jpg` é a página de download.
 - `comum/som`: fora do repositório, por causa da licença (veja abaixo).
 - `comum/img/eqm`: telas do EqM Móvel. As da raiz são do `ciclo.html`, na ordem do uso; cada um dos outros vídeos tem a sua pasta (`config` é a do `configuracoes.html`), menos o `conheca.html`, que usa as dos outros. O número da OS, as pessoas, as empresas, a subestação e o servidor são fictícios. Algumas têm retoque: relógio, campos ainda vazios, a unidade "N/A" das medições e o título do segundo anexo.
@@ -20,6 +20,13 @@ Os outros vídeos do app usam telas reais com dados fictícios, capturadas a 128
 - `avulsa.html`: duas telas são montagens de capturas do mesmo fluxo (o executor já na lista antes de criar a OS e a OS retomada), e na da causa os dois campos seguintes foram esvaziados.
 - `equipamento.html`: a posição do GPS é fictícia.
 - `pendentes.html`: o aviso do Android foi recortado de outra captura da mesma tela, e a lista vazia do final é a do `ciclo.html`.
+
+Os vídeos do EqM Intervenção (`comum/img/si`) usam telas reais do app, capturadas a 1080×2400 num celular do Android Studio, com uma base local fictícia. O que é encenado leva a etiqueta de simulação: a mudança de estado e o número da solicitação vêm de outra versão da mesma base. Os retoques:
+
+- `si-entrar.html`: o nome do usuário na pergunta "Continuar com…", os pontos da senha, as descrições do andamento da carga e o título "SI" que mostra a diferença de dicionário entre empresas.
+- `si-encaminhar.html` e `si-offline.html`: o aviso verde de sucesso, com os textos do app, e a hora da última atualização no menu.
+- `si-offline.html`: o avião da barra de status, o espaço depois de "Atenção" na faixa amarela e a concordância de "sincronizado" no aviso do Encaminhar.
+- `si-criar.html`: campos ainda vazios, estados que a gravação pulou e o tamanho do anexo. A foto é uma ilustração.
 
 O aviso do Windows ("O Windows protegeu o computador") e a pergunta da Plataforma de Hipervisor foram redesenhados em HTML, não capturados.
 
@@ -39,8 +46,8 @@ ffmpeg -i renders\geral.mp4 -c:v libx264 -preset slower -crf 23 -tune animation 
 
 A música é "Close Up", de Michael Ramir C., baixada do [Mixkit](https://mixkit.co/free-stock-music/) sob a [Mixkit Stock Music Free License](https://mixkit.co/license/#musicFree), que permite usar em vídeo na web. Os efeitos (`click`, `click-soft`, `whoosh`, `whoosh-short`, `pop`) são do Pixabay (Pixabay Content License) e vêm dentro do HyperFrames, em `media-use/audio/assets/sfx`.
 
-Cada trilha é a música cortada em trechos inteiros de 8 compassos, com o primeiro tempo em 0,09 s e 2,2857 s por compasso, e nivelada em -20 LUFS: `trilha-geral` usa os compassos 0 a 8 e do 32 ao fim; `trilha-instalacao`, 0 a 16 e do 32 ao fim; `trilha-recursos`, 0 a 16 e do 24 ao fim; `trilha-ciclo` é a `trilha-recursos` até o compasso 28, emendada nela mesma a partir do 8. Os vídeos do EqM Móvel reaproveitam essas trilhas: 38 s com `trilha-geral`, 57 s com `trilha-instalacao`, 1 min 15 s com `trilha-recursos` e 2 min com `trilha-ciclo`.
+Cada trilha é a música cortada em trechos inteiros de 8 compassos, com o primeiro tempo em 0,09 s e 2,2857 s por compasso, e nivelada em -20 LUFS: `trilha-geral` usa os compassos 0 a 8 e do 32 ao fim; `trilha-instalacao`, 0 a 16 e do 32 ao fim; `trilha-recursos`, 0 a 16 e do 24 ao fim; `trilha-ciclo` é a `trilha-recursos` até o compasso 28, emendada nela mesma a partir do 8; `trilha-longa` (2 min 46 s) é a `trilha-ciclo` até o compasso 48, emendada nela mesma a partir do 28; `trilha-media` (1 min 33 s) e `trilha-media2` (1 min 42 s) são a `trilha-recursos` até o compasso 28, emendada nela mesma a partir do 20 e do 16. Os vídeos do EqM Móvel reaproveitam essas trilhas: 38 s com `trilha-geral`, 57 s com `trilha-instalacao`, 1 min 15 s com `trilha-recursos` e 2 min com `trilha-ciclo`.
 
 ## A página
 
-`docs/site.css` e `docs/videos.js` servem às duas páginas. Cada item da lista é um link para o MP4, então sem JavaScript o vídeo abre direto. Com ele, o clique troca o vídeo do player e, na página do EqM Móvel, o passo a passo ao lado e o endereço (`eqm-movel/#medicao` abre na medição). Para acrescentar um vídeo: o MP4 e a capa JPG de 1280×720 em `docs/videos`, um item na lista e um `<article data-passos>` com o mesmo nome.
+`docs/site.css` e `docs/videos.js` servem às três páginas. Cada item da lista é um link para o MP4, então sem JavaScript o vídeo abre direto. Com ele, o clique troca o vídeo do player e, nas páginas do EqM Móvel e do EqM Intervenção, o passo a passo ao lado e o endereço (`eqm-movel/#medicao` abre na medição). Para acrescentar um vídeo: o MP4 e a capa JPG de 1280×720 em `docs/videos`, um item na lista e um `<article data-passos>` com o mesmo nome.

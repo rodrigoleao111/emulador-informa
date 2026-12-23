@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>EqM Intervenção: entrar e baixar os dados</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <link rel="stylesheet" href="comum/app.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .nota { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="93.09" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="palco" class="clip cena" data-start="4.100" data-duration="82.211" data-track-index="0" data-track-kind="graphics" style="z-index: 3">
+        <div id="mundo" class="cam"><div id="mouse" class="abs cheio" style="z-index: 90"></div></div>
+      </section>
+      <section id="topo" class="clip cena" data-start="0" data-duration="86.311" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="85.761" data-duration="7.329" data-track-index="2" data-track-kind="graphics" style="z-index: 10"></section>
+      <audio id="som0" class="clip" src="comum/som/trilha-media.mp3" data-start="0.000" data-duration="93.09" data-track-index="11" data-volume="1"></audio>
+      <!-- sons -->
+      <audio id="som1" class="clip" src="comum/som/whoosh.mp3" data-start="4.161" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som2" class="clip" src="comum/som/click.mp3" data-start="10.833" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som3" class="clip" src="comum/som/click.mp3" data-start="14.490" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som4" class="clip" src="comum/som/click.mp3" data-start="17.919" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som5" class="clip" src="comum/som/click.mp3" data-start="21.919" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="28.890" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som7" class="clip" src="comum/som/click.mp3" data-start="34.261" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="36.661" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som9" class="clip" src="comum/som/click.mp3" data-start="49.461" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som10" class="clip" src="comum/som/click.mp3" data-start="53.804" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som11" class="clip" src="comum/som/click.mp3" data-start="75.519" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som12" class="clip" src="comum/som/click.mp3" data-start="81.233" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som13" class="clip" src="comum/som/whoosh.mp3" data-start="85.384" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script src="comum/app.js"></script>
+    <script>
+      const FIM = 37.5;
+      faixa({
+        linhas: ["Entrar e baixar", "os dados"],
+        tam: 160,
+        resumo: "Do primeiro acesso à lista de solicitações.",
+        fim: FIM,
+        passos: [
+          [2, "Escolha o idioma", "Só no primeiro acesso.", "Idioma"],
+          [5.4, "Entre com o seu usuário", "Login e senha.", "Login"],
+          [10.6, "Escolha a equipe", "A lista de solicitações é a da equipe.", "Equipe"],
+          [14, "Baixe os dados", "É o que permite trabalhar sem internet.", "Carga"],
+          [20.4, "A lista da equipe", "Daqui saem todas as ações.", "Lista"],
+          [24.6, "Os nomes podem mudar", "Cada empresa pode ter o próprio dicionário.", "Nomes"],
+          [31.6, "Nas próximas vezes", "O app se lembra de você.", "Depois"],
+        ],
+      });
+      const { T, mostra, foco, inteiro, toca, escreve, anel } = celularDoApp("si/entrar", "i1");
+      const S = 0.78;
+
+      // 1. idioma
+      mouse(T.ponto(760, 1900, 1080), b(2.7), 0.8, [1500, 1900]);
+      foco(1900, b(2.8), S, 0.8);
+      aoLado("Português, inglês ou espanhol. Depois dá para trocar.", b(3.05), b(5.2));
+      toca(540, 2209, b(4.7), "o0");
+
+      // 2. login
+      toca(540, 1712, b(6.3));
+      escreve("o2", [84, 1676, 214, 72], 8, b(6.3) + 0.45, 0.11);
+      aoLado("Digite o seu usuário e a sua senha.", b(6.4), b(10.3));
+      toca(540, 1885, b(7.8));
+      escreve("o3", [84, 1862, 232, 50], 10, b(7.8) + 0.45, 0.1);
+      toca(540, 2209, b(9.55), "t1");
+      foco(700, b(9.55) + 0.35, S);
+
+      // 3. equipe
+      aoLado("Toque na sua equipe. A seta ao lado atualiza a lista.", b(10.8), b(13.7));
+      anel([912, 332, 142, 142], b(11.1), b(12));
+      toca(540, 591, b(12.6));
+
+      // 4. carga
+      toca(97, 2093, b(14.95), "t2");
+      aoLado("Marque na primeira vez e sempre que quiser dados novos.", b(14.3), b(16.5));
+      toca(540, 2231, b(16), "q1");
+      simulado(b(16), b(20.2), "Simulação com dados fictícios");
+      foco(1000, b(16) + 0.35, S);
+      ["q2", "q3", "q4", "q5", "q6"].forEach((q, i) => mostra(q, b(16.6 + i * 0.6), 0.15));
+      aoLado("A tela mostra o que está sendo baixado.", b(16.65), b(19.5));
+      mostra("l0", b(19.65), 0.25);
+      foco(500, b(19.6), S);
+
+      // 5. lista
+      toca(780, 148, b(21.6), "s0");
+      aoLado("Tem mais de uma equipe? Troque aqui, sem sair do app.", b(20.65), b(24.4));
+      toca(780, 148, b(23.5), "l0");
+
+      // 6. nomes
+      escondeCursor(b(24.4));
+      anel([18, 88, 190, 120], b(24.9), b(27.4));
+      aoLado("Os nomes dos campos e os termos variam. Cada cliente pode ter um dicionário próprio.", b(24.8), b(27.5));
+      mostra("l0si", b(28), 0.4);
+      anel([18, 88, 190, 120], b(28.1), b(31));
+      aoLado("O que uma empresa chama de DGO, outra chama de SI. É a mesma solicitação de intervenção.", b(27.75), b(31.3));
+
+      // 7. próximas vezes
+      mostra("c0", b(31.75), 0.3);
+      foco(1100, b(31.6), S);
+      toca(780, 1259, b(33), "t0");
+      foco(2000, b(33) + 0.35, S);
+      aoLado("Sem internet, você entra com os dados que já estão no aparelho.", b(33.1), b(FIM) - 0.45);
+      anel([10, 1905, 1060, 142], b(33.6), b(34.9));
+      toca(540, 2231, b(35.5), "l0");
+      foco(500, b(35.5) + 0.35, S);
+      cartaoFinal(b(FIM), { linhas: ["Treine no", "seu PC"], tam: 128, chamada: "Baixar o instalador para Windows", linha: "Windows 10 ou 11, 64 bits" });
+      window.__sons = SONS;
+      pronto();
+    </script>
+  </body>
+</html>

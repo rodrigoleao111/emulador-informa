@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>EqM Intervenção: trabalhar sem internet</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <link rel="stylesheet" href="comum/app.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .nota { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="93.09" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="palco" class="clip cena" data-start="4.100" data-duration="82.211" data-track-index="0" data-track-kind="graphics" style="z-index: 3">
+        <div id="mundo" class="cam"><div id="mouse" class="abs cheio" style="z-index: 90"></div></div>
+      </section>
+      <section id="topo" class="clip cena" data-start="0" data-duration="86.311" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="85.761" data-duration="7.329" data-track-index="2" data-track-kind="graphics" style="z-index: 10"></section>
+      <audio id="som0" class="clip" src="comum/som/trilha-media.mp3" data-start="0.000" data-duration="93.09" data-track-index="11" data-volume="1"></audio>
+      <!-- sons -->
+      <audio id="som1" class="clip" src="comum/som/whoosh.mp3" data-start="4.161" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som2" class="clip" src="comum/som/click.mp3" data-start="13.576" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som3" class="clip" src="comum/som/click.mp3" data-start="16.090" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som4" class="clip" src="comum/som/click.mp3" data-start="18.833" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som5" class="clip" src="comum/som/click.mp3" data-start="25.233" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="27.747" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som7" class="clip" src="comum/som/click.mp3" data-start="43.519" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="46.261" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som9" class="clip" src="comum/som/click.mp3" data-start="54.719" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som10" class="clip" src="comum/som/click.mp3" data-start="57.233" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som11" class="clip" src="comum/som/click.mp3" data-start="62.490" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som12" class="clip" src="comum/som/click.mp3" data-start="67.061" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som13" class="clip" src="comum/som/click.mp3" data-start="69.461" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som14" class="clip" src="comum/som/click.mp3" data-start="71.976" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som15" class="clip" src="comum/som/click.mp3" data-start="78.719" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som16" class="clip" src="comum/som/whoosh.mp3" data-start="85.384" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script src="comum/app.js"></script>
+    <script>
+      const FIM = 37.5;
+      faixa({
+        linhas: ["Trabalhar", "sem internet"],
+        resumo: "O que fica no aparelho e como enviar depois.",
+        fim: FIM,
+        passos: [
+          [2, "Abra o app normalmente", "Os dados da última carga estão no aparelho.", "Abrir"],
+          [5, "Edite e salve", "A alteração fica guardada aqui.", "Editar"],
+          [13.4, "Veja o que falta enviar", "Uma faixa amarela e um asterisco.", "Pendências"],
+          [18.3, "Encaminhar espera", "Primeiro é preciso enviar a alteração.", "Esperar"],
+          [22.6, "A rede voltou: não baixe ainda", "Antes de baixar, envie.", "Cuidado"],
+          [28.6, "Envie as alterações", "Pelo mesmo menu.", "Enviar"],
+        ],
+      });
+      const { T, mostra, foco, inteiro, toca, escreve, anel } = celularDoApp("si/offline", "l0");
+      const S = 0.78;
+
+      // 1. abrir
+      mouse(T.ponto(760, 1100, 1080), b(2.7), 0.8, [1500, 1900]);
+      foco(400, b(2.8), S, 0.8);
+      anel([878, 0, 84, 72], b(3.3), b(4.9));
+      aoLado("Sem rede, a lista e os cadastros continuam ali.", b(3.2), b(4.85));
+
+      // 2. editar
+      toca(540, 621, b(5.9), "a1");
+      toca(540, 1593, b(7), "g0");
+      foco(1200, b(7) + 0.35, S);
+      aoLado("Dá para criar e editar como sempre.", b(6), b(8.9));
+      toca(700, 1650, b(8.2), "g1");
+      mostra("g2v", b(8.55), 0.2);
+      escreve("g2", [644, 1262, 230, 70], 9, b(8.9), 0.12);
+      mostra("g3", b(9.95), 0.25);
+      aoLado("O visto salva no aparelho.", b(10.1), b(12.6));
+      toca(875, 148, b(11), "v0");
+      toca(777, 1313, b(12.1), "v1");
+      mostra("l1", b(12.75), 0.25);
+      foco(500, b(12.5), S);
+
+      // 3. pendências
+      anel([14, 437, 1052, 128], b(13.7), b(15.1));
+      aoLado("A faixa avisa que há dados ainda não enviados.", b(13.6), b(15.2));
+      foco(1700, b(15.2), S);
+      mostra("l2", b(15.35), 0.4);
+      anel([14, 1497, 1050, 356], b(15.9), b(17.6));
+      aoLado("A solicitação alterada vai para o fim da lista e ganha um asterisco.", b(15.4), b(18.1));
+
+      // 4. encaminhar
+      toca(400, 1680, b(19), "a2");
+      toca(540, 2047, b(20.2), "a3");
+      anel([30, 1470, 1020, 192], b(20.6), b(22.4));
+      aoLado("Encaminhar fica apagado. Se você tocar, o app explica o motivo.", b(19.2), b(22.4));
+
+      // 5. não baixar
+      mostra("n0", b(22.7), 0.25);
+      foco(500, b(22.65), S);
+      toca(1014, 148, b(23.9), "n1");
+      toca(752, 253, b(25), "p0");
+      foco(1000, b(25) + 0.35, S);
+      anel([60, 1030, 900, 130], b(25.5), b(26.9));
+      aoLado("Baixar agora apagaria o que você ainda não enviou. Toque em Voltar.", b(25.15), b(28.3));
+      toca(302, 1313, b(27.3), "n0");
+
+      // 6. enviar
+      toca(1014, 148, b(29.3), "n1");
+      toca(752, 374, b(30.35), "s0");
+      aoLado("Enviar alterações manda tudo o que está pendente.", b(29.45), b(32.2));
+      toca(777, 1313, b(31.45), "s1");
+      simulado(b(31.45), b(FIM) - 0.45);
+      foco(1700, b(31.45) + 0.35, S);
+      mostra("z0s", b(32.4), 0.25);
+      aoLado("A faixa e o asterisco somem.", b(32.5), b(34.3));
+      toca(400, 1692, b(34.4), "z1");
+      aoLado("E Encaminhar volta a funcionar.", b(34.5), b(FIM) - 0.45);
+      anel([222, 1823, 637, 146], b(34.9), b(FIM) - 0.45);
+      cartaoFinal(b(FIM), { linhas: ["Treine no", "seu PC"], tam: 128, chamada: "Baixar o instalador para Windows", linha: "Windows 10 ou 11, 64 bits" });
+      window.__sons = SONS;
+      pronto();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>EqM Intervenção: encaminhar e acompanhar</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <link rel="stylesheet" href="comum/app.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .nota { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="93.09" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="palco" class="clip cena" data-start="4.100" data-duration="82.211" data-track-index="0" data-track-kind="graphics" style="z-index: 3">
+        <div id="mundo" class="cam"><div id="mouse" class="abs cheio" style="z-index: 90"></div></div>
+      </section>
+      <section id="topo" class="clip cena" data-start="0" data-duration="86.311" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="85.761" data-duration="7.329" data-track-index="2" data-track-kind="graphics" style="z-index: 10"></section>
+      <audio id="som0" class="clip" src="comum/som/trilha-media.mp3" data-start="0.000" data-duration="93.09" data-track-index="11" data-volume="1"></audio>
+      <!-- sons -->
+      <audio id="som1" class="clip" src="comum/som/whoosh.mp3" data-start="4.161" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som2" class="clip" src="comum/som/click.mp3" data-start="9.004" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som3" class="clip" src="comum/som/click.mp3" data-start="15.861" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som4" class="clip" src="comum/som/click.mp3" data-start="25.119" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som5" class="clip" src="comum/som/click.mp3" data-start="27.633" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="30.376" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som7" class="clip" src="comum/som/click.mp3" data-start="35.861" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="38.147" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som9" class="clip" src="comum/som/click.mp3" data-start="44.319" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som10" class="clip" src="comum/som/click.mp3" data-start="51.747" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som11" class="clip" src="comum/som/click.mp3" data-start="54.261" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som12" class="clip" src="comum/som/click.mp3" data-start="56.890" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som13" class="clip" src="comum/som/click.mp3" data-start="59.061" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som14" class="clip" src="comum/som/click.mp3" data-start="61.576" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som15" class="clip" src="comum/som/click.mp3" data-start="68.090" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som16" class="clip" src="comum/som/click.mp3" data-start="70.490" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som17" class="clip" src="comum/som/click.mp3" data-start="73.233" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som18" class="clip" src="comum/som/click.mp3" data-start="75.404" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som19" class="clip" src="comum/som/click.mp3" data-start="77.804" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som20" class="clip" src="comum/som/whoosh.mp3" data-start="85.384" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script src="comum/app.js"></script>
+    <script>
+      const FIM = 37.5;
+      faixa({
+        linhas: ["Encaminhar", "e acompanhar"],
+        resumo: "Leve a solicitação adiante e saiba em que pé ela está.",
+        fim: FIM,
+        passos: [
+          [2, "Toque na solicitação", "As ações mudam conforme o estado.", "Ações"],
+          [5.6, "Encaminhe para análise", "De Em Elaboração para Encaminhada.", "Encaminhar"],
+          [10, "Acompanhe o histórico", "Quem mexeu, quando e por quê.", "Histórico"],
+          [17.4, "Corrija e encaminhe de novo", "Uma solicitação indeferida pode voltar.", "Corrigir"],
+          [21.6, "Cancele com o motivo", "O serviço não vai mais acontecer.", "Cancelar"],
+          [28.7, "Várias de uma vez", "Pelo menu do alto da tela.", "Várias"],
+        ],
+      });
+      const { T, mostra, foco, inteiro, toca, escreve, anel } = celularDoApp("si/encaminhar", "l0");
+      const S = 0.78;
+
+      // 1. ações
+      mouse(T.ponto(760, 1100, 1080), b(2.7), 0.8, [1500, 1900]);
+      foco(600, b(2.8), S, 0.8);
+      toca(540, 621, b(3.9), "a1");
+      foco(1700, b(3.9) + 0.6, S);
+      aoLado("As ações dependem do estado. Este cartão está Em Elaboração.", b(4.1), b(6.1));
+
+      // 2. encaminhar
+      toca(540, 1896, b(6.9), "a2");
+      simulado(b(6.9), b(FIM) - 0.45);
+      mostra("l1s", b(7.75), 0.25);
+      foco(600, b(8.25), S);
+      aoLado("O estado do cartão muda para Encaminhada.", b(8.4), b(9.85));
+      anel([38, 520, 260, 68], b(8.6), b(9.8));
+
+      // 3. histórico
+      toca(540, 975, b(10.95), "b1");
+      aoLado("Esta foi Indeferida Interna. Abra para ver o porquê.", b(10.2), b(12.9));
+      toca(540, 1442, b(12.05), "b2");
+      toca(443, 516, b(13.25), "b3");
+      foco(1000, b(13.25) + 0.35, S);
+      aoLado("O histórico guarda cada passo, com data, pessoa e motivo.", b(13.4), b(15.6));
+      toca(917, 380, b(15.65), "b2");
+      toca(65, 148, b(16.65), "b4");
+
+      // 4. encaminhar de novo
+      foco(1700, b(17.2), S);
+      aoLado("Acerte o que pediram em Editar DGO e encaminhe outra vez.", b(17.55), b(20));
+      toca(540, 1896, b(19.35), "b5");
+      mostra("l2s", b(20.15), 0.25);
+      foco(900, b(20.4), S);
+      anel([38, 874, 260, 68], b(20.65), b(21.45));
+
+      // 5. cancelar
+      toca(540, 1329, b(22.6), "c0");
+      aoLado("Encaminhada também pode ser cancelada ou indeferida.", b(21.75), b(24.3));
+      toca(540, 2047, b(23.7), "c1");
+      foco(1200, b(23.7) + 0.35, S);
+      aoLado("Nos dois casos, o app pede o motivo.", b(24.5), b(27.2));
+      toca(540, 939, b(24.85), "c2");
+      toca(550, 1069, b(25.8), "c3");
+      toca(740, 1676, b(26.9), "c4");
+      mostra("l3", b(27.55), 0.25);
+      foco(1200, b(27.45), S);
+      anel([38, 1228, 220, 68], b(27.8), b(28.55));
+
+      // 6. várias
+      toca(1014, 148, b(29.75), "d1");
+      aoLado("Encaminhar DGO mostra as que ainda estão Em Elaboração.", b(29.9), b(32.2));
+      toca(752, 493, b(30.8), "d2");
+      foco(1200, b(30.8) + 0.35, S);
+      toca(216, 1107, b(32), "d3");
+      aoLado("Marque quais vão e encaminhe todas juntas.", b(32.4), b(34.2));
+      toca(216, 1236, b(32.95), "d4");
+      toca(740, 1676, b(34), "d5");
+      mostra("l4s", b(34.75), 0.25);
+      foco(1800, b(34.5), S);
+      escondeCursor(b(34.7));
+      aoLado("As duas passaram para Encaminhada.", b(35), b(FIM) - 0.45);
+      anel([38, 1582, 260, 68], b(35.3), b(FIM) - 0.45);
+      anel([38, 1936, 260, 68], b(35.45), b(FIM) - 0.45);
+      cartaoFinal(b(FIM), { linhas: ["Treine no", "seu PC"], tam: 128, chamada: "Baixar o instalador para Windows", linha: "Windows 10 ou 11, 64 bits" });
+      window.__sons = SONS;
+      pronto();
+    </script>
+  </body>
+</html>

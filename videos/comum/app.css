@@ -10,3 +10,7 @@
 .anel { position: absolute; border: 6px solid var(--botao); border-radius: 16px; opacity: 0; }
 .nota { position: absolute; left: 0; top: 968px; width: 1920px; text-align: center; opacity: 0; }
 .nota span { display: inline-block; height: 74px; border-radius: 37px; background: #003b72; color: #fff; font-weight: 600; font-size: 31px; line-height: 72px; padding: 0 44px; white-space: nowrap; box-shadow: 0 12px 30px rgba(0, 32, 66, 0.35); }
+/* vídeos no celular em pé */
+.lado { position: absolute; left: 1100px; top: 200px; width: 740px; height: 820px; display: flex; align-items: center; opacity: 0; }
+.lado p { font-weight: 600; font-size: 50px; line-height: 1.28; letter-spacing: -0.01em; color: var(--marinho); }
+.simul { position: absolute; left: 1100px; top: 968px; font-weight: 500; font-size: 30px; color: #23507c; opacity: 0; }

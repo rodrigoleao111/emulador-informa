@@ -89,3 +89,74 @@ const nota = (texto, em, ate) => {
   tl.fromTo(`#${id}`, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, em);
   tl.to(`#${id}`, { opacity: 0, y: 26, duration: 0.2, ease: "power2.in" }, ate);
 };
+
+// ---- celular em pé (1080x2400): o aparelho não cabe inteiro num tamanho legível, então a câmera segue os toques e o texto fica ao lado
+function celularDoApp(pasta, primeira) {
+  const LARG = 1080, ALT = 2400, EIXO = 610;
+  const T = aparelho("#mundo", { id: "t", tipo: "celular", telas: [["ini", `${pasta}/${primeira}.jpg`]], x: 0, y: 0, w: 1000, barra: false });
+  const k = T.tela.w / LARG;
+  let ty = 0, s = 1, n = 0;
+  const mira = (py, esc) => {
+    s = esc;
+    ty = T.h * s < 850 ? 622 - (T.h * s) / 2 : Math.min(196, Math.max(1052 - T.h * s, 622 - (T.tela.y + py * k) * s));
+    return { x: EIXO - 500 * s, y: ty, scale: s };
+  };
+  let livre = 0; // um movimento de câmera só começa quando o anterior termina
+  const foco = (py, em, esc = s, dur = 0.65) => {
+    const ini = Math.max(em, livre);
+    livre = ini + dur;
+    tl.to("#mundo", { ...mira(py, esc), duration: dur, ease: "power2.inOut" }, ini);
+  };
+  const inteiro = (em, dur = 0.55) => foco(ALT / 2, em, 0.402, dur);
+  gsap.set("#mundo", mira(ALT / 2, 0.402));
+  tl.fromTo("#t", { y: 2600 }, { y: 0, duration: 0.7, ease: "power3.out" }, b(2) - 0.35);
+  // a tela coberta some: dezenas de capturas empilhadas estouram a memória de imagens do navegador na renderização
+  let atras = "#t-ini";
+  const mostra = (tela, em, dur = 0.2) => {
+    const id = `s${n++}`;
+    cria("#t-tela", `<img id="${id}" class="cheio" src="${IMG}${pasta}/${tela}.jpg" alt="" style="opacity:0">`);
+    tl.to(`#${id}`, { opacity: 1, duration: dur, ease: "power1.out" }, em);
+    tl.set(atras, { opacity: 0 }, em + dur + 0.02);
+    atras = `#${id}`;
+  };
+  // toca num ponto da tela; se ele estiver fora do quadro (ou rente à borda), a câmera vai antes e só então o cursor anda
+  const toca = (px, py, em, abre, anda = 0.75) => {
+    const de = ((165 - ty) / s - T.tela.y) / k, ate = ((1080 - ty) / s - T.tela.y) / k;
+    if (py < de + 110 || py > ate - 150) foco(py, em - anda - 0.7, s, 0.65);
+    const id = `o${n++}`;
+    mouse(T.ponto(px, py, LARG), em - anda - 0.06, anda);
+    clique(em);
+    cria("#t-tela", `<div id="${id}" class="onda" style="left:${pct(px, LARG)};top:${pct(py, ALT)};width:13%;padding-top:13%;margin:-6.5% 0 0 -6.5%"></div>`);
+    tl.fromTo(`#${id}`, { opacity: 0.6, scale: 0.3 }, { opacity: 0, scale: 1.4, duration: 0.6, ease: "power1.out", immediateRender: false }, em);
+    som("click", em, 0.42);
+    if (abre) mostra(abre, em + 0.25);
+  };
+  const escreve = (tela, [x, y, w, h], letras, em, passo = 0.06) => {
+    const id = `w${n++}`;
+    cria("#t-tela", `<div id="${id}" class="digi" style="left:${pct(x, LARG)};top:${pct(y, ALT)};width:${pct(w, LARG)};height:${pct(h, ALT)}"><img src="${IMG}${pasta}/${tela}.jpg" alt="" style="left:${pct(-x, w)};top:${pct(-y, h)};width:${pct(LARG, w)};height:${pct(ALT, h)}"></div>`);
+    tl.fromTo(`#${id}`, { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: letras * passo, ease: `steps(${letras})` }, em);
+    mostra(tela, em + letras * passo + 0.02, 0.01);
+    tl.set(`#${id}`, { opacity: 0 }, em + letras * passo + 0.06);
+  };
+  const anel = ([x, y, w, h], em, ate) => {
+    const id = `a${n++}`;
+    cria("#t-tela", `<div id="${id}" class="anel" style="border-width:8px;left:${pct(x, LARG)};top:${pct(y, ALT)};width:${pct(w, LARG)};height:${pct(h, ALT)}"></div>`);
+    tl.fromTo(`#${id}`, { opacity: 0, scale: 1.05 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" }, em);
+    tl.to(`#${id}`, { opacity: 0, duration: 0.15 }, ate);
+  };
+  return { T, mostra, foco, inteiro, toca, escreve, anel };
+}
+
+// texto ao lado do celular; aviso: a tarja das cenas simuladas
+let nLado = 0;
+const aoLado = (texto, em, ate) => {
+  const id = `ld${nLado++}`;
+  cria("#palco", `<div id="${id}" class="lado"><p>${texto}</p></div>`);
+  tl.fromTo(`#${id}`, { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.3, ease: "power3.out" }, em);
+  tl.to(`#${id}`, { opacity: 0, duration: 0.18, ease: "power2.in" }, ate);
+};
+const simulado = (em, ate, texto = "Simulação com dados fictícios: nada foi enviado") => {
+  cria("#palco", `<div id="simul" class="simul">${texto}</div>`);
+  surge("#simul", em);
+  tl.to("#simul", { opacity: 0, duration: 0.18 }, ate);
+};

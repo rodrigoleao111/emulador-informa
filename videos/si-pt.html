@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>EqM Intervenção: PT a partir do DGO</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <link rel="stylesheet" href="comum/app.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .nota { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="102.23" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="palco" class="clip cena" data-start="4.100" data-duration="91.354" data-track-index="0" data-track-kind="graphics" style="z-index: 3">
+        <div id="mundo" class="cam"><div id="mouse" class="abs cheio" style="z-index: 90"></div></div>
+      </section>
+      <section id="topo" class="clip cena" data-start="0" data-duration="95.454" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="94.904" data-duration="7.326" data-track-index="2" data-track-kind="graphics" style="z-index: 10"></section>
+      <audio id="som0" class="clip" src="comum/som/trilha-media2.mp3" data-start="0.000" data-duration="102.23" data-track-index="11" data-volume="1"></audio>
+      <!-- sons -->
+      <audio id="som1" class="clip" src="comum/som/whoosh.mp3" data-start="4.161" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som2" class="clip" src="comum/som/click.mp3" data-start="8.776" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som3" class="clip" src="comum/som/click.mp3" data-start="11.519" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som4" class="clip" src="comum/som/click.mp3" data-start="18.376" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som5" class="clip" src="comum/som/click.mp3" data-start="21.119" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="27.747" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som7" class="clip" src="comum/som/click.mp3" data-start="30.033" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="33.690" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som9" class="clip" src="comum/som/click.mp3" data-start="40.547" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som10" class="clip" src="comum/som/click.mp3" data-start="42.604" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som11" class="clip" src="comum/som/click.mp3" data-start="44.890" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som12" class="clip" src="comum/som/click.mp3" data-start="48.776" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som13" class="clip" src="comum/som/click.mp3" data-start="51.176" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som14" class="clip" src="comum/som/click.mp3" data-start="53.919" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som15" class="clip" src="comum/som/click.mp3" data-start="62.490" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som16" class="clip" src="comum/som/click.mp3" data-start="64.776" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som17" class="clip" src="comum/som/click.mp3" data-start="70.033" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som18" class="clip" src="comum/som/click.mp3" data-start="73.690" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som19" class="clip" src="comum/som/click.mp3" data-start="76.204" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som20" class="clip" src="comum/som/click.mp3" data-start="86.947" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som21" class="clip" src="comum/som/whoosh.mp3" data-start="94.527" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script src="comum/app.js"></script>
+    <script>
+      const FIM = 41.5;
+      faixa({
+        linhas: ["PT a partir", "do DGO"],
+        resumo: "A frente de trabalho de cada equipe, sem digitar tudo de novo.",
+        fim: FIM,
+        passos: [
+          [2, "Crie a PT pelo DGO", "PT é a frente de trabalho de uma equipe.", "Criar"],
+          [5.9, "Confira o que já veio", "Descrição, equipamentos e programação.", "Conferir"],
+          [11.3, "Equipe responsável", "Uma só, e obrigatória.", "Equipe"],
+          [17, "Líderes de Trabalho", "Um titular e até três substitutos.", "Líderes"],
+          [26.4, "Quem não está na lista", "Entra por Informar líder manualmente.", "Digitar"],
+          [31.4, "Salve", "O visto fica no alto da tela.", "Salvar"],
+          [36.9, "PT avulsa", "Para quando ainda não há DGO.", "Avulsa"],
+        ],
+      });
+      const { T, mostra, foco, inteiro, toca, escreve, anel } = celularDoApp("si/pt", "l0");
+      const S = 0.78;
+
+      // 1. criar
+      mouse(T.ponto(760, 1100, 1080), b(2.7), 0.8, [1500, 1900]);
+      foco(600, b(2.8), S, 0.8);
+      toca(540, 621, b(3.8), "a1");
+      aoLado("Toque no DGO e em Criar PT.", b(3.95), b(5.75));
+      toca(540, 2047, b(5), "g0");
+      foco(700, b(5) + 0.35, S);
+
+      // 2. o que veio
+      anel([12, 700, 1056, 980], b(6.1), b(7.2));
+      aoLado("A PT nasce com o que já estava no DGO. Mude só o que for diferente.", b(6.1), b(8.8));
+      toca(717, 288, b(8), "e0");
+      toca(717, 288, b(9.2), "r0");
+      anel([20, 540, 1040, 262], b(9.55), b(11.05));
+      aoLado("O período da PT tem de caber no do DGO.", b(9.35), b(11.1));
+
+      // 3. equipe
+      toca(65, 288, b(12.1), "m1");
+      aoLado("Os destinatários não vêm do DGO.", b(12.25), b(14.1));
+      toca(310, 1238, b(13.1), "d0");
+      toca(837, 955, b(14.7), "d1");
+      aoLado("Marque Equipe Resp. As outras equipes ligadas a ela entram na lista.", b(14.35), b(16.8));
+      anel([770, 900, 134, 112], b(15), b(16.6));
+
+      // 4. líderes
+      toca(65, 288, b(17.7), "m0");
+      toca(310, 482, b(18.6), "g1");
+      toca(267, 566, b(19.6), "i0");
+      foco(1000, b(19.6) + 0.35, S);
+      aoLado("A lista mostra até quando vale a autorização de cada pessoa.", b(19.75), b(22.1));
+      toca(400, 1111, b(21.3), "i1");
+      toca(400, 1309, b(22.35), "i2");
+      aoLado("O primeiro é o titular. Os outros entram como substitutos.", b(22.3), b(26.2));
+      toca(540, 2252, b(23.55), "i3");
+      foco(700, b(23.55) + 0.35, S);
+      anel([100, 572, 420, 84], b(24.3), b(26));
+      anel([100, 891, 420, 84], b(24.5), b(26));
+
+      // 5. digitado
+      toca(267, 1087, b(27.3), "i4");
+      toca(387, 835, b(28.3), "n0");
+      foco(2000, b(28.3) + 0.35, S);
+      aoLado("Digite o nome e o telefone. Neste caso, o app não confere a autorização.", b(28.45), b(31.2));
+      toca(972, 1710, b(30.6), "i3");
+
+      // 6. salvar
+      toca(875, 148, b(32.2), "v0");
+      aoLado("O app pede a confirmação e salva.", b(31.6), b(33.6));
+      toca(777, 1313, b(33.3), "v1");
+      simulado(b(33.3), b(36.75));
+      mostra("l1", b(34), 0.25);
+      foco(800, b(33.6), S);
+      anel([64, 878, 1000, 350], b(34.35), b(36.6));
+      aoLado("A PT aparece dentro do cartão do DGO, com o número dela.", b(34.1), b(36.7));
+
+      // 7. avulsa
+      foco(2100, b(36.95), S);
+      toca(956, 2204, b(38), "w0");
+      anel([640, 1953, 394, 134], b(38.4), b(FIM) - 0.45);
+      aoLado("Toque em + e escolha PT (Avulso). O servidor cria o DGO junto.", b(38.15), b(FIM) - 0.45);
+      cartaoFinal(b(FIM), { linhas: ["Treine no", "seu PC"], tam: 128, chamada: "Baixar o instalador para Windows", linha: "Windows 10 ou 11, 64 bits" });
+      window.__sons = SONS;
+      pronto();
+    </script>
+  </body>
+</html>

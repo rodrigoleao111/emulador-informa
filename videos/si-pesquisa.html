@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>EqM Intervenção: pesquisa, filtros e grupos</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <link rel="stylesheet" href="comum/app.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .nota { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="120.51" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="palco" class="clip cena" data-start="4.100" data-duration="109.640" data-track-index="0" data-track-kind="graphics" style="z-index: 3">
+        <div id="mundo" class="cam"><div id="mouse" class="abs cheio" style="z-index: 90"></div></div>
+      </section>
+      <section id="topo" class="clip cena" data-start="0" data-duration="113.740" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="113.190" data-duration="7.320" data-track-index="2" data-track-kind="graphics" style="z-index: 10"></section>
+      <audio id="som0" class="clip" src="comum/som/trilha-ciclo.mp3" data-start="0.000" data-duration="120.51" data-track-index="11" data-volume="1"></audio>
+      <!-- sons -->
+      <audio id="som1" class="clip" src="comum/som/whoosh.mp3" data-start="4.161" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som2" class="clip" src="comum/som/click.mp3" data-start="9.004" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som3" class="clip" src="comum/som/click.mp3" data-start="17.004" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som4" class="clip" src="comum/som/click.mp3" data-start="21.576" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som5" class="clip" src="comum/som/click.mp3" data-start="25.690" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="27.861" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som7" class="clip" src="comum/som/click.mp3" data-start="30.376" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="36.090" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som9" class="clip" src="comum/som/click.mp3" data-start="40.776" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som10" class="clip" src="comum/som/click.mp3" data-start="43.519" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som11" class="clip" src="comum/som/click.mp3" data-start="45.804" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som12" class="clip" src="comum/som/click.mp3" data-start="48.090" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som13" class="clip" src="comum/som/click.mp3" data-start="50.376" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som14" class="clip" src="comum/som/click.mp3" data-start="52.433" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som15" class="clip" src="comum/som/click.mp3" data-start="54.490" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som16" class="clip" src="comum/som/click.mp3" data-start="56.890" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som17" class="clip" src="comum/som/click.mp3" data-start="62.490" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som18" class="clip" src="comum/som/click.mp3" data-start="65.461" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som19" class="clip" src="comum/som/click.mp3" data-start="70.033" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som20" class="clip" src="comum/som/click.mp3" data-start="72.090" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som21" class="clip" src="comum/som/click.mp3" data-start="74.147" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som22" class="clip" src="comum/som/click.mp3" data-start="76.547" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som23" class="clip" src="comum/som/click.mp3" data-start="80.776" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som24" class="clip" src="comum/som/click.mp3" data-start="83.061" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som25" class="clip" src="comum/som/click.mp3" data-start="86.033" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som26" class="clip" src="comum/som/click.mp3" data-start="88.090" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som27" class="clip" src="comum/som/click.mp3" data-start="90.147" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som28" class="clip" src="comum/som/click.mp3" data-start="92.433" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som29" class="clip" src="comum/som/click.mp3" data-start="95.633" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som30" class="clip" src="comum/som/click.mp3" data-start="100.661" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som31" class="clip" src="comum/som/click.mp3" data-start="102.947" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som32" class="clip" src="comum/som/click.mp3" data-start="107.976" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som33" class="clip" src="comum/som/whoosh.mp3" data-start="112.813" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script src="comum/app.js"></script>
+    <script>
+      const FIM = 49.5;
+      faixa({
+        linhas: ["Pesquisa, filtros", "e grupos"],
+        tam: 150,
+        resumo: "Ache a solicitação certa e organize a lista.",
+        fim: FIM,
+        passos: [
+          [2, "Busque por texto", "Número, equipamento ou descrição.", "Busca"],
+          [8.4, "Filtre pelo período", "O calendário fica ao lado da busca.", "Período"],
+          [16.9, "Combine filtros", "O funil abre sete campos.", "Filtros"],
+          [25.6, "Tire um filtro por vez", "Cada um vira uma etiqueta.", "Etiquetas"],
+          [29.6, "Agrupe a lista", "Por localização, natureza, modalidade e outros.", "Grupos"],
+          [43.1, "Abra e feche as PTs", "Elas ficam dentro do cartão do DGO.", "PTs"],
+        ],
+      });
+      const { T, mostra, foco, inteiro, toca, escreve, anel } = celularDoApp("si/pesquisa", "l0");
+      const S = 0.78;
+
+      // 1. busca
+      mouse(T.ponto(700, 900, 1080), b(2.7), 0.8, [1500, 1900]);
+      foco(600, b(2.8), S, 0.8);
+      toca(390, 330, b(3.9), "s0");
+      escreve("s1", [60, 290, 420, 80], 9, b(4.4), 0.11);
+      mostra("s2", b(5.6), 0.25);
+      aoLado("A lista vai se ajustando enquanto você digita.", b(4.1), b(6.6));
+      toca(654, 331, b(7.4), "l0");
+      aoLado("O × limpa a busca.", b(6.75), b(8.25));
+
+      // 2. período
+      toca(993, 331, b(9.4), "p0");
+      foco(1000, b(9.4) + 0.35, S);
+      mostra("p1", b(10.2), 0.35);
+      aoLado("Role até o mês e toque no primeiro e no último dia.", b(9.55), b(12.5));
+      toca(268, 1354, b(11.2), "p2");
+      toca(811, 1354, b(12.15), "p3");
+      toca(928, 654, b(13.25), "p5");
+      foco(600, b(13.25) + 0.35, S);
+      anel([924, 251, 140, 162], b(13.7), b(15.3));
+      aoLado("Calendário azul: há um período valendo. Toque nele de novo para limpar.", b(13.4), b(16.7));
+      toca(993, 331, b(15.75), "p6");
+
+      // 3. filtros
+      toca(842, 331, b(17.8), "f0");
+      foco(1100, b(17.8) + 0.35, S);
+      aoLado("Cada campo aceita mais de um valor.", b(18), b(20.6));
+      toca(540, 1009, b(19), "f1");
+      toca(150, 1167, b(20), "f2");
+      toca(756, 1448, b(21), "f3");
+      aoLado("Os filtros se somam: aqui, a localização e a natureza.", b(20.8), b(25.3));
+      toca(540, 1495, b(22), "f4");
+      toca(150, 1038, b(22.9), "f5");
+      toca(756, 1448, b(23.8), "f6");
+      toca(731, 2023, b(24.85), "f8");
+      foco(600, b(24.85) + 0.35, S);
+
+      // 4. etiquetas
+      anel([30, 436, 1030, 92], b(25.75), b(26.8));
+      aoLado("O × da etiqueta tira só aquele filtro. O funil azul avisa que ainda há algum.", b(25.75), b(29.4));
+      toca(716, 483, b(27.3), "f9");
+      toca(806, 483, b(28.6), "p6");
+
+      // 5. grupos
+      toca(842, 331, b(30.6), "f0");
+      aoLado("Agrupar fica no alto da mesma janela.", b(30.7), b(33.2));
+      toca(540, 530, b(31.5), "g1");
+      toca(400, 919, b(32.4), "g2");
+      toca(731, 2023, b(33.45), "g3");
+      foco(700, b(33.45) + 0.35, S);
+      aoLado("Cada grupo mostra quantas solicitações tem. Toque no título para recolher.", b(33.6), b(37.1));
+      anel([22, 488, 1036, 119], b(33.95), b(34.7));
+      toca(540, 547, b(35.3), "g4");
+      toca(540, 687, b(36.3), "g5");
+      toca(842, 331, b(37.6), "g2");
+      aoLado("Troque quando quiser. Por modalidade, a lista separa DGO e PT.", b(37.3), b(42.9));
+      toca(540, 530, b(38.5), "h1");
+      toca(400, 1123, b(39.4), "h2");
+      toca(731, 2023, b(40.4), "h3");
+      foco(700, b(40.4) + 0.35, S);
+      toca(540, 547, b(41.8), "h4");
+
+      // 6. PTs
+      toca(842, 331, b(44), "j0");
+      aoLado("Limpar tira o grupo e os filtros.", b(43.25), b(45.4));
+      toca(348, 2023, b(45), "j1");
+      foco(1000, b(45) + 0.35, S);
+      aoLado("O DGO mostra quantas PTs tem. Toque ali para esconder ou mostrar.", b(45.55), b(FIM) - 0.45);
+      anel([40, 1115, 1000, 100], b(45.75), b(46.6));
+      toca(540, 1168, b(47.2), "j2");
+      cartaoFinal(b(FIM), { linhas: ["Treine no", "seu PC"], tam: 128, chamada: "Baixar o instalador para Windows", linha: "Windows 10 ou 11, 64 bits" });
+      window.__sons = SONS;
+      pronto();
+    </script>
+  </body>
+</html>
