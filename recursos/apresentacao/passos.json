@@ -44,6 +44,13 @@
       "texto": "Escreva nos apps com o teclado do computador, com acentos e cedilha. O teclado na tela fica escondido. Para mostrá-lo, clique num campo de texto, depois no ícone de teclado no canto de baixo, e ligue \"Usar teclado na tela\"."
     },
     {
+      "id": "videos-de-apresentacao",
+      "desde": "1.4.2",
+      "tipo": "janela",
+      "titulo": "Vídeos do emulador e dos apps",
+      "texto": "No painel, o botão Ver apresentação leva a vídeos curtos sobre o emulador, o EqM Móvel e o EqM Intervenção. Clique no assunto e os vídeos abrem no navegador. É preciso ter internet."
+    },
+    {
       "id": "aplicar-carga",
       "desde": "1.4.0",
       "tipo": "balao",
@@ -97,7 +104,7 @@
       "tipo": "balao",
       "alvo": "moldura-painel",
       "titulo": "Abrir o painel",
-      "texto": "O botão de quadradinhos na moldura abre o painel do Emulador In Forma: de lá você troca entre tablet e celular, muda a aparência, restaura o aparelho e revê esta apresentação."
+      "texto": "O botão de quadradinhos na moldura abre o painel do Emulador In Forma: de lá você troca entre tablet e celular, muda a aparência, restaura o aparelho e abre os vídeos de apresentação."
     },
     {
       "id": "redimensionar-a-janela",

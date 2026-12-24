@@ -1,6 +1,6 @@
 # Ideias para o Emulador In Forma
 
-Lista viva de melhorias, levantada em 18/12/2026 (depois da 1.1.0) e atualizada em 22/12/2026 (depois da 1.4.1). Primeiro vêm as ideias abertas, por tema; as prontas ficam na seção [Já feitas](#já-feitas), por versão. Ao começar uma ideia, troque o status e registre a decisão. Ao terminar, mova a linha para "Já feitas", leve o aprendizado para o README e, se sobrou um pedaço por fazer, deixe esse pedaço como uma linha própria entre as abertas.
+Lista viva de melhorias, levantada em 18/12/2026 (depois da 1.1.0) e atualizada em 24/12/2026 (depois da 1.4.2). Primeiro vêm as ideias abertas, por tema; as prontas ficam na seção [Já feitas](#já-feitas), por versão. Ao começar uma ideia, troque o status e registre a decisão. Ao terminar, mova a linha para "Já feitas", leve o aprendizado para o README e, se sobrou um pedaço por fazer, deixe esse pedaço como uma linha própria entre as abertas.
 
 Status das abertas: `ideia` (só levantada), `em andamento`, `pronta (sem release)` (no repositório, ainda não lançada).
 
@@ -89,6 +89,12 @@ Contexto: o servidor MCP em `mcp\` deixa o Claude Code operar o emulador. É fer
 
 Da versão mais nova para a mais antiga. Os detalhes, as decisões e as armadilhas de cada uma estão na seção do recurso no README.
 
+### 1.4.2 (24/12/2026)
+
+| Ideia | Como ficou | O que falta ou não foi testado |
+|---|---|---|
+| Vídeos a partir do painel | O botão "Ver apresentação" abre uma tela com três cartões (Emulador, EqM Móvel e EqM Intervenção), e cada um abre os vídeos do site no navegador padrão. Substitui a repetição das boas-vindas e do passeio a pedido. | Outro navegador como padrão (só o Edge foi testado). |
+
 ### 1.4.1 (22/12/2026)
 
 | Ideia | Como ficou | O que falta ou não foi testado |
@@ -107,7 +113,7 @@ Da versão mais nova para a mais antiga. Os detalhes, as decisões e as armadilh
 | Ideia | Como ficou | O que falta ou não foi testado |
 |---|---|---|
 | Aparelho em português | Na primeira abertura de cada aparelho (e depois de Restaurar) o Android passa para português do Brasil, com inglês de reserva, sem root e sem toques na tela. | O celular. |
-| Apresentação do emulador (boas-vindas, novidades e passeio pelos botões) | Na primeira instalação, uma janela explica o emulador enquanto o Android liga; a cada versão nova, mostra só as novidades; a última página oferece um passeio com balões apontando para os botões de verdade. O botão "Ver apresentação" do painel repete a pedido, e o instalador anota a versão anterior para quem pula uma versão. | Instalação em PC limpo e a aprovação dos textos (ver Pendências). |
+| Apresentação do emulador (boas-vindas, novidades e passeio pelos botões) | Na primeira instalação, uma janela explica o emulador enquanto o Android liga; a cada versão nova, mostra só as novidades; a última página oferece um passeio com balões apontando para os botões de verdade. Até a 1.4.1, o botão "Ver apresentação" do painel a repetia a pedido (depois dela, abre os vídeos do site). O instalador anota a versão anterior para quem pula uma versão. | Instalação em PC limpo e a aprovação dos textos (ver Pendências). |
 | Print da tela com um clique | Botão de câmera junto à janela do emulador que copia a tela do aparelho para a área de transferência, sem gravar arquivo. | Gravar a tela e as outras opções do print viraram ideias próprias. |
 | Manutenção: registros melhores, relatório de suporte e liberar espaço | Registro comum com rotação, relatório de suporte em `.zip` (com o nome do usuário e da máquina trocados por marcadores) e a tela Liberar espaço (boot rápido, registros antigos, temporários e a opção de nunca guardar o boot rápido). Atende também às ideias "Relatório de suporte" e "Liberar disco". | O boot real com `-no-snapshot`, a limpeza com o emulador aberto e o `adb devices` do relatório (ver Pendências). |
 | Enviar arquivo ou foto para o aparelho | Resolvida sem código: o emulador já aceita arrastar o arquivo para a janela (cai em Downloads, e as imagens entram na galeria). O botão e o painel como alvo foram descartados a pedido do usuário. | Soltar um `.apk` e o celular. O caminho inverso e a câmera viraram ideias próprias. |

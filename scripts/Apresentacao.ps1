@@ -2,9 +2,6 @@
 # Iniciar.ps1 logo depois de abrir o emulador (o Iniciar não pode esperar por ela: a pessoa lê enquanto o Android liga).
 #   -Raiz <pasta>     só para teste: usa outra pasta de instalação (com apresentacao\passos.json, icones\ e a home dela)
 #   -Versao <x.y.z>   só para teste: finge outra versão instalada
-#   -Rever            "Ver apresentação" do Painel: mostra as boas-vindas inteiras de novo, a pedido. NÃO lê nem grava o estado (quem já viu
-#                     continua tendo visto, e um passeio pendente continua pendente).
-#   -ComPasseio       só com -Rever: há um aparelho aberto, então a última página oferece o passeio pelos botões (o recado vai para o Barra.ps1)
 #
 # O que acontece, em ordem:
 #   1. Só uma apresentação por vez no computador (mutex): uma segunda abertura sai em silêncio, sem gravar nada.
@@ -17,9 +14,7 @@
 
 param(
     [string]$Raiz = '',
-    [string]$Versao = '',
-    [switch]$Rever,
-    [switch]$ComPasseio
+    [string]$Versao = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -46,18 +41,6 @@ if (-not $temMutex) { Write-Log 'apresentação: já há outra aberta, saindo'; 
 
 try {
     $instalada = [version]$(if ($Versao) { $Versao } else { $Cfg.Versao })
-    if ($Rever) {
-        $plano = Get-PlanoDeRevisao $P $instalada ([bool]$ComPasseio)
-        Write-Log "apresentação (a pedido): modo=$($plano.Modo) janelas=$(@($plano.Janelas).Count) baloes=$(@($plano.Baloes).Count) ($($plano.Motivo))"
-        if ($plano.Modo -eq 'Nenhuma') { exit 0 }
-        $r = Show-JanelaDaApresentacao $P $plano $instalada
-        Write-Log "apresentação (a pedido): resultado=$($r.Resultado) página=$($r.Ultima + 1) de $($r.Paginas)"
-        if ($r.Resultado -eq 'Passeio') {
-            if (Write-SinalDoPasseio $P $plano) { Write-Log "apresentação (a pedido): passeio pedido ($(@($plano.Baloes).Count) balões)" }
-            else { Write-Log 'apresentação (a pedido): não consegui deixar o recado do passeio' 'AVISO' }
-        }
-        exit 0
-    }
     $plano = Get-PlanoDaApresentacao $P $instalada
     Write-Log "apresentação: modo=$($plano.Modo) janelas=$(@($plano.Janelas).Count) baloes=$(@($plano.Baloes).Count) ($($plano.Motivo))"
 

@@ -178,22 +178,6 @@ function Get-PlanoDaApresentacao($P, [version]$Instalada, $Passos = $null) {
     $plano
 }
 
-# "Ver apresentação" no Painel: a apresentação inteira de novo, a pedido, sem ler nem gravar o estado. Só oferece o passeio pelos botões
-# se $ComPasseio (há um aparelho aberto: os balões apontam para os botões de verdade). Sem janela de boas-vindas a mostrar, Modo = 'Nenhuma'.
-function Get-PlanoDeRevisao($P, [version]$Instalada, [bool]$ComPasseio, $Passos = $null) {
-    $plano = @{ Modo = 'Nenhuma'; Janelas = @(); Baloes = @(); Novos = @(); Base = $null; GravarVersao = $false; Motivo = 'revisão pedida pela pessoa' }
-    try {
-        if ($null -eq $Passos) { $Passos = Get-PassosDaApresentacao $P }
-        if ($null -eq $Passos) { $plano.Motivo = 'conteúdo da apresentação ausente ou ilegível'; return $plano }
-        $todos = @(@($Passos) | Where-Object { $_.Desde -and $_.Desde -le $Instalada -and $script:TiposDePasso -contains $_.Tipo })
-        $plano.Janelas = Sort-PassosDaApresentacao @($todos | Where-Object { $_.Tipo -eq 'janela' }) $false
-        if ($ComPasseio) { $plano.Baloes = Sort-PassosDaApresentacao @($todos | Where-Object { $_.Tipo -eq 'balao' }) $false }
-        $plano.Novos = @(@($plano.Janelas) + @($plano.Baloes))
-        if (@($plano.Janelas).Count -gt 0) { $plano.Modo = 'Completa' }
-    } catch { $plano.Motivo = "erro ao montar o plano de revisão: $($_.Exception.Message)" }
-    $plano
-}
-
 # Chamar quando a apresentação COMEÇA (ou, se não há nada a mostrar, em silêncio): grava a versão vista e o passeio pendente.
 # Nunca baixa a versão guardada (volta de versão não apaga o que a pessoa já viu).
 function Set-ApresentacaoIniciada($P, $Plano, [version]$Instalada) {

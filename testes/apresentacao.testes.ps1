@@ -245,41 +245,6 @@ try {
         Espera (Get-PlanoDaApresentacao $P $v13 $fx).Modo 'Passeio' 'a anotação antiga não manda mais (resta o passeio pendente)'
     }
 
-    Write-Host "`nVer apresentação: a revisão pedida pela pessoa" -ForegroundColor Cyan
-
-    Caso 'com aparelho aberto: todas as janelas e todos os balões, na ordem do arquivo, mesmo já vistos' {
-        $P = Nova-Instalacao 'rev-1'; [void](Save-EstadoApresentacao $P $v13 @())
-        $pl = Get-PlanoDeRevisao $P $v13 $true $fx
-        Espera $pl.Modo 'Completa' 'modo'; Espera (Ids $pl.Janelas) 'j-antiga,j-nova' 'janelas'; Espera (Ids $pl.Baloes) 'b-nova,b-meio' 'balões'
-        Espera (Ids $pl.Novos) 'j-antiga,j-nova,b-nova,b-meio' 'novos'
-        Espera $pl.GravarVersao $false 'GravarVersao'
-        $pg = Get-PaginasDaApresentacao $pl $v13
-        Espera $pg.Rotulo 'Boas-vindas' 'rótulo'; Espera $pg.TemPasseio $true 'oferece o passeio'
-    }
-    Caso 'sem aparelho aberto: só as janelas, sem oferecer o passeio (Concluir no fim)' {
-        $P = Nova-Instalacao 'rev-2'
-        $pl = Get-PlanoDeRevisao $P $v13 $false $fx
-        Espera $pl.Modo 'Completa' 'modo'; Espera @($pl.Baloes).Count 0 'balões'
-        $pg = Get-PaginasDaApresentacao $pl $v13
-        Espera $pg.TemPasseio $false 'oferece o passeio'; Espera $pg.Paginas[-1].Primario 'Concluir' 'botão do fim'
-    }
-    Caso 'passo de versão futura nunca entra na revisão' {
-        $P = Nova-Instalacao 'rev-3'
-        $pl = Get-PlanoDeRevisao $P $v13 $true $fx
-        if ((Ids $pl.Novos) -contains 'j-futura') { throw 'j-futura (1.4.0) apareceu' }
-    }
-    Caso 'a revisão não lê nem grava nada: estado e pendências ficam como estavam' {
-        $P = Nova-Instalacao 'rev-4'; [void](Save-EstadoApresentacao $P $v13 @('b-meio'))
-        $antes = [IO.File]::ReadAllText((Get-ArquivoDeEstado $P))
-        [void](Get-PlanoDeRevisao $P $v13 $true $fx)
-        Espera ([IO.File]::ReadAllText((Get-ArquivoDeEstado $P))) $antes 'estado'
-        if (Test-Path (Get-ArquivoDoSinal $P)) { throw 'a revisão deixou recado' }
-    }
-    Caso 'conteúdo ausente: Nenhuma, sem exceção' {
-        $P = Nova-Instalacao 'rev-5'
-        Espera (Get-PlanoDeRevisao $P $v13 $true).Modo 'Nenhuma' 'modo'
-    }
-
     Write-Host "`nSem conteúdo ou com conteúdo ruim: nunca atrapalha" -ForegroundColor Cyan
 
     Caso 'passos.json ausente: Nenhuma, sem exceção e sem avançar a versão' {

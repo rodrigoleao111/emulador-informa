@@ -1,7 +1,7 @@
 ﻿# Painel do Emulador In Forma: a janela única de controle (atalho "Emulador In Forma" do menu Iniciar).
 #   - dois cartões, Tablet e Celular, com o estado de cada um e um botão (Abrir, Fechar ou Trocar para este);
-#   - Restaurar aparelho, Verificar atualizações, Aparência, Manutenção (liberar espaço, relatório de suporte), Ver apresentação (as boas-vindas
-#     de novo, a pedido) e o modo compatibilidade;
+#   - Restaurar aparelho, Verificar atualizações, Aparência, Manutenção (liberar espaço, relatório de suporte), Ver apresentação (os vídeos
+#     do site, no navegador) e o modo compatibilidade;
 #   - uma faixa no topo quando há versão nova do pacote.
 # O painel NÃO tem lógica de boot: chama o Iniciar.ps1. Depois que o emulador abre, ele se fecha sozinho (um PowerShell
 # residente custaria ~70 MB de RAM num PC que já é fraco); reabrir o atalho mostra o estado na hora.
@@ -103,6 +103,7 @@ $btnApresentacao = New-Botao 'Ver apresentação' 206 390 166 38 $false $corFund
 $corpo.Controls.AddRange(@($linha, $btnRestaurar, $btnVerificar, $btnAparencia, $btnManutencao, $btnApresentacao, $chkCompat, $lblCompat))
 . "$PSScriptRoot\aparencia.ps1"
 . "$PSScriptRoot\tela-manutencao.ps1"
+. "$PSScriptRoot\tela-videos.ps1"
 
 $menuRestaurar = New-Object System.Windows.Forms.ContextMenuStrip
 $menuRestaurar.Font = $fonte
@@ -262,21 +263,11 @@ $btnAparencia.Add_Click({
         if ($aberto) { [void][System.Windows.Forms.MessageBox]::Show($f, "Pronto. A nova aparência aparece na próxima vez que o aparelho for aberto: feche o $($aberto.ToLower()) e abra de novo.", 'Emulador In Forma', 'OK', 'Information') }
     }
 })
-# "Ver apresentação": as boas-vindas de novo, a pedido (Apresentacao.ps1 -Rever; não mexe no que já foi visto). Com um aparelho aberto a última
-# página oferece o passeio pelos botões, que é feito no Barra.ps1 em cima da janela do emulador.
 $btnApresentacao.Add_Click({
     if ($script:Ocupado) { return }
-    $aberto = Get-AparelhoAberto $P
-    Write-Log "ver apresentação pedido: aparelho_aberto=$aberto"
-    $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', (Join-Path $PSScriptRoot 'Apresentacao.ps1'), '-Rever')
-    if ($aberto) { $a += '-ComPasseio' }
-    Set-Ocupado $true
-    $f.Cursor = 'Default'
-    try {
-        $proc = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList $a -PassThru
-        while (-not $proc.HasExited) { Start-Sleep -Milliseconds 150; [System.Windows.Forms.Application]::DoEvents(); if ($f.IsDisposed) { return } }
-    } catch { Write-LogErro 'ver apresentação' $_ }
-    finally { if (-not $f.IsDisposed) { Set-Ocupado $false; Update-Painel } }
+    Write-Log 'tela Ver apresentação aberta'
+    Show-TelaVideos $P $f
+    Update-Painel
 })
 $btnRestaurar.Add_Click({ $menuRestaurar.Show($btnRestaurar, (New-Object Drawing.Point 0, $btnRestaurar.Height)) })
 

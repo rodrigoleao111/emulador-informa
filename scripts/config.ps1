@@ -6,7 +6,7 @@
 # O mesmo vale para o celular: 720x1600 a 320 dpi = 360x800 dp.
 
 $Cfg = @{
-    Versao           = '1.4.1'
+    Versao           = '1.4.2'
 
     # Atualização: a cada abertura do emulador, pergunta ao GitHub qual é o último release (página /releases/latest, que
     # responde com um redirecionamento para a tag; não usa a API, então não tem limite de consultas por IP). Os releases
@@ -23,6 +23,9 @@ $Cfg = @{
 
     RepoUrl              = 'https://github.com/rodrigoleao111/emulador-informa'
     AtualizacaoTimeoutMs = 4000
+
+    # O site (GitHub Pages, pasta docs\): a tela "Ver apresentação" do painel abre as páginas de vídeos dele no navegador.
+    SiteUrl              = 'https://rodrigoleao111.github.io/emulador-informa'
 
     # Baixados na instalação (não vão dentro do instalador: os termos do SDK do Google restringem redistribuição).
     JdkUrl           = 'https://aka.ms/download-jdk/microsoft-jdk-17-windows-x64.zip'

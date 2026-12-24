@@ -56,7 +56,7 @@ function Espera($Atual, $Esperado, [string]$O = 'valor') {
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("informa-teste-processo-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $script:Conta = 0; $script:Vivos = New-Object Collections.ArrayList
 $psExe = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
-$versao = '1.4.1'
+$versao = '1.4.2'
 
 # Uma instalação de mentira: o passos.json real (ou um próprio), os ícones e uma home vazia.
 function Nova-Instalacao([string]$PassosJson = '') {
@@ -67,8 +67,8 @@ function Nova-Instalacao([string]$PassosJson = '') {
     else { Copy-Item "$repo\recursos\apresentacao\passos.json" (Join-Path $raiz 'apresentacao\passos.json') }
     Get-Pastas $raiz
 }
-function Inicia($P, [string[]]$Extras = @()) {
-    $proc = Start-Process -FilePath $psExe -WindowStyle Hidden -PassThru -ArgumentList (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$repo\scripts\Apresentacao.ps1`"", '-Raiz', "`"$($P.Raiz)`"", '-Versao', $versao) + $Extras)
+function Inicia($P) {
+    $proc = Start-Process -FilePath $psExe -WindowStyle Hidden -PassThru -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$repo\scripts\Apresentacao.ps1`"", '-Raiz', "`"$($P.Raiz)`"", '-Versao', $versao)
     [void]$script:Vivos.Add($proc); $proc
 }
 # Espera a janela da apresentação do processo e devolve @{ H; Titulo } (ou $null se não apareceu).
@@ -124,42 +124,6 @@ try {
         [void][InForma.ProcTeste]::PostMessage($j.H, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Espera-Fim $pr
         Espera (Test-Path (Get-ArquivoDoSinal $P)) $false 'recado'; Espera @((Get-EstadoApresentacao $P).Pendentes).Count 0 'pendentes'
     }
-    Caso 'Ver apresentação (-Rever) com aparelho aberto: abre as boas-vindas MESMO já vistas e não mexe no estado' {
-        $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]$versao) @($idsBaloes[0]))
-        $antes = [IO.File]::ReadAllText((Get-ArquivoDeEstado $P))
-        $pr = Inicia $P @('-Rever', '-ComPasseio')
-        $j = Espera-Janela $pr; if (-not $j) { throw 'a janela não apareceu' }
-        Espera $j.Titulo 'Emulador In Forma: Boas-vindas' 'título'
-        Espera ([IO.File]::ReadAllText((Get-ArquivoDeEstado $P))) $antes 'estado ao abrir'
-        1..($paginas + 1) | ForEach-Object { Tecla $j $VK_RETURN }
-        Espera-Fim $pr
-        Espera (Ids-Do-Sinal $P) $idsBaloes 'balões do recado (todos, não só o pendente)'
-        Espera ([IO.File]::ReadAllText((Get-ArquivoDeEstado $P))) $antes 'estado depois'
-    }
-    Caso 'Ver apresentação (-Rever) pulada com Esc: nenhum recado e o estado intacto (inclusive o passeio pendente)' {
-        $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]$versao) @($idsBaloes[0]))
-        $antes = [IO.File]::ReadAllText((Get-ArquivoDeEstado $P))
-        $pr = Inicia $P @('-Rever', '-ComPasseio')
-        $j = Espera-Janela $pr; if (-not $j) { throw 'a janela não apareceu' }
-        Tecla $j $VK_ESCAPE; Espera-Fim $pr
-        Espera (Test-Path (Get-ArquivoDoSinal $P)) $false 'recado'
-        Espera ([IO.File]::ReadAllText((Get-ArquivoDeEstado $P))) $antes 'estado'
-    }
-    Caso 'Ver apresentação (-Rever) sem aparelho aberto: sem oferecer o passeio e sem recado, mesmo lendo até o fim' {
-        $P = Nova-Instalacao
-        $pr = Inicia $P @('-Rever')
-        $j = Espera-Janela $pr; if (-not $j) { throw 'a janela não apareceu' }
-        1..$paginas | ForEach-Object { Tecla $j $VK_RETURN }
-        Espera-Fim $pr
-        Espera (Test-Path (Get-ArquivoDoSinal $P)) $false 'recado'
-        Espera (Get-EstadoApresentacao $P).Existe $false 'estado criado sem querer'
-    }
-    Caso 'Ver apresentação (-Rever) respeita o mutex: com outra aberta, sai sem janela' {
-        $P = Nova-Instalacao; $um = Inicia $P
-        $j = Espera-Janela $um; if (-not $j) { throw 'a primeira janela não apareceu' }
-        $dois = Inicia $P @('-Rever', '-ComPasseio'); Espera-Fim $dois
-        Tecla $j $VK_ESCAPE; Espera-Fim $um
-    }
     Caso 'depois de vista, a apresentação não volta: sai sem janela e sem recado' {
         $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]$versao) @())
         $pr = Inicia $P; Espera-Fim $pr
@@ -173,23 +137,23 @@ try {
         Espera (Get-EstadoApresentacao $P).Versao $versao 'versão gravada'
         Tecla $j $VK_ESCAPE; Espera-Fim $pr
     }
-    Caso 'da 1.4.0 para a 1.4.1: resumo e a página da tela inicial; sem balão novo, não há passeio' {
-        $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]'1.4.0') @()); $pr = Inicia $P
+    Caso 'da 1.4.1 para a 1.4.2: resumo e a página dos vídeos; sem balão novo, não há passeio' {
+        $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]'1.4.1') @()); $pr = Inicia $P
         $j = Espera-Janela $pr; if (-not $j) { throw 'a janela não apareceu' }
         Espera $j.Titulo 'Emulador In Forma: Novidades' 'título'
         1..2 | ForEach-Object { Tecla $j $VK_RETURN }
         Espera-Fim $pr
         Espera (Test-Path (Get-ArquivoDoSinal $P)) $false 'recado'
-        Espera (Get-EstadoApresentacao $P).Versao '1.4.1' 'versão gravada'
+        Espera (Get-EstadoApresentacao $P).Versao '1.4.2' 'versão gravada'
     }
-    Caso 'da 1.3.0 para a 1.4.1: resumo, as três páginas novas e a final; o passeio mostra só o botão de carga' {
+    Caso 'da 1.3.0 para a 1.4.2: resumo, as quatro páginas novas e a final; o passeio mostra só o botão de carga' {
         $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]'1.3.0') @()); $pr = Inicia $P
         $j = Espera-Janela $pr; if (-not $j) { throw 'a janela não apareceu' }
         Espera $j.Titulo 'Emulador In Forma: Novidades' 'título'
-        1..5 | ForEach-Object { Tecla $j $VK_RETURN }
+        1..6 | ForEach-Object { Tecla $j $VK_RETURN }
         Espera-Fim $pr
         Espera (Ids-Do-Sinal $P) 'aplicar-carga' 'balões do recado'
-        Espera (Get-EstadoApresentacao $P).Versao '1.4.1' 'versão gravada'
+        Espera (Get-EstadoApresentacao $P).Versao '1.4.2' 'versão gravada'
     }
     Caso 'passeio pendente de antes (o emulador fechou no meio): retoma direto, sem janela' {
         $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]$versao) @($idsBaloes[0], $idsBaloes[1])); $pr = Inicia $P

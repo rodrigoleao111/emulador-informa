@@ -28,6 +28,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\apresentacao.tes
 |---|---|
 | `apresentacao`, `passeio`, `widgets`, `carga`, `teclado` | só lógica, nada |
 | `passeio.janelas` | desenha em bitmap, nada aparece |
+| `videos` | abre a tela "Ver apresentação" por um instante (o navegador não abre) |
 | `apresentacao.janela` | abre janelas e **move o mouse** por um instante |
 | `apresentacao.processo` | abre o `Apresentacao.ps1` de verdade por alguns segundos, em pasta temporária |
 

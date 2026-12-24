@@ -24,7 +24,7 @@
 $script:ApFonteTitulo = New-Object Drawing.Font 'Segoe UI Semibold', 16
 $script:ApFonteGlifo = New-Object Drawing.Font 'Segoe MDL2 Assets', 24
 # Ícone de cada página (Segoe MDL2 Assets, que já vem no Windows 10 e 11). Passo sem ícone próprio usa o de informação.
-$script:ApGlifos = @{ 'resumo' = 0xE946; 'abrir-e-fechar' = 0xE7E8; 'android-em-portugues' = 0xE774; 'carga-no-eqm-movel' = 0xE838; 'teclado-do-pc' = 0xE765; 'passeio' = 0xE73E }
+$script:ApGlifos = @{ 'resumo' = 0xE946; 'abrir-e-fechar' = 0xE7E8; 'android-em-portugues' = 0xE774; 'carga-no-eqm-movel' = 0xE838; 'teclado-do-pc' = 0xE765; 'videos-de-apresentacao' = 0xE714; 'passeio' = 0xE73E }
 $script:ApCorTexto = [Drawing.Color]::FromArgb(52, 64, 84)
 
 function Set-NaoSelecionavel($Controle) {
