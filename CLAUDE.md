@@ -26,7 +26,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\apresentacao.tes
 
 | Suíte (`testes\*.testes.ps1`) | O que faz na tela |
 |---|---|
-| `apresentacao`, `passeio`, `widgets`, `carga`, `teclado`, `medida` | só lógica, nada |
+| `apresentacao`, `passeio`, `widgets`, `carga`, `teclado`, `medida`, `animacoes` | só lógica, nada |
 | `passeio.janelas` | desenha em bitmap, nada aparece |
 | `videos` | abre a tela "Ver apresentação" por um instante (o navegador não abre) |
 | `apresentacao.janela` | abre janelas e **move o mouse** por um instante |
@@ -47,7 +47,7 @@ Os `.jar` de `recursos\fundos` são versionados; recompile com `recursos\fundos\
 - `Barra.ps1` vive enquanto o emulador estiver aberto: esconde a barra lateral, desenha a fileira de botões e conduz o passeio. O laço dele não pode esperar: ação demorada de um botão vai para um processo próprio, como o `Carga.ps1` (aplica um backup ou banco pronto no EqM Móvel).
 - `instalador.iss` ↔ `Instalar.ps1`: o assistente roda o script sem janela (via `Instalar-Oculto.cmd`) e lê `logs\progresso.txt` e `logs\resultado.txt`. O formato está no comentário do `lib.ps1`; mudar um lado exige mudar o outro.
 
-Estado em `home\`: `<passo>-<AVD>.ok` marca um passo de primeira abertura (animações, fundo, widgets, idioma, teclado) e só é gravada se o Android confirmou, para que a próxima abertura tente de novo o que falhou; "Restaurar" apaga as marcas. `iniciando.flag` existe enquanto a tela de carregando existe, `passeio.sinal` é o recado do `Apresentacao.ps1` para o `Barra.ps1`, `apresentacao.json` é o que a pessoa já viu e `painel.json` são as preferências.
+Estado em `home\`: `<passo>-<AVD>.ok` marca um passo de primeira abertura (animações, fundo, widgets, idioma, teclado, animações dos apps) e só é gravada se o Android confirmou, para que a próxima abertura tente de novo o que falhou; "Restaurar" apaga as marcas. `iniciando.flag` existe enquanto a tela de carregando existe, `passeio.sinal` é o recado do `Apresentacao.ps1` para o `Barra.ps1`, `apresentacao.json` é o que a pessoa já viu e `painel.json` são as preferências.
 
 **Camadas dos scripts:** `config.ps1` (`$Cfg`: versão, URLs, imagem, AVDs, idioma, GPS) e `lib.ps1` (funções comuns) são carregados com ponto pelos demais. Onde há interface, a lógica fica separada da janela e é ela que tem teste: `apresentacao-logica` / `apresentacao-janela`, `passeio-logica` / `passeio-janelas`, `carga-logica` / `Carga`, `manutencao` / `tela-manutencao`. `ui.ps1` tem a paleta e os controles redondos.
 

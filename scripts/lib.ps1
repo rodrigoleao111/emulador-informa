@@ -550,6 +550,19 @@ function Set-DigitacaoPeloPC($P) {
     finally { $ErrorActionPreference = $antes }
 }
 
+# Animações DENTRO dos apps ligadas (animator_duration_scale=1, o padrão do Android). Até a 1.4.3 o pacote zerava também esta escala, e
+# com ela em 0 a Lottie não anima: a seta da carga e da sincronização do EqM Móvel ficava parada no último quadro. As outras duas escalas
+# (abrir janela e trocar de tela) continuam em 0, e quem as zera é o Iniciar.ps1, na primeira abertura.
+# Devolve $true se o Android confirmou; senão $false e quem chama tenta de novo na próxima abertura.
+function Set-AnimacaoDosApps($P) {
+    $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    try {
+        & $P.Adb shell settings put global animator_duration_scale 1 2>&1 | Out-Null
+        ((& $P.Adb shell settings get global animator_duration_scale 2>$null | Out-String).Trim() -in '1', '1.0')
+    }
+    finally { $ErrorActionPreference = $antes }
+}
+
 # Mapa de teclas do emulador (opção -charmap), já entre aspas para a linha de comando; '' se o arquivo faltar, porque com um caminho que
 # não existe o emulador nem abre. O mapa de fábrica não tem as letras acentuadas e as perde: neste, cada uma vai ao Android como Alt + tecla.
 function Get-MapaDeTeclas($P) {

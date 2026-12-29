@@ -1,6 +1,6 @@
 # Ideias para o Emulador In Forma
 
-Lista viva de melhorias, levantada em 18/12/2026 (depois da 1.1.0) e atualizada em 29/12/2026 (depois da 1.4.3). Primeiro vêm as ideias abertas, por tema; as prontas ficam na seção [Já feitas](#já-feitas), por versão. Ao começar uma ideia, troque o status e registre a decisão. Ao terminar, mova a linha para "Já feitas", leve o aprendizado para o README e, se sobrou um pedaço por fazer, deixe esse pedaço como uma linha própria entre as abertas.
+Lista viva de melhorias, levantada em 18/12/2026 (depois da 1.1.0) e atualizada em 29/12/2026 (depois da 1.4.4). Primeiro vêm as ideias abertas, por tema; as prontas ficam na seção [Já feitas](#já-feitas), por versão. Ao começar uma ideia, troque o status e registre a decisão. Ao terminar, mova a linha para "Já feitas", leve o aprendizado para o README e, se sobrou um pedaço por fazer, deixe esse pedaço como uma linha própria entre as abertas.
 
 Status das abertas: `ideia` (só levantada), `em andamento`, `pronta (sem release)` (no repositório, ainda não lançada).
 
@@ -88,6 +88,12 @@ Contexto: o servidor MCP em `mcp\` deixa o Claude Code operar o emulador. É fer
 ## Já feitas
 
 Da versão mais nova para a mais antiga. Os detalhes, as decisões e as armadilhas de cada uma estão na seção do recurso no README.
+
+### 1.4.4 (29/12/2026)
+
+| Ideia | Como ficou | O que falta ou não foi testado |
+|---|---|---|
+| Animações dos apps paradas (a seta da carga e da sincronização do EqM Móvel) | A escala das animações dentro dos apps volta ao padrão do Android, também em quem já usava o pacote. As de janela e de troca de tela seguem desligadas. | A abertura inteira com o emulador de verdade (só simulada), o celular e o peso num PC fraco. |
 
 ### 1.4.3 (29/12/2026)
 

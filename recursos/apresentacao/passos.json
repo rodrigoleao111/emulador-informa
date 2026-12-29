@@ -51,6 +51,13 @@
       "texto": "O botão da pasta, acima da janela do emulador, coloca no EqM Móvel os dados e as fotos de um backup (.zip) ou de um banco (.db), sem servidor e sem Carga Inicial. Se o app não estiver no aparelho, ele instala antes o .apk que você escolher."
     },
     {
+      "id": "animacoes-dos-apps",
+      "desde": "1.4.4",
+      "tipo": "janela",
+      "titulo": "Apps com as animações ligadas",
+      "texto": "Os ícones animados dos apps se mexem como num aparelho de verdade. No EqM Móvel, por exemplo, a seta azul fica em movimento durante a carga e a sincronização. Só a abertura e a troca de janelas do Android ficam sem efeito, para o emulador ser mais leve."
+    },
+    {
       "id": "teclado-do-pc",
       "desde": "1.4.0",
       "tipo": "janela",

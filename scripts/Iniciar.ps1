@@ -93,7 +93,7 @@ try {
             if ($r -ne 'Yes') { exit 0 }
         }
         $emuArgs += '-wipe-data'
-        Remove-Item (Join-Path $P.Home "animacoes-$($avd.Nome).ok"), (Join-Path $P.Home "fundo-$($avd.Nome).ok"), (Join-Path $P.Home "widgets-$($avd.Nome).ok"), (Join-Path $P.Home "idioma-$($avd.Nome).ok"), (Join-Path $P.Home "teclado-$($avd.Nome).ok") -ErrorAction SilentlyContinue
+        Remove-Item (Join-Path $P.Home "animacoes-$($avd.Nome).ok"), (Join-Path $P.Home "fundo-$($avd.Nome).ok"), (Join-Path $P.Home "widgets-$($avd.Nome).ok"), (Join-Path $P.Home "idioma-$($avd.Nome).ok"), (Join-Path $P.Home "teclado-$($avd.Nome).ok"), (Join-Path $P.Home "animacao-apps-$($avd.Nome).ok") -ErrorAction SilentlyContinue
     }
 
     $marca = Join-Path $P.Home "animacoes-$($avd.Nome).ok"
@@ -101,6 +101,7 @@ try {
     $marcaWidgets = Join-Path $P.Home "widgets-$($avd.Nome).ok"
     $marcaIdioma = Join-Path $P.Home "idioma-$($avd.Nome).ok"
     $marcaTeclado = Join-Path $P.Home "teclado-$($avd.Nome).ok"
+    $marcaAnimacaoApps = Join-Path $P.Home "animacao-apps-$($avd.Nome).ok"
     $primeira = -not (Test-Path $marca)
     $nomeAparelho = if ($Perfil -eq 'Celular') { 'celular' } else { 'tablet' }
 
@@ -175,8 +176,8 @@ try {
             } catch { Write-Log "Apresentacao.ps1 não iniciou: $($_.Exception.Message)" 'AVISO' }
         }
 
-        # Espera o Android terminar de iniciar e, uma única vez por aparelho, desliga as animações
-        # (a diferença na fluidez em PC fraco é grande e não muda nada do app) e desliga os apps do Google que ninguém usa aqui.
+        # Espera o Android terminar de iniciar e, uma única vez por aparelho, desliga as animações de janela e de troca de tela
+        # (a diferença na fluidez em PC fraco é grande; as de dentro dos apps ficam ligadas) e os apps do Google que ninguém usa aqui.
         # Isto é só conforto: nada aqui pode abrir caixa de erro nem travar o script. O adb escreve erros no stderr o tempo
         # todo ("device offline" logo depois do boot, pacote que não existe na imagem), e com 'Stop' cada um virava exceção
         # e caía no catch abaixo, cuja caixa de mensagem ficava esperando alguém clicar. Por isso o erro é ignorado e o
@@ -239,10 +240,16 @@ try {
                         if (Set-DigitacaoPeloPC $P) { New-Item -ItemType File -Force $marcaTeclado | Out-Null; Write-Log 'digitação pelo teclado do PC (acentos, sem teclado na tela e sem caneta)' }
                         else { Write-Log 'digitação pelo teclado do PC NÃO preparada (tenta de novo na próxima abertura)' 'AVISO' }
                     }
+                    # Animações dentro dos apps ligadas, uma vez por aparelho. É um passo à parte do ajuste de janelas, logo abaixo, para
+                    # chegar também a quem já usava o pacote (até a 1.4.3 elas eram desligadas na primeira abertura).
+                    if (-not (Test-Path $marcaAnimacaoApps)) {
+                        if (Set-AnimacaoDosApps $P) { New-Item -ItemType File -Force $marcaAnimacaoApps | Out-Null; Write-Log 'animações dos apps ligadas' }
+                        else { Write-Log 'animações dos apps NÃO ligadas (tenta de novo na próxima abertura)' 'AVISO' }
+                    }
                     if (-not $primeira) { Set-TelaCarregando $tela 'Quase pronto...' 'Abrindo a tela inicial.'; Wait-ComTela $tela 3; break }
                     Set-TelaCarregando $tela 'Quase pronto...' 'Deixando o aparelho mais leve (só na primeira abertura).'
                 }
-                foreach ($s in 'window_animation_scale', 'transition_animation_scale', 'animator_duration_scale') {
+                foreach ($s in 'window_animation_scale', 'transition_animation_scale') {
                     & $P.Adb shell settings put global $s 0 2>&1 | Out-Null
                     Update-TelaCarregando $tela
                 }
