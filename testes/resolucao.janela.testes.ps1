@@ -66,7 +66,7 @@ Caso 'o clique devolve a opção clicada; no título, nada' {
 Write-Host "`nO botão" -ForegroundColor Cyan
 Caso 'a largura não muda com o texto (os botões ao lado não saem do lugar)' {
     $b = New-Object InForma.BotaoBarra; $b.Tipo = 5
-    try { $l = @(foreach ($t in '900x600', '...', '1080x2400') { $b.DefinirTexto($t); $b.Width }); Espera (@($l | Sort-Object -Unique).Count) 1 'larguras diferentes'; if ($l[0] -le $b.Height) { throw "largura $($l[0])" } } finally { $b.Dispose() }
+    try { $l = @(foreach ($t in '960x600', '...', '1080x2400') { $b.DefinirTexto($t); $b.Width }); Espera (@($l | Sort-Object -Unique).Count) 1 'larguras diferentes'; if ($l[0] -le $b.Height) { throw "largura $($l[0])" } } finally { $b.Dispose() }
 }
 Caso 'os outros botões seguem quadrados' { $b = New-Object InForma.BotaoBarra; try { Espera $b.Width $b.Height } finally { $b.Dispose() } }
 Caso 'toda medida cabe no botão com folga' {

@@ -1,6 +1,6 @@
 ﻿# Teste do toque no emulador de verdade: em cada resolução, com o aparelho deitado e em pé, o toque cai onde se clica? E o aparelho está
 # mesmo sem o furo da câmera?
-#   Uso:  powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\toque.testes.ps1 -Raiz <pasta da instalação> [-Telas 1920x1080,...] [-Saida <pasta>]
+#   Uso:  powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\toque.testes.ps1 -Raiz <pasta da instalação> [-Telas 1600x1000,...] [-Saida <pasta>]
 #
 # Precisa do emulador aberto (só um) e MEXE NO MOUSE: não use o computador enquanto ele roda (de um minuto a um minuto e meio com tudo; -Telas roda só algumas). Abre as Configurações do
 # Android, para ter fundo claro, e no fim devolve a resolução, o tamanho da exibição, a orientação e o ajuste de desenvolvedor que encontrou.

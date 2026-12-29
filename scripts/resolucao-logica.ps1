@@ -3,9 +3,10 @@
 # reaplica a escolha a cada abertura). A lista que aparece ao clicar é o resolucao-janela.ps1.
 #
 # Como funciona: `wm size` e `wm density` fazem o Android desenhar noutra resolução sem reiniciar. O painel do aparelho (1280x800 no tablet)
-# e a janela não mudam: o Android ajusta a imagem dentro dele, com faixas pretas quando a proporção é outra, e converte o toque sozinho.
+# e a janela não mudam: o Android ajusta a imagem dentro dele e converte o toque sozinho. Com outra proporção sobrariam bordas pretas, e
+# por isso todas as opções têm a do aparelho.
 #
-# Escolha: home\telas.json  =>  { "Tablet": "1920x1080", "Celular": "720x1600" }. O Android também a guarda, mas no aparelho: o boot rápido
+# Escolha: home\telas.json  =>  { "Tablet": "1600x1000", "Celular": "720x1600" }. O Android também a guarda, mas no aparelho: o boot rápido
 # pode voltar a um estado mais antigo que a última troca, e por isso quem manda é este arquivo.
 
 function Get-NomeDaTela($Tela) { "$($Tela.Largura)x$($Tela.Altura)" }
