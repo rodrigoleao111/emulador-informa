@@ -24,10 +24,10 @@
     },
     {
       "id": "toque-com-o-mouse",
-      "desde": "1.4.3",
+      "desde": "1.4.5",
       "tipo": "janela",
-      "titulo": "O mouse faz o papel do dedo",
-      "texto": "Clique na tela do aparelho como se tocasse com o dedo: o toque cai onde está o mouse, com o aparelho deitado ou em pé. Para rolar a tela, segure o botão e arraste. A primeira abertura depois de instalar ou atualizar pode demorar um pouco mais."
+      "titulo": "O toque cai onde você clica",
+      "texto": "O mouse faz o papel do dedo, com o aparelho deitado ou em pé. Para rolar a tela, segure o botão e arraste. O pacote confere a medida da tela a cada abertura. Se um dia o toque sair do lugar, feche o aparelho e abra-o pelo painel com o boot completo."
     },
     {
       "id": "tela-inicial-limpa",

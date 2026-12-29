@@ -466,10 +466,10 @@ layouts {
     @{ Nome = $nome; Caminho = $dir }
 }
 
-# Grava no config.ini a medida da tela, que tem de ser a MESMA da moldura (retrato: o lado menor é a largura, como no layout que o
-# New-SkinDoEmulador gera). Com a medida deitada e moldura, o boot completo funciona, mas o snapshot do boot rápido guarda largura e altura
-# trocadas e, ao abrir por ele, todo toque cai deslocado. Acertar o config.ini não conserta um snapshot já gravado: quando a medida muda ele é
-# apagado, e a abertura seguinte é a completa. Se não der para apagar, a medida fica como estava, para a próxima abertura tentar de novo.
+# Grava no config.ini a medida da tela igual à da moldura (retrato: o lado menor é a largura, como no layout que o New-SkinDoEmulador gera).
+# Com moldura quem manda é o layout, e o emulador ignora esta medida: isto só mantém o arquivo coerente. NÃO é o que evita o toque deslocado
+# (a 1.4.3 achou que fosse); isso é com o Repair-MedidaDoBootRapido, logo abaixo. Quando a medida muda, o snapshot é apagado e a abertura
+# seguinte é a completa. Se não der para apagar, a medida fica como estava, para a próxima abertura tentar de novo.
 function Set-MedidaDaTela($P, $Avd, [bool]$ComMoldura) {
     $pasta = Join-Path $P.Avd "$($Avd.Nome).avd"; $ini = Join-Path $pasta 'config.ini'
     $w = [int]$Avd.Largura; $h = [int]$Avd.Altura
@@ -484,6 +484,44 @@ function Set-MedidaDaTela($P, $Avd, [bool]$ComMoldura) {
     Set-IniValor $ini 'hw.lcd.width' $w
     Set-IniValor $ini 'hw.lcd.height' $h
     Write-Log "medida da tela: $($Avd.Nome) em ${w}x$h; se havia boot rápido, foi descartado"
+}
+
+# Conserta o boot rápido que faz todo toque cair deslocado. De vez em quando o emulador (37.3.10) grava no snapshot a medida da tela com
+# largura e altura trocadas (1280x800 num tablet de 800x1280) e, ao abrir por ele, divide o toque pela medida errada; o Android está certo, e
+# girar não corrige. O que dispara isso não foi achado: por isso se confere a cada abertura, em vez de evitar. O registro fica no estado da
+# máquina, dentro do cache.img.qcow2, em inteiros de 32 bits (big-endian): quantas telas (1), número da tela (0), x, y, largura, altura,
+# densidade, flag e uma imagem em uso. O bom tem x e y em -1, a medida da moldura e imagem 0; o trocado, x e y em 0. São 32 bytes exatos, o
+# que descarta achar outra coisa. Chamar só com moldura e com o emulador fechado. Devolve quantos registros consertou; nunca lança erro.
+function Repair-MedidaDoBootRapido($P, $Avd) {
+    $arquivo = Join-Path $P.Avd "$($Avd.Nome).avd\cache.img.qcow2"
+    if (-not (Test-Path -LiteralPath $arquivo)) { return 0 }
+    $menor = [Math]::Min([int]$Avd.Largura, [int]$Avd.Altura); $maior = [Math]::Max([int]$Avd.Largura, [int]$Avd.Altura); $dpi = [int]$Avd.Densidade
+    $emBytes = { param([int[]]$Numeros) foreach ($n in $Numeros) { [BitConverter]::GetBytes([Net.IPAddress]::HostToNetworkOrder($n)) } }
+    $latin = [Text.Encoding]::GetEncoding(28591)       # um byte por caractere: deixa procurar bytes com o IndexOf, que é rápido
+    $trocado = $latin.GetString([byte[]](& $emBytes @(1, 0, 0, 0, $maior, $menor, $dpi, 0)))
+    [byte[]]$certo = & $emBytes @(1, 0, -1, -1, $menor, $maior, $dpi, 0, 0)
+    $fluxo = $null; $feitos = 0
+    try {
+        $fluxo = [IO.File]::Open($arquivo, 'Open', 'ReadWrite', 'None')
+        $bloco = New-Object byte[] (4MB); $sobra = $certo.Length - 1; $inicio = [long]0      # os blocos se sobrepõem: o registro pode cair na emenda
+        while ($inicio -lt $fluxo.Length) {
+            $fluxo.Position = $inicio
+            $lidos = $fluxo.Read($bloco, 0, $bloco.Length)
+            if ($lidos -lt $certo.Length) { break }
+            $texto = $latin.GetString($bloco, 0, $lidos)
+            $i = $texto.IndexOf($trocado, [StringComparison]::Ordinal)
+            while ($i -ge 0 -and $i + $certo.Length -le $lidos) {
+                $fluxo.Position = $inicio + $i
+                $fluxo.Write($certo, 0, $certo.Length); $feitos++
+                $i = $texto.IndexOf($trocado, $i + $certo.Length, [StringComparison]::Ordinal)
+            }
+            $inicio += $lidos - $sobra
+        }
+    }
+    catch { Write-Log "boot rápido: não consegui conferir a medida da tela de $($Avd.Nome): $($_.Exception.Message)" 'AVISO' }
+    finally { if ($fluxo) { $fluxo.Dispose() } }
+    if ($feitos) { Write-Log "boot rápido: medida da tela de $($Avd.Nome) estava trocada (${maior}x$menor) e voltou a ${menor}x$maior; registros=$feitos" }
+    return $feitos
 }
 
 # Aponta o config.ini do aparelho para a skin (ou volta à tela pura 1280x800 quando $Gerada é $null).

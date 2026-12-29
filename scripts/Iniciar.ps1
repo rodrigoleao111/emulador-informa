@@ -75,6 +75,8 @@ try {
     try {
         $gerada = New-SkinDoEmulador $P (Get-SkinEscolhida $P $Skin) $avd
         Set-SkinNoAvd $P $avd $gerada
+        # O boot rápido às vezes é gravado com a medida da tela trocada, e aí todo toque cai deslocado: confere antes de abrir por ele.
+        if ($gerada -and $pref.BootRapido -and -not $BootCompleto -and -not $Restaurar) { [void](Repair-MedidaDoBootRapido $P $avd) }
     } catch {
         Write-Log "moldura '$Skin' ignorada, abrindo sem moldura: $($_.Exception.Message)" 'AVISO'
         try { Set-SkinNoAvd $P $avd $null } catch { }

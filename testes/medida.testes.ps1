@@ -1,5 +1,5 @@
-﻿# Testes da medida da tela no config.ini (Set-MedidaDaTela e Set-SkinNoAvd, em scripts\skins.ps1). Com moldura ela tem de ser a mesma do
-# layout, senão o boot rápido grava largura e altura trocadas e o toque cai deslocado. Aparelhos fictícios em pasta temporária, sem emulador.
+﻿# Testes da medida da tela (scripts\skins.ps1): a do config.ini (Set-MedidaDaTela e Set-SkinNoAvd) e a que o emulador grava no boot rápido,
+# que às vezes sai trocada e desloca o toque (Repair-MedidaDoBootRapido). Aparelhos fictícios em pasta temporária, sem emulador.
 #   Uso:  powershell -NoProfile -ExecutionPolicy Bypass -File testes\medida.testes.ps1
 # Sai com código 0 se tudo passou, 1 se algum caso falhou. Não vai no instalador.
 
@@ -79,6 +79,55 @@ try {
             New-Aparelho $celular 720 1600; Set-SkinNoAvd $P $celular $g
             Espera (Get-Medida) '720x1600' 'medida'; Espera (Test-Snapshot) $true 'snapshot'
         }
+    }
+
+    Write-Host "`nBoot rápido com a medida trocada" -ForegroundColor Cyan
+    # Um cache.img.qcow2 de mentira: bytes quaisquer, com os registros pedidos nas posições pedidas.
+    function New-Cache($Avd, [int]$Tamanho, [hashtable]$Registros) {
+        New-Aparelho $Avd 800 1280
+        $script:Cache = Join-Path $script:Dir 'cache.img.qcow2'
+        $b = New-Object byte[] $Tamanho; (New-Object Random 7).NextBytes($b)
+        foreach ($pos in $Registros.Keys) { [Array]::Copy((ConvertTo-Registro $Registros[$pos]), 0, $b, $pos, 36) }
+        [IO.File]::WriteAllBytes($script:Cache, $b)
+        , $b
+    }
+    function ConvertTo-Registro([int[]]$N) { [byte[]]$r = foreach ($x in $N) { $v = [BitConverter]::GetBytes($x); [Array]::Reverse($v); $v }; , $r }
+    function Read-Registro([int]$Pos) {
+        $b = [IO.File]::ReadAllBytes($script:Cache)
+        (0..8 | ForEach-Object { $v = $b[($Pos + 4 * $_)..($Pos + 4 * $_ + 3)]; [Array]::Reverse($v); [BitConverter]::ToInt32($v, 0) }) -join ','
+    }
+    function Get-Resumo([byte[]]$B) { [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($B)) }
+    $trocado = @(1, 0, 0, 0, 1280, 800, 213, 0, 7); $bom = @(1, 0, -1, -1, 800, 1280, 213, 0, 0)
+
+    Caso 'os registros trocados viram o certo, e nenhum outro byte do arquivo muda' {
+        $antes = New-Cache $tablet 300000 @{ 1003 = $trocado; 200001 = @(1, 0, 0, 0, 1280, 800, 213, 0, 8) }
+        Espera (Repair-MedidaDoBootRapido $P $tablet) 2 'consertados'
+        Espera (Read-Registro 1003) ($bom -join ',') 'primeiro'; Espera (Read-Registro 200001) ($bom -join ',') 'segundo'
+        foreach ($pos in 1003, 200001) { [Array]::Copy((ConvertTo-Registro $bom), 0, $antes, $pos, 36) }
+        Espera (Get-Resumo ([IO.File]::ReadAllBytes($script:Cache))) (Get-Resumo $antes) 'arquivo'
+    }
+    Caso 'na segunda vez não há nada a fazer' { Espera (Repair-MedidaDoBootRapido $P $tablet) 0 'consertados' }
+    Caso 'registro bom, ou parecido mas de outra densidade ou medida, fica como está' {
+        $antes = New-Cache $tablet 100000 @{ 500 = $bom; 5000 = @(1, 0, 0, 0, 1280, 800, 320, 0, 7); 9000 = @(1, 0, 0, 0, 800, 1280, 213, 0, 7); 12000 = @(2, 0, 0, 0, 1280, 800, 213, 0, 7) }
+        Espera (Repair-MedidaDoBootRapido $P $tablet) 0 'consertados'
+        Espera (Get-Resumo ([IO.File]::ReadAllBytes($script:Cache))) (Get-Resumo $antes) 'arquivo'
+    }
+    Caso 'na emenda entre dois blocos de leitura e no fim do arquivo também acha' {
+        foreach ($recuo in 1, 18, 32, 35, 36) {
+            [void](New-Cache $tablet (4MB + 5000) @{ (4MB - $recuo) = $trocado; (4MB + 5000 - 36) = $trocado })
+            Espera (Repair-MedidaDoBootRapido $P $tablet) 2 "consertados com recuo $recuo"
+            Espera (Read-Registro (4MB - $recuo)) ($bom -join ',') "recuo $recuo"
+        }
+    }
+    Caso 'celular: vale a medida e a densidade dele' {
+        [void](New-Cache $celular 50000 @{ 777 = @(1, 0, 0, 0, 1600, 720, 320, 0, 9) })
+        Espera (Repair-MedidaDoBootRapido $P $celular) 1 'consertados'; Espera (Read-Registro 777) '1,0,-1,-1,720,1600,320,0,0' 'registro'
+    }
+    Caso 'sem o arquivo, ou com ele em uso, não consertar não é erro' {
+        [void](New-Cache $tablet 50000 @{ 777 = $trocado })
+        $preso = [IO.File]::Open($script:Cache, 'Open', 'Read', 'Read')
+        try { Espera (Repair-MedidaDoBootRapido $P $tablet) 0 'em uso' } finally { $preso.Dispose() }
+        Remove-Item $script:Cache; Espera (Repair-MedidaDoBootRapido $P $tablet) 0 'sem arquivo'
     }
 
     Write-Host "`nInstalador" -ForegroundColor Cyan

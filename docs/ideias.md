@@ -1,6 +1,6 @@
 # Ideias para o Emulador In Forma
 
-Lista viva de melhorias, levantada em 18/12/2026 (depois da 1.1.0) e atualizada em 29/12/2026 (depois da 1.4.4). Primeiro vêm as ideias abertas, por tema; as prontas ficam na seção [Já feitas](#já-feitas), por versão. Ao começar uma ideia, troque o status e registre a decisão. Ao terminar, mova a linha para "Já feitas", leve o aprendizado para o README e, se sobrou um pedaço por fazer, deixe esse pedaço como uma linha própria entre as abertas.
+Lista viva de melhorias, levantada em 18/12/2026 (depois da 1.1.0) e atualizada em 29/12/2026 (depois da 1.4.5). Primeiro vêm as ideias abertas, por tema; as prontas ficam na seção [Já feitas](#já-feitas), por versão. Ao começar uma ideia, troque o status e registre a decisão. Ao terminar, mova a linha para "Já feitas", leve o aprendizado para o README e, se sobrou um pedaço por fazer, deixe esse pedaço como uma linha própria entre as abertas.
 
 Status das abertas: `ideia` (só levantada), `em andamento`, `pronta (sem release)` (no repositório, ainda não lançada).
 
@@ -83,11 +83,18 @@ Contexto: o servidor MCP em `mcp\` deixa o Claude Code operar o emulador. É fer
 - Testar a instalação e a apresentação num PC limpo, e registrar a aprovação dos textos do `passos.json`, já publicados na 1.3.0 e na 1.4.0.
 - Testar no celular o que só foi conferido no tablet: idioma, print, girar, carga, digitação pelo teclado do PC e passeio pelos botões.
 - Testar o boot real com `-no-snapshot` (a preferência de desligar o boot rápido), a limpeza de espaço com o emulador aberto e o `adb devices` do relatório de suporte, que a 1.3.0 deixou sem teste.
+- Achar o que faz o emulador gravar a medida da tela trocada no boot rápido (hoje o pacote conserta a cada abertura) e, com isso, relatar ao Google.
 - Testar o servidor MCP com um APK de verdade, com o emulador do Android Studio e com mais de um emulador ligado.
 
 ## Já feitas
 
 Da versão mais nova para a mais antiga. Os detalhes, as decisões e as armadilhas de cada uma estão na seção do recurso no README.
+
+### 1.4.5 (29/12/2026)
+
+| Ideia | Como ficou | O que falta ou não foi testado |
+|---|---|---|
+| Toque deslocado de novo no tablet com moldura (voltou na 1.4.4) | O emulador às vezes grava no boot rápido a medida da tela trocada. O `Iniciar.ps1` confere e conserta isso antes de abrir, sem perder a abertura rápida. A causa está no README, na seção das molduras. | Achar o que faz o emulador gravar trocado; o celular com o emulador de verdade; PC fraco. |
 
 ### 1.4.4 (29/12/2026)
 
@@ -99,7 +106,7 @@ Da versão mais nova para a mais antiga. Os detalhes, as decisões e as armadilh
 
 | Ideia | Como ficou | O que falta ou não foi testado |
 |---|---|---|
-| Toque deslocado no tablet com moldura, ao abrir pelo boot rápido | A medida da tela no `config.ini` passa a ser a mesma da moldura, e o boot rápido gravado com a medida antiga é descartado uma vez. | PC fraco e monitor com escala diferente de 100%. |
+| Toque deslocado no tablet com moldura, ao abrir pelo boot rápido | A medida da tela no `config.ini` passa a ser a mesma da moldura, e o boot rápido gravado com a medida antiga é descartado uma vez. **Não resolveu:** a causa era outra (resolvido na 1.4.5). | PC fraco e monitor com escala diferente de 100%. |
 | Abrir com boot completo ("cold boot") pelo painel | Um link em cada cartão liga o Android do zero só naquela abertura, sem apagar apps nem dados. | Abrir pelo link com o emulador de verdade; os vídeos do site ainda mostram o painel sem o link. |
 
 ### 1.4.2 (24/12/2026)
