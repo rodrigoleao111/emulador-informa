@@ -61,23 +61,37 @@ function Get-ComandoDaTela($Tela) {
     's=$(wm size | head -n 1); s=${s##* }; if [ ${s%x*} -gt ${s#*x} ]; then wm size ' + "${maior}x$menor; else wm size ${menor}x$maior; fi; wm density $($Tela.Densidade); $ler"
 }
 
-# A resposta de `wm size; wm density` mostra que a tela pedida está valendo? Se há "Override", é ele que vale; se não, o "Physical".
-# O "Override" tem de estar na mesma posição do painel: trocar de moldura vira o painel, e a medida guardada na posição antiga deixa a tela
-# pequena no meio da janela.
-function Test-TelaAplicada([string]$Texto, $Tela) {
+# Lê a resposta de `wm size; wm density`: @{ Medida; Virada; Densidade }, ou $null se não for uma resposta. Se há "Override", é ele que vale; se
+# não, o "Physical". Virada = o "Override" está na posição contrária à do painel: trocar de moldura vira o painel, e a medida guardada na posição
+# antiga deixa a tela pequena no meio da janela.
+function Read-TelaDoAndroid([string]$Texto) {
     $medidas = [regex]::Matches($Texto, '(?m)^(Physical|Override) size:\s*(\d+)x(\d+)'); $densidades = [regex]::Matches($Texto, '(?m)^(Physical|Override) density:\s*(\d+)')
-    if ($medidas.Count -eq 0 -or $densidades.Count -eq 0) { return $false }
+    if ($medidas.Count -eq 0 -or $densidades.Count -eq 0) { return $null }
     $m = $medidas[$medidas.Count - 1]; $d = $densidades[$densidades.Count - 1]
     $painel = $medidas[0]
-    if (([int]$painel.Groups[2].Value -gt [int]$painel.Groups[3].Value) -ne ([int]$m.Groups[2].Value -gt [int]$m.Groups[3].Value)) { return $false }
-    $lados = @([int]$m.Groups[2].Value, [int]$m.Groups[3].Value) | Sort-Object
-    $pedidos = @([int]$Tela.Largura, [int]$Tela.Altura) | Sort-Object
-    ($lados[0] -eq $pedidos[0] -and $lados[1] -eq $pedidos[1] -and [int]$d.Groups[2].Value -eq [int]$Tela.Densidade)
+    @{
+        Medida = (@([int]$m.Groups[2].Value, [int]$m.Groups[3].Value) | Sort-Object) -join 'x'
+        Virada = (([int]$painel.Groups[2].Value -gt [int]$painel.Groups[3].Value) -ne ([int]$m.Groups[2].Value -gt [int]$m.Groups[3].Value))
+        Densidade = [int]$d.Groups[2].Value
+    }
+}
+function Test-MesmaMedida($Lida, $Tela) { $Lida -and $Lida.Medida -eq ((@([int]$Tela.Largura, [int]$Tela.Altura) | Sort-Object) -join 'x') }
+
+# A resposta mostra que a tela pedida está valendo, com a densidade dela?
+function Test-TelaAplicada([string]$Texto, $Tela) {
+    $l = Read-TelaDoAndroid $Texto
+    [bool]((Test-MesmaMedida $l $Tela) -and -not $l.Virada -and $l.Densidade -eq [int]$Tela.Densidade)
 }
 
 # Na abertura (Iniciar.ps1): deixa o aparelho na tela escolhida. Se ele já está nela, não mexe. Devolve $true se ela ficou valendo.
+# Quem decide se há o que trocar é só a medida: a densidade também é o "Tamanho da exibição" das configurações do Android, e o que a pessoa
+# ajustou lá vale até ela escolher outra resolução no botão, mesmo trocando de moldura.
 function Set-TelaDoAparelho($P, $Tela) {
-    if (Test-TelaAplicada (& $P.Adb shell 'wm size; wm density' 2>$null | Out-String) $Tela) { return $true }
+    $l = Read-TelaDoAndroid (& $P.Adb shell 'wm size; wm density' 2>$null | Out-String)
+    if (Test-MesmaMedida $l $Tela) {
+        if (-not $l.Virada) { return $true }
+        $Tela = $Tela.Clone(); $Tela.Densidade = $l.Densidade
+    }
     $ok = Test-TelaAplicada (& $P.Adb shell (Get-ComandoDaTela $Tela) 2>$null | Out-String) $Tela
     Write-Log "resolução do aparelho: pedida=$($Tela.Nome) a $($Tela.Densidade) dpi ok=$ok" $(if ($ok) { 'INFO' } else { 'AVISO' })
     $ok

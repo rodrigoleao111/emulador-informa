@@ -61,6 +61,17 @@ Caso 'tablet: o lado menor tem sempre 600 dp ou mais (os apps ficam no layout de
 Caso 'celular: o lado menor tem sempre menos de 600 dp (os apps ficam no layout de celular)' {
     foreach ($t in Get-TelasDoAparelho $celular) { $dp = $t.Largura * 160 / $t.Densidade; if ($dp -ge 600) { throw "$($t.Nome) a $($t.Densidade) dpi tem $dp dp" } }
 }
+# O tamanho aparente: quantos pontos do painel (que não muda) cada dp ocupa. É o que a pessoa vê encolher ou crescer na janela.
+function Aparente($Avd, $T) { [Math]::Min($Avd.Largura / $T.Largura, $Avd.Altura / $T.Altura) * $T.Densidade / 160 }
+foreach ($a in $Cfg.Avds) {
+    Caso "$($a.Chave): quanto maior a resolução, menores os textos e botões, e em Full HD eles têm 75% do padrão" {
+        $padrao = $a.Densidade / 160; $anterior = 99
+        foreach ($t in Get-TelasDoAparelho $a) {
+            $v = Aparente $a $t; if ($v -gt $anterior + 0.01) { throw "$($t.Nome) ficou maior que a opção anterior" }; $anterior = $v
+            if ($t.Rotulo -like 'Full HD*') { Espera ([Math]::Round($v / $padrao, 2)) 0.75 $t.Nome }
+        }
+    }
+}
 
 Write-Host "`nA escolha guardada" -ForegroundColor Cyan
 Caso 'sem escolha vale a padrão' { $P = Novo-P; Espera (Get-TelaEscolhida $P $tablet).Nome '1280x800'; Espera (Get-TelaEscolhida $P $celular).Nome '720x1600' }
@@ -89,13 +100,13 @@ Caso 'sem override vale a física, em pé ou deitada' {
     foreach ($m in '800x1280', '1280x800') { Espera (Test-TelaAplicada "Physical size: $m`r`nPhysical density: 213`r`n" (Tela $tablet '1280x800')) $true $m }
 }
 Caso 'com override é ele que vale, e não a física' {
-    $r = "Physical size: 800x1280`r`nOverride size: 1080x1920`r`nPhysical density: 213`r`nOverride density: 280`r`n"
+    $r = "Physical size: 800x1280`r`nOverride size: 1080x1920`r`nPhysical density: 213`r`nOverride density: 240`r`n"
     Espera (Test-TelaAplicada $r (Tela $tablet '1920x1080')) $true 'a pedida'; Espera (Test-TelaAplicada $r (Tela $tablet '1280x800')) $false 'a física'
 }
 Caso 'trocar de moldura vira o painel: a medida guardada na posição antiga não serve' {
-    Espera (Test-TelaAplicada "Physical size: 1280x800`nOverride size: 1080x1920`nPhysical density: 213`nOverride density: 280`n" (Tela $tablet '1920x1080')) $false 'sem moldura, guardada em pé'
-    Espera (Test-TelaAplicada "Physical size: 800x1280`nOverride size: 1920x1080`nPhysical density: 213`nOverride density: 280`n" (Tela $tablet '1920x1080')) $false 'com moldura, guardada deitada'
-    Espera (Test-TelaAplicada "Physical size: 1280x800`nOverride size: 1920x1080`nPhysical density: 213`nOverride density: 280`n" (Tela $tablet '1920x1080')) $true 'sem moldura, deitada'
+    Espera (Test-TelaAplicada "Physical size: 1280x800`nOverride size: 1080x1920`nPhysical density: 213`nOverride density: 240`n" (Tela $tablet '1920x1080')) $false 'sem moldura, guardada em pé'
+    Espera (Test-TelaAplicada "Physical size: 800x1280`nOverride size: 1920x1080`nPhysical density: 213`nOverride density: 240`n" (Tela $tablet '1920x1080')) $false 'com moldura, guardada deitada'
+    Espera (Test-TelaAplicada "Physical size: 1280x800`nOverride size: 1920x1080`nPhysical density: 213`nOverride density: 240`n" (Tela $tablet '1920x1080')) $true 'sem moldura, deitada'
 }
 Caso 'medida certa com a densidade errada não serve' { Espera (Test-TelaAplicada "Physical size: 800x1280`nOverride size: 1080x1920`nPhysical density: 213`n" (Tela $tablet '1920x1080')) $false }
 Caso 'resposta vazia ou de erro não serve' { foreach ($r in '', 'cmd: Can''t find service: window', 'Physical size: 800x1280') { Espera (Test-TelaAplicada $r (Tela $tablet '1280x800')) $false "[$r]" } }
@@ -114,6 +125,34 @@ foreach ($c in @(@{ A = $tablet; N = '800x1280'; Q = 'tablet com moldura' }, @{ 
 Caso 'aparelho que já está na tela escolhida: nada é trocado (os apps não recarregam)' {
     $P = Novo-Aparelho '800x1280' 213; $t = Tela $tablet '1920x1200'
     [void](Set-TelaDoAparelho $P $t); Espera $script:Ap.Trocas 1 'primeira'; [void](Set-TelaDoAparelho $P $t); Espera $script:Ap.Trocas 1 'segunda'
+}
+Caso 'o tamanho da exibição mudado à mão nas configurações do Android fica' {
+    $P = Novo-Aparelho '800x1280' 213; $script:Ap.Dens = '180'
+    Espera (Set-TelaDoAparelho $P (Tela $tablet '1280x800')) $true 'padrão'; Espera "$($script:Ap.Trocas) $($script:Ap.Dens)" '0 180' 'padrão: trocas e densidade'
+    $P = Novo-Aparelho '800x1280' 213; $script:Ap.Tam = '1080x1920'; $script:Ap.Dens = '200'
+    Espera (Set-TelaDoAparelho $P (Tela $tablet '1920x1080')) $true 'Full HD'; Espera "$($script:Ap.Trocas) $($script:Ap.Dens)" '0 200' 'Full HD: trocas e densidade'
+}
+Caso 'trocar de moldura vira a medida e mantém o tamanho da exibição mudado à mão' {
+    $P = Novo-Aparelho '1280x800' 213; $script:Ap.Tam = '1080x1920'; $script:Ap.Dens = '200'
+    Espera (Set-TelaDoAparelho $P (Tela $tablet '1920x1080')) $true; Espera "$($script:Ap.Tam) $($script:Ap.Dens)" '1920x1080 200' 'medida e densidade'
+}
+Caso 'aparelho numa outra resolução (boot rápido antigo): voltam a medida e a densidade da escolha' {
+    $P = Novo-Aparelho '800x1280' 213; $script:Ap.Tam = '600x900'; $script:Ap.Dens = '150'
+    Espera (Set-TelaDoAparelho $P (Tela $tablet '1920x1080')) $true; Espera "$($script:Ap.Tam) $($script:Ap.Dens)" '1080x1920 240' 'medida e densidade'
+}
+Caso 'tirar o furo da câmera mantém o tamanho da exibição mudado à mão' {
+    foreach ($c in @(@{ Antes = '300'; Depois = '300' }, @{ Antes = ''; Depois = '' })) {
+        $script:Rec = @{ Ligado = $true; Dens = $c.Antes; Mudou = 0 }
+        $P = @{ Adb = {
+            $r = $script:Rec; $l = $args -join ' '
+            if ($l -match 'overlay list') { "[$(if ($r.Ligado) { 'x' } else { ' ' })] com.android.systemui.emulation.pixel_7" }
+            elseif ($l -match 'overlay disable') { $r.Ligado = $false }
+            elseif ($l -match 'wm density reset') { $r.Dens = '' }
+            elseif ($l -match 'wm density (\d+)') { if ($r.Dens -ne $Matches[1]) { $r.Mudou++ }; $r.Dens = $Matches[1] }
+            else { 'Physical density: 320'; if ($r.Dens) { "Override density: $($r.Dens)" } }
+        } }
+        Espera (Set-TelaSemRecorte $P) $true 'tirou'; Espera $script:Rec.Dens $c.Depois "densidade, partindo de [$($c.Antes)]"; if (-not $script:Rec.Mudou) { throw 'a densidade não mexeu: o SystemUI não releria o recorte' }
+    }
 }
 Caso 'Android que não aceita a troca: devolve falso' { Espera (Set-TelaDoAparelho (Novo-Aparelho '800x1280' 213 $false) (Tela $tablet '900x600')) $false }
 

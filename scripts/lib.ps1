@@ -423,12 +423,13 @@ function Set-TelaSemRecorte($P) {
     if ($ligados.Count -gt 0) {
         # Muda a densidade em 1 dpi e volta: uma mudança de configuração faz o SystemUI reler os cantos e o recorte. (Não use
         # `am crash` nem `force-stop` no SystemUI: o crash deixa a caixa "System UI keeps stopping" na tela, que ainda iria para o snapshot.)
-        $dens = 0
-        if ((& $P.Adb shell wm density 2>$null | Out-String) -match 'Physical density:\s*(\d+)') { $dens = [int]$Matches[1] }
+        $dens = 0; $volta = 'reset'; $lida = (& $P.Adb shell wm density 2>$null | Out-String)
+        if ($lida -match 'Physical density:\s*(\d+)') { $dens = [int]$Matches[1] }
+        if ($lida -match 'Override density:\s*(\d+)') { $dens = [int]$Matches[1]; $volta = $dens }      # a da resolução escolhida ou a que a pessoa ajustou
         if ($dens -gt 0) {
             & $P.Adb shell wm density ($dens + 1) 2>&1 | Out-Null
             Start-Sleep -Seconds 3
-            & $P.Adb shell wm density reset 2>&1 | Out-Null
+            & $P.Adb shell wm density $volta 2>&1 | Out-Null
         }
     }
     $restou = @(& $P.Adb shell cmd overlay list --user 0 2>$null | Where-Object { "$_".Trim() -match $padrao })

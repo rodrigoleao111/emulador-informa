@@ -180,26 +180,35 @@ Um botão de câmera fica na fileira de botões acima da janela do emulador (ver
 
 O botão entre a câmera e a engrenagem mostra a resolução de agora (por exemplo `1280x800`). O clique abre uma lista com as opções do aparelho; escolher uma troca a resolução e a densidade juntas, com o emulador aberto, em pouco mais de um segundo. A escolha fica guardada por aparelho e volta na próxima abertura. "Restaurar aparelho" volta ao padrão.
 
-| Aparelho | Opções (resolução a densidade) | Tela em dp |
-|---|---|---|
-| Tablet | 900x600 a 160 · **1280x800 a 213 (padrão)** · 1920x1080 a 280 · 1920x1200 a 320 | 900x600 · 962x601 · 1097x617 · 960x600 |
-| Celular | 720x1280 a 320 · **720x1600 a 320 (padrão)** · 1080x1920 a 420 · 1080x2400 a 420 | 360x640 · 360x800 · 411x731 · 411x914 |
+| Aparelho | Resolução e densidade | Tela em dp | Textos e botões |
+|---|---|---|---|
+| Tablet | 900x600 a 160 | 900x600 | 100% |
+| Tablet | **1280x800 a 213 (padrão)** | 962x601 | 100% |
+| Tablet | 1920x1080 a 240 | 1280x720 | 75% |
+| Tablet | 1920x1200 a 240 | 1280x800 | 75% |
+| Celular | 720x1280 a 320 | 360x640 | 100% |
+| Celular | **720x1600 a 320 (padrão)** | 360x800 | 100% |
+| Celular | 1080x1920 a 360 | 480x853 | 75% |
+| Celular | 1080x2400 a 360 | 480x1067 | 75% |
 
-**As opções ficam em `Telas`, dentro de cada aparelho em `$Cfg.Avds`** (`config.ps1`); o padrão entra na lista sozinho. A densidade é escolhida junto porque é ela que decide o layout: no tablet o lado menor precisa ter 600 dp ou mais, senão os apps passam ao layout de celular; no celular, menos de 600 dp. O teste `resolucao` confere essa regra em toda opção.
+**As opções ficam em `Telas`, dentro de cada aparelho em `$Cfg.Avds`** (`config.ps1`); o padrão entra na lista sozinho. A densidade, que é o "Tamanho da exibição" das configurações do Android, vai junto porque é ela que decide quanto cabe na tela: a janela não ganha pixels, então Full HD com os textos no tamanho de sempre não mostraria nada a mais (foi assim na primeira versão, com 280, 320 e 420). Ela também decide o layout: no tablet o lado menor precisa ter 600 dp ou mais, senão os apps passam ao layout de celular; no celular, menos de 600 dp. Por isso 900x600 não pode ter textos maiores que o padrão. O teste `resolucao` confere essas regras em toda opção.
+
+**Quem ajusta o "Tamanho da exibição" à mão** fica com o ajuste, também depois de fechar, abrir e trocar de moldura, até escolher outra resolução no botão. Para isso a abertura decide só pela medida se há o que corrigir. O Android leva alguns segundos para gravar o ajuste no disco: quem o muda, fecha na hora e troca de moldura (o que faz um boot completo) o perde, e volta a densidade da lista.
 
 **Como:** `wm size` e `wm density`, por adb. O painel do emulador e a janela não mudam de tamanho: o Android desenha na resolução nova e a encaixa no painel, então uma proporção diferente da original deixa faixas pretas (1920x1080 no tablet, em cima e embaixo; 900x600, nos lados), e a imagem na janela não fica mais nítida que o painel. O que muda é o que o app enxerga, e o print sai na resolução escolhida. O `Barra.ps1` manda o comando sem esperar por ele (o botão mostra "..." e depois o visto ou o X) e só guarda a escolha, em `home\telas.json`, se o Android confirmou. Na abertura o `Iniciar.ps1` confere e reaplica (`Set-TelaDoAparelho`). A lógica está em `resolucao-logica.ps1` e a lista em `resolucao-janela.ps1`, compilada só no primeiro clique.
 
 **Armadilhas deste recurso:**
 - **O `wm size` quer a medida na posição natural do painel, e ela muda com a moldura:** com moldura o tablet é declarado em pé (800x1280), sem moldura, deitado (1280x800). Quem decide a ordem é o próprio aparelho, no comando. A medida guardada pelo Android sobrevive à troca de moldura e fica virada, com a tela pequena no meio da janela; por isso `Test-TelaAplicada` compara também a posição, e a abertura corrige.
+- **A barrinha "Tamanho da exibição" engana em Full HD e em 900x600:** ela só conhece os passos calculados sobre a densidade de fábrica do aparelho (213 no tablet), e qualquer outro valor aparece como um passo a mais, na ponta direita ("maior"), mesmo quando os textos estão menores.
 - **O app aberto pode recarregar a tela**, porque a densidade muda (a lista avisa no rodapé). Não foi testado com o EqM Móvel no meio de um preenchimento.
 
-**Testes.** `testes\resolucao.testes.ps1` (35 casos, só lógica), `testes\resolucao.janela.testes.ps1` (16 casos, desenha a lista; `-Saida <pasta>` grava as imagens) e o de toque, que precisa do emulador aberto e **move o mouse** por um minuto a um minuto e meio:
+**Testes.** `testes\resolucao.testes.ps1` (41 casos, só lógica), `testes\resolucao.janela.testes.ps1` (16 casos, desenha a lista; `-Saida <pasta>` grava as imagens) e o de toque, que precisa do emulador aberto e **move o mouse** por um minuto a um minuto e meio:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\toque.testes.ps1 -Raiz <pasta da instalação>
 ```
 
-Ele troca cada resolução clicando no botão, confere que o Android trocou e que a escolha foi guardada, e então aperta o botão do mouse em cinco pontos, com o aparelho deitado e em pé. Com a "localização do ponteiro" do Android ligada, a cruz que o Android desenha tem de passar por baixo do ponteiro (na foto da janela) e a posição recebida tem de ser a do ponto clicado (no print). `-Telas 1920x1080` roda só algumas, útil para conferir depois de fechar e abrir de novo. **Resultado em 29/12/2026:** tablet e celular, com moldura, passaram nas quatro resoluções, deitado e em pé (desvio de até 2,3 px da janela); 1920x1080 no tablet e 1080x2400 no celular passaram também depois de fechar e abrir pelo boot rápido, e 1920x1080 no tablet sem moldura, depois de trocar de moldura nos dois sentidos.
+Ele troca cada resolução clicando no botão, confere que o Android trocou e que a escolha foi guardada, e então aperta o botão do mouse em cinco pontos, com o aparelho deitado e em pé. Com a "localização do ponteiro" do Android ligada, a cruz que o Android desenha tem de passar por baixo do ponteiro (na foto da janela) e a posição recebida tem de ser a do ponto clicado (no print). `-Telas 1920x1080` roda só algumas, útil para conferir depois de fechar e abrir de novo. **Resultado em 29/12/2026:** tablet e celular, com moldura, passaram nas quatro resoluções, deitado e em pé (desvio de até 3,3 px da janela); 1920x1080 no tablet e 1080x2400 no celular passaram também depois de fechar e abrir pelo boot rápido, e 1920x1080 no tablet sem moldura, depois de trocar de moldura nos dois sentidos (estes três com as densidades da primeira versão).
 
 **Não testado:** com o EqM Móvel aberto, em PC fraco, e em monitor com outra escala.
 

@@ -3,7 +3,7 @@
 #   Uso:  powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\toque.testes.ps1 -Raiz <pasta da instalação> [-Telas 1920x1080,...] [-Saida <pasta>]
 #
 # Precisa do emulador aberto (só um) e MEXE NO MOUSE: não use o computador enquanto ele roda (de um minuto a um minuto e meio com tudo; -Telas roda só algumas). Abre as Configurações do
-# Android, para ter fundo claro, e no fim devolve a resolução, a orientação e o ajuste de desenvolvedor que encontrou.
+# Android, para ter fundo claro, e no fim devolve a resolução, o tamanho da exibição, a orientação e o ajuste de desenvolvedor que encontrou.
 #
 # Como: troca a resolução pelo botão da barra e pela lista, com o mouse, e confere que o Android trocou e que a escolha foi guardada. Depois
 # liga a "localização do ponteiro" do Android, que desenha uma cruz onde ele recebeu o toque; aperta o botão do mouse de verdade em
@@ -128,19 +128,22 @@ function Select-Tela($Tela) {
     $lista = @(Get-TelasDoAparelho $avd); $botao = [IntPtr]::Zero
     foreach ($t in $lista) { $h = [Toque]::PorTitulo($t.Nome); if ($h -ne [IntPtr]::Zero) { $botao = $h; $mostra = $t.Nome } }
     if ($botao -eq [IntPtr]::Zero) { throw 'o botão de resolução não está na tela' }
-    if ($mostra -ne $Tela.Nome) {
+    $l = Read-TelaDoAndroid (Adb shell 'wm size; wm density' | Out-String)
+    # já nela: basta a medida, porque a densidade pode ter sido ajustada à mão
+    if ($mostra -eq $Tela.Nome) { if (-not (Test-MesmaMedida $l $Tela) -or $l.Virada) { throw 'o Android não está na resolução do botão' } }
+    else {
         Send-Clique $botao 0.5 0.5
         $j = Wait-Janela 'Resolução do aparelho' 6; if ($j -eq [IntPtr]::Zero) { throw 'a lista não abriu' }
         $i = [array]::IndexOf(@($lista | ForEach-Object { $_.Nome }), $Tela.Nome)
         Send-Clique $j 0.5 ((34 * $i + 51) / (34 * $lista.Count + 68))
         if ((Wait-Janela $Tela.Nome 15) -eq [IntPtr]::Zero) { throw 'o botão não passou a mostrar a resolução escolhida' }
+        if (-not (Test-TelaAplicada (Adb shell 'wm size; wm density' | Out-String) $Tela)) { throw 'o Android não está na resolução e na densidade escolhidas' }
     }
-    if (-not (Test-TelaAplicada (Adb shell 'wm size; wm density' | Out-String) $Tela)) { throw 'o Android não está na resolução escolhida' }
     if ((Get-TelaEscolhida $P $avd).Nome -ne $Tela.Nome) { throw 'a escolha não foi guardada' }
 }
 
 $pontos = @(@(0.5, 0.5), @(0.15, 0.25), @(0.85, 0.25), @(0.15, 0.8), @(0.85, 0.8))
-$telaAntes = Get-TelaEscolhida $P $avd; $rotAntes = Get-RotacaoDoAparelho $P; $mouseAntes = [Windows.Forms.Cursor]::Position
+$telaAntes = Get-TelaEscolhida $P $avd; $densAntes = (Read-TelaDoAndroid (Adb shell 'wm size; wm density' | Out-String)).Densidade; $rotAntes = Get-RotacaoDoAparelho $P; $mouseAntes = [Windows.Forms.Cursor]::Position
 Write-Host "`n$($avd.Chave): $($opcoes.Count) resoluções, deitado e em pé, $($pontos.Count) pontos" -ForegroundColor Cyan
 try {
     $ligados = @(Adb shell cmd overlay list --user 0 | Where-Object { $_ -match '^\[x\].*emulation' })
@@ -190,7 +193,7 @@ try {
 finally {
     [Toque]::Botao($false)
     Adb shell 'settings delete system pointer_location; input keyevent HOME' | Out-Null
-    try { [Toque]::NaFrente($janela, $true); Select-Tela $telaAntes } catch { Write-Warning "não voltei à resolução de antes: $($_.Exception.Message)" } finally { [Toque]::NaFrente($janela, $false) }
+    try { [Toque]::NaFrente($janela, $true); Select-Tela $telaAntes; if ($densAntes -ne $telaAntes.Densidade) { Adb shell "wm density $densAntes" | Out-Null } } catch { Write-Warning "não voltei à resolução de antes: $($_.Exception.Message)" } finally { [Toque]::NaFrente($janela, $false) }
     if ($rotAntes -in 0, 90) { [void](Set-OrientacaoDoAparelho $P $(if ($rotAntes -eq 0) { 'Vertical' } else { 'Horizontal' })) }
     [void][Toque]::SetCursorPos($mouseAntes.X, $mouseAntes.Y); Remove-Item (Join-Path ([IO.Path]::GetTempPath()) "toque-$PID.png") -ErrorAction SilentlyContinue
 }
