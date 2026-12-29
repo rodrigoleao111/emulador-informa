@@ -32,6 +32,7 @@ Pedidos pequenos que podem entrar junto de qualquer uma: tirar arquivos do apare
 
 | Ideia | Detalhe | Status |
 |---|---|---|
+| Girar sem moldura no tablet | Achado em 29/12/2026: no tablet com a skin "Sem moldura" o botão de girar não faz nada e ainda mostra o visto. `Set-OrientacaoDoAparelho` conta que 0 é em pé e 90 é deitado, o que só vale com moldura; sem ela o painel do tablet é declarado deitado. Falta escolher o destino pela posição natural do painel. | ideia |
 | Marca In Forma | Tema claro ou escuro, nome do aparelho e a tela de abertura do Android. O papel de parede, a moldura azul com a logo e o ícone na barra de tarefas já foram feitos. | ideia |
 | Perfis de aparelho extras | Tablet 10", celular pequeno e um perfil "Campo" (tela e DPI de um coletor real), escolhidos no primeiro uso. Os perfis ficam em `Cfg.Avds` no `config.ps1`. | ideia |
 
@@ -89,6 +90,13 @@ Contexto: o servidor MCP em `mcp\` deixa o Claude Code operar o emulador. É fer
 ## Já feitas
 
 Da versão mais nova para a mais antiga. Os detalhes, as decisões e as armadilhas de cada uma estão na seção do recurso no README.
+
+### Pronta, sem release
+
+| Ideia | Como ficou | O que falta ou não foi testado |
+|---|---|---|
+| Trocar a resolução sem reiniciar | Um botão na fileira mostra a resolução de agora e abre uma lista com quatro opções por aparelho; troca resolução e densidade juntas e guarda a escolha. | A apresentação do recurso (`passos.json`), que entra ao preparar a versão. Não foi testado com o EqM Móvel aberto. |
+| Furo da câmera na tela do celular | O celular passou a usar um nome de dispositivo genérico, para o emulador não ligar o recorte do Pixel 7 depois do boot. Vale também para quem já instalou, na atualização. | |
 
 ### 1.4.5 (29/12/2026)
 

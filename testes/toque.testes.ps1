@@ -1,0 +1,199 @@
+﻿# Teste do toque no emulador de verdade: em cada resolução, com o aparelho deitado e em pé, o toque cai onde se clica? E o aparelho está
+# mesmo sem o furo da câmera?
+#   Uso:  powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\toque.testes.ps1 -Raiz <pasta da instalação> [-Telas 1920x1080,...] [-Saida <pasta>]
+#
+# Precisa do emulador aberto (só um) e MEXE NO MOUSE: não use o computador enquanto ele roda (de um minuto a um minuto e meio com tudo; -Telas roda só algumas). Abre as Configurações do
+# Android, para ter fundo claro, e no fim devolve a resolução, a orientação e o ajuste de desenvolvedor que encontrou.
+#
+# Como: troca a resolução pelo botão da barra e pela lista, com o mouse, e confere que o Android trocou e que a escolha foi guardada. Depois
+# liga a "localização do ponteiro" do Android, que desenha uma cruz onde ele recebeu o toque; aperta o botão do mouse de verdade em
+# cinco pontos da janela e, com ele apertado, confere duas coisas:
+#   - na janela: a cruz passa por baixo do ponteiro (fotografa a janela; não depende de conta nenhuma);
+#   - no Android: a posição recebida é a do ponto clicado, na resolução escolhida (procura a cruz no print).
+# O limite é de 4 px da janela: até 3 são do próprio emulador, que desenha a tela um nada mais larga que o espaço dela (também na resolução
+# padrão). Sai com código 0 se tudo passou, 1 se algum caso falhou. Não vai no instalador.
+param(
+    [Parameter(Mandatory)][string]$Raiz,
+    [string[]]$Telas = @(),
+    [string]$Saida = '',
+    [switch]$Detalhes
+)
+$ErrorActionPreference = 'Stop'
+if ($Detalhes) { $VerbosePreference = 'Continue' }
+$repo = Split-Path $PSScriptRoot -Parent
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+. "$repo\scripts\config.ps1"
+. "$repo\scripts\lib.ps1"
+. "$repo\scripts\resolucao-logica.ps1"
+Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
+using System; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices; using System.Text;
+public static class Toque {
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+    delegate bool CB(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(CB cb, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref Point p);
+    // A área de dentro da janela (sem a barra de título e as bordas), em coordenadas da tela.
+    public static RECT Dentro(IntPtr h) { RECT r; GetClientRect(h, out r); Point p = new Point(0, 0); ClientToScreen(h, ref p); r.R += p.X; r.B += p.Y; r.L = p.X; r.T = p.Y; return r; }
+    [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr c);
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f);
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point p);
+    [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
+    public static IntPtr Janela(string avd) {
+        IntPtr r = IntPtr.Zero;
+        EnumWindows(delegate (IntPtr h, IntPtr l) { StringBuilder s = new StringBuilder(256); GetWindowText(h, s, 256); if (IsWindowVisible(h) && s.ToString().StartsWith("Android Emulator - " + avd + ":")) r = h; return true; }, IntPtr.Zero);
+        return r;
+    }
+    // Uma janela visível qualquer, pelo título exato (o botão de resolução tem como título a resolução que mostra).
+    public static IntPtr PorTitulo(string titulo) {
+        IntPtr r = IntPtr.Zero;
+        EnumWindows(delegate (IntPtr h, IntPtr l) { StringBuilder s = new StringBuilder(256); GetWindowText(h, s, 256); if (IsWindowVisible(h) && s.ToString() == titulo) r = h; return true; }, IntPtr.Zero);
+        return r;
+    }
+    public static void NaFrente(IntPtr h, bool sim) { SetWindowPos(h, (IntPtr)(sim ? -1 : -2), 0, 0, 0, 0, 0x0013); }
+    public static bool EstaSob(IntPtr h, int x, int y) { return GetAncestor(WindowFromPoint(new Point(x, y)), 2) == h; }
+    public static void Botao(bool apertar) { mouse_event(apertar ? 2u : 4u, 0, 0, 0, IntPtr.Zero); }
+
+    // Onde estão as linhas da cruz do Android (azul escuro, RGB 0,0,192) dentro da área: a coluna e a linha com mais pixels dessa cor. O
+    // redimensionamento da janela clareia a linha, então conta o quanto o pixel puxa para o azul. -1 = não achei (menos de um quarto do lado).
+    public static double[] Cruz(Bitmap b, Rectangle a) {
+        BitmapData d = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        byte[] p = new byte[d.Stride * b.Height]; Marshal.Copy(d.Scan0, p, 0, p.Length); b.UnlockBits(d);
+        double[] col = new double[b.Width], lin = new double[b.Height];
+        for (int y = a.Top; y < a.Bottom; y++) for (int x = a.Left; x < a.Right; x++) {
+            int i = y * d.Stride + x * 4; double v = Math.Min(1.0, (p[i] - Math.Max(p[i + 1], p[i + 2])) / 130.0);
+            if (v > 0.12) { col[x] += v; lin[y] += v; }
+        }
+        return new double[] { Pico(col, a.Height / 4.0), Pico(lin, a.Width / 4.0) };
+    }
+    // O centro do pico: só ele e os vizinhos imediatos, que são a mesma linha espalhada pelo redimensionamento.
+    static double Pico(double[] v, double minimo) {
+        int m = 0; for (int i = 1; i < v.Length; i++) if (v[i] > v[m]) m = i;
+        double s = 0, t = 0; for (int i = Math.Max(0, m - 1); i <= Math.Min(v.Length - 1, m + 1); i++) { s += v[i]; t += v[i] * i; }
+        return s < minimo ? -1 : t / s;
+    }
+}
+'@
+# Ciente da escala de CADA monitor (-4): só assim a janela, o mouse e a foto da tela falam em pixels de verdade num segundo monitor com outra escala.
+if (-not [Toque]::SetProcessDpiAwarenessContext([IntPtr](-4))) { throw 'Não consegui a escala por monitor: rode num PowerShell novo, com -File.' }
+
+$script:Total = 0; $script:Falhas = 0
+function Resultado([bool]$Ok, [string]$Nome, [string]$Detalhe) {
+    $script:Total++; if (-not $Ok) { $script:Falhas++ }
+    Write-Host "  $(if ($Ok) { 'ok    ' } else { 'FALHOU' }) $Nome  $Detalhe" -ForegroundColor $(if ($Ok) { 'DarkGreen' } else { 'Red' })
+}
+function Adb { $ErrorActionPreference = 'Continue'; & $P.Adb @args 2>$null }
+
+$P = Get-Pastas (Resolve-Path $Raiz).Path
+Initialize-Ambiente $P
+$avd = $null; $janela = [IntPtr]::Zero
+foreach ($a in $Cfg.Avds) { $h = [Toque]::Janela($a.Nome); if ($h -ne [IntPtr]::Zero) { $avd = $a; $janela = $h } }
+if (-not $avd) { throw 'Nenhum emulador do pacote está aberto.' }
+$opcoes = @(Get-TelasDoAparelho $avd); if ($Telas) { $nomes = @($Telas -split ','); $opcoes = @($opcoes | Where-Object { $nomes -contains $_.Nome }) }
+if ($Saida) { New-Item -ItemType Directory -Force $Saida | Out-Null }
+
+# Onde fica a tela dentro da janela: do layout que o skins.ps1 gerou (sem moldura, a janela tem barra de título e a tela é a área de dentro).
+$skin = ''; $ini = [IO.File]::ReadAllText((Join-Path $P.Avd "$($avd.Nome).avd\config.ini"))
+if ($ini -match '(?m)^skin\.path\s*=\s*(\S.*?)\s*$') { $skin = Join-Path $Matches[1] 'layout' }
+$lay = $(if ($skin -and (Test-Path -LiteralPath $skin)) { [IO.File]::ReadAllText($skin) } else { '' })
+function Get-AreaDaTela([bool]$Deitado, $Rj) {
+    $wj = $Rj.R - $Rj.L; $hj = $Rj.B - $Rj.T
+    if (-not $lay) { $d = [Toque]::Dentro($janela); return @{ X = [double]($d.L - $Rj.L); Y = [double]($d.T - $Rj.T); W = [double]($d.R - $d.L); H = [double]($d.B - $d.T) } }
+    $d = [regex]::Match($lay, 'display \{\s*width\s+(\d+)\s*height\s+(\d+)'); $pw = [int]$d.Groups[1].Value; $ph = [int]$d.Groups[2].Value
+    $bloco = $lay.Substring($lay.IndexOf('layouts {')); $nome = $(if ($Deitado) { 'landscape' } else { 'portrait' })
+    $m = [regex]::Match($bloco, "(?s)$nome \{\s*width\s+(\d+)\s*height\s+(\d+).*?part2 \{\s*name\s+device\s*x\s+(\d+)\s*y\s+(\d+)")
+    $e = $wj / [double]$m.Groups[1].Value; $x = [int]$m.Groups[3].Value; $y = [int]$m.Groups[4].Value
+    # deitado, a posição do layout é a do canto de baixo à esquerda da tela girada (rotation 3)
+    if ($Deitado) { @{ X = $x * $e; Y = ($y - $pw) * $e; W = $ph * $e; H = $pw * $e } } else { @{ X = $x * $e; Y = $y * $e; W = $pw * $e; H = $ph * $e } }
+}
+function Get-Print { $f = Join-Path ([IO.Path]::GetTempPath()) "toque-$PID.png"; cmd.exe /c "`"$($P.Adb)`" exec-out screencap -p > `"$f`"" | Out-Null      # pelo cmd: o PowerShell estraga saída binária
+    $i = [Drawing.Image]::FromFile($f); $b = New-Object Drawing.Bitmap $i; $i.Dispose(); $b }
+function Get-FotoDaJanela($Rj) { $b = New-Object Drawing.Bitmap ($Rj.R - $Rj.L), ($Rj.B - $Rj.T); $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($Rj.L, $Rj.T, 0, 0, $b.Size); $g.Dispose(); $b }
+
+function Wait-Janela([string]$Titulo, [int]$Segundos) { $ate = (Get-Date).AddSeconds($Segundos); do { $h = [Toque]::PorTitulo($Titulo); if ($h -ne [IntPtr]::Zero) { return $h }; Start-Sleep -Milliseconds 100 } while ((Get-Date) -lt $ate); [IntPtr]::Zero }
+# Clica na janela, na fração (fx, fy) dela.
+function Send-Clique([IntPtr]$H, [double]$Fx, [double]$Fy) {
+    $r = New-Object Toque+RECT; [void][Toque]::GetWindowRect($H, [ref]$r); $x = [int]($r.L + $Fx * ($r.R - $r.L)); $y = [int]($r.T + $Fy * ($r.B - $r.T))
+    [void][Toque]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 150
+    if (-not [Toque]::EstaSob($H, $x, $y)) { throw "outra janela cobre o ponto $x,$y" }
+    [Toque]::Botao($true); Start-Sleep -Milliseconds 60; [Toque]::Botao($false)
+}
+# Escolhe a resolução pelo botão da barra. Lança erro com o motivo se algo não aconteceu.
+function Select-Tela($Tela) {
+    $lista = @(Get-TelasDoAparelho $avd); $botao = [IntPtr]::Zero
+    foreach ($t in $lista) { $h = [Toque]::PorTitulo($t.Nome); if ($h -ne [IntPtr]::Zero) { $botao = $h; $mostra = $t.Nome } }
+    if ($botao -eq [IntPtr]::Zero) { throw 'o botão de resolução não está na tela' }
+    if ($mostra -ne $Tela.Nome) {
+        Send-Clique $botao 0.5 0.5
+        $j = Wait-Janela 'Resolução do aparelho' 6; if ($j -eq [IntPtr]::Zero) { throw 'a lista não abriu' }
+        $i = [array]::IndexOf(@($lista | ForEach-Object { $_.Nome }), $Tela.Nome)
+        Send-Clique $j 0.5 ((34 * $i + 51) / (34 * $lista.Count + 68))
+        if ((Wait-Janela $Tela.Nome 15) -eq [IntPtr]::Zero) { throw 'o botão não passou a mostrar a resolução escolhida' }
+    }
+    if (-not (Test-TelaAplicada (Adb shell 'wm size; wm density' | Out-String) $Tela)) { throw 'o Android não está na resolução escolhida' }
+    if ((Get-TelaEscolhida $P $avd).Nome -ne $Tela.Nome) { throw 'a escolha não foi guardada' }
+}
+
+$pontos = @(@(0.5, 0.5), @(0.15, 0.25), @(0.85, 0.25), @(0.15, 0.8), @(0.85, 0.8))
+$telaAntes = Get-TelaEscolhida $P $avd; $rotAntes = Get-RotacaoDoAparelho $P; $mouseAntes = [Windows.Forms.Cursor]::Position
+Write-Host "`n$($avd.Chave): $($opcoes.Count) resoluções, deitado e em pé, $($pontos.Count) pontos" -ForegroundColor Cyan
+try {
+    $ligados = @(Adb shell cmd overlay list --user 0 | Where-Object { $_ -match '^\[x\].*emulation' })
+    $recorte = (Adb shell dumpsys display | Out-String) -match 'cutout DisplayCutout'
+    Resultado ($ligados.Count -eq 0 -and -not $recorte) 'sem o furo da câmera' "overlays ligados=$($ligados.Count) recorte=$recorte"
+    Adb shell 'settings put system pointer_location 1; am start -a android.settings.SETTINGS' | Out-Null
+    [Toque]::NaFrente($janela, $true)
+    foreach ($lado in 'Horizontal', 'Vertical') {
+        $r = Set-OrientacaoDoAparelho $P $lado; if (-not $r.Ok) { Resultado $false "girar para $lado" $r.Mensagem; continue }
+        Start-Sleep -Milliseconds 1500
+        foreach ($t in $opcoes) {
+            try { Select-Tela $t } catch { Resultado $false "$($t.Nome) $lado" $_.Exception.Message; continue }
+            Start-Sleep -Milliseconds 1200
+            $rj = New-Object Toque+RECT; [void][Toque]::GetWindowRect($janela, [ref]$rj)
+            # pela forma da janela: sem moldura o painel do tablet é declarado deitado, e os nomes das posições se invertem
+            $deitado = (($rj.R - $rj.L) -gt ($rj.B - $rj.T)); $ar = Get-AreaDaTela $deitado $rj
+            $maior = [Math]::Max($t.Largura, $t.Altura); $menor = [Math]::Min($t.Largura, $t.Altura)
+            $w = $(if ($deitado) { $maior } else { $menor }); $h = $(if ($deitado) { $menor } else { $maior })
+            $e = [Math]::Min($ar.W / $w, $ar.H / $h); $ox = $rj.L + $ar.X + ($ar.W - $w * $e) / 2; $oy = $rj.T + $ar.Y + ($ar.H - $h * $e) / 2      # com as faixas pretas
+            $piorAndroid = 0.0; $piorJanela = 0.0; $ruim = ''; $repetidos = @()
+            $fila = New-Object Collections.Queue; foreach ($pt in $pontos) { $fila.Enqueue($pt) }
+            while ($fila.Count) {
+                $pt = $fila.Dequeue()
+                $mx = [int]($ox + $pt[0] * $w * $e); $my = [int]($oy + $pt[1] * $h * $e)
+                [void][Toque]::SetCursorPos($mx, $my); Start-Sleep -Milliseconds 60
+                if (-not [Toque]::EstaSob($janela, $mx, $my)) { $ruim = "outra janela cobre o ponto $mx,$my"; break }
+                [Toque]::Botao($true); Start-Sleep -Milliseconds 250
+                try { $foto = Get-FotoDaJanela $rj; $print = Get-Print }
+                finally { [void][Toque]::SetCursorPos($mx, $my - 40); Start-Sleep -Milliseconds 40; [Toque]::Botao($false) }      # sai arrastando, para não abrir nada
+                $area = New-Object Drawing.Rectangle ([int]($ox - $rj.L) + 2), ([int]($oy - $rj.T) + 2), ([int]($w * $e) - 4), ([int]($h * $e) - 4)
+                $cj = [Toque]::Cruz($foto, $area); $ca = [Toque]::Cruz($print, (New-Object Drawing.Rectangle 0, 0, $print.Width, $print.Height))
+                if ("$($print.Width)x$($print.Height)" -ne "${w}x$h") { $ruim = "o print saiu $($print.Width)x$($print.Height)" }
+                if ($Saida -and $pt[0] -eq 0.15 -and $pt[1] -eq 0.25) { $foto.Save((Join-Path $Saida "$($avd.Chave)-$($t.Nome)-$lado.png")) }
+                $foto.Dispose(); $print.Dispose()
+                # O Android não desenhou cruz nenhuma (ainda montava a tela): repete o ponto uma vez, e conta no resultado.
+                if ($cj[0] -lt 0 -and $ca[0] -lt 0 -and $repetidos -notcontains "$pt") { $repetidos += "$pt"; $fila.Enqueue($pt); Start-Sleep -Milliseconds 500; continue }
+                if ($cj[0] -lt 0 -or $cj[1] -lt 0 -or $ca[0] -lt 0 -or $ca[1] -lt 0) { $ruim = "a cruz não apareceu no ponto $($pt -join ';') (janela $($cj -join ';') Android $($ca -join ';'))"; continue }
+                Write-Verbose ('{0} {1} ponto {2}: janela {3:N1};{4:N1} Android {5:N1};{6:N1}' -f $t.Nome, $lado, ($pt -join ';'), ($cj[0] + $rj.L - $mx), ($cj[1] + $rj.T - $my), ($e * ($ca[0] - ($mx - $ox) / $e)), ($e * ($ca[1] - ($my - $oy) / $e)))
+                $piorJanela = [Math]::Max($piorJanela, [Math]::Max([Math]::Abs($cj[0] + $rj.L - $mx), [Math]::Abs($cj[1] + $rj.T - $my)))
+                # em pixels da janela, para valer o mesmo limite em toda resolução
+                $piorAndroid = [Math]::Max($piorAndroid, $e * [Math]::Max([Math]::Abs($ca[0] - ($mx - $ox) / $e), [Math]::Abs($ca[1] - ($my - $oy) / $e)))
+            }
+            Resultado (-not $ruim -and $piorJanela -le 4 -and $piorAndroid -le 4) ('{0,-9} {1,-7}' -f $t.Nome, $(if ($deitado) { 'deitado' } else { 'em pé' })) $(if ($ruim) { $ruim } else { 'maior desvio: {0:N1} px na janela, {1:N1} px no Android{2}' -f $piorJanela, $piorAndroid, $(if ($repetidos) { " ($($repetidos.Count) ponto repetido)" }) })
+        }
+    }
+}
+finally {
+    [Toque]::Botao($false)
+    Adb shell 'settings delete system pointer_location; input keyevent HOME' | Out-Null
+    try { [Toque]::NaFrente($janela, $true); Select-Tela $telaAntes } catch { Write-Warning "não voltei à resolução de antes: $($_.Exception.Message)" } finally { [Toque]::NaFrente($janela, $false) }
+    if ($rotAntes -in 0, 90) { [void](Set-OrientacaoDoAparelho $P $(if ($rotAntes -eq 0) { 'Vertical' } else { 'Horizontal' })) }
+    [void][Toque]::SetCursorPos($mouseAntes.X, $mouseAntes.Y); Remove-Item (Join-Path ([IO.Path]::GetTempPath()) "toque-$PID.png") -ErrorAction SilentlyContinue
+}
+Write-Host ''
+if ($script:Falhas) { Write-Host "$($script:Falhas) de $($script:Total) casos FALHARAM." -ForegroundColor Red; exit 1 }
+Write-Host "Todos os $($script:Total) casos passaram." -ForegroundColor Green; exit 0

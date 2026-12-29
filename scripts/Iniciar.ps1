@@ -23,6 +23,7 @@ Add-Type -AssemblyName System.Windows.Forms
 . "$PSScriptRoot\lib.ps1"
 . "$PSScriptRoot\skins.ps1"
 . "$PSScriptRoot\apresentacao-logica.ps1"
+. "$PSScriptRoot\resolucao-logica.ps1"
 
 function Show-Msg([string]$Texto, [string]$Icone = 'Information', [string]$Botoes = 'OK') {
     [System.Windows.Forms.MessageBox]::Show($Texto, 'Emulador In Forma', $Botoes, $Icone)
@@ -96,6 +97,7 @@ try {
         }
         $emuArgs += '-wipe-data'
         Remove-Item (Join-Path $P.Home "animacoes-$($avd.Nome).ok"), (Join-Path $P.Home "fundo-$($avd.Nome).ok"), (Join-Path $P.Home "widgets-$($avd.Nome).ok"), (Join-Path $P.Home "idioma-$($avd.Nome).ok"), (Join-Path $P.Home "teclado-$($avd.Nome).ok"), (Join-Path $P.Home "animacao-apps-$($avd.Nome).ok") -ErrorAction SilentlyContinue
+        [void](Save-TelaEscolhida $P $avd '')        # a resolução também volta à padrão
     }
 
     $marca = Join-Path $P.Home "animacoes-$($avd.Nome).ok"
@@ -158,12 +160,12 @@ try {
 
         # O Barra.ps1 roda à parte, oculto, e termina sozinho quando o emulador fecha (este script não pode ficar vivo: quem o chamou
         # espera por ele). Ele cuida de três coisas: a barra lateral do emulador sempre escondida, o botão do painel na moldura (a skin
-        # gerada traz a posição dele em painel.json) e a fileira de botões acima da janela (fechar, configurações, print e girar).
+        # gerada traz a posição dele em painel.json) e a fileira de botões acima da janela (fechar, configurações, resolução, print, girar e carga).
         $skinDir = $(if ($gerada) { $gerada.Caminho } else { '' })
         try {
             Start-Process -FilePath (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -WindowStyle Hidden `
                 -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$PSScriptRoot\Barra.ps1`"",
-                    '-SkinDir', "`"$skinDir`"")
+                    '-SkinDir', "`"$skinDir`"", '-Perfil', $Perfil)
         } catch { Write-Log "Barra.ps1 não iniciou: $($_.Exception.Message)" 'AVISO' }
 
         # A apresentação também roda à parte e oculta: a janela de boas-vindas (ou de novidades) abre agora, enquanto o Android liga, e
@@ -215,7 +217,9 @@ try {
                     $bootOk = $true; $estado.Boot = $true
                     Write-Log "boot completo: aparelho=$Perfil segundos=$([int]((Get-Date) - $inicioEmu).TotalSeconds) primeira=$primeira boot_rapido=$($pref.BootRapido)"
                     [void](Set-LocalizacaoDoAparelho $P)     # GPS na In Forma (Recife Antigo), em toda abertura
-                    [void](Set-TelaSemRecorte $P)            # sem o furo da câmera do Android (e sem os cantos arredondados da tela)
+                    # Sem o furo da câmera do Android (e sem os cantos arredondados da tela).
+                    if (-not (Set-TelaSemRecorte $P)) { Write-Log 'furo da câmera NÃO removido (tenta de novo na próxima abertura)' 'AVISO' }
+                    [void](Set-TelaDoAparelho $P (Get-TelaEscolhida $P $avd))     # a resolução escolhida no botão da barra; depois do recorte, que mexe na densidade
                     # Papel de parede da In Forma, uma vez por aparelho (depois a pessoa pode trocar à vontade). A marca só é gravada
                     # se o Android confirmou; sem ela, a próxima abertura tenta de novo. "Restaurar aparelho" apaga a marca.
                     if (-not (Test-Path $marcaFundo)) {

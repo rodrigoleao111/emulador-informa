@@ -156,7 +156,7 @@ O Android tem três escalas de animação (`settings get global <nome>`; 1 é o 
 
 ## Fileira de botões acima da janela (a partir da 1.3.0)
 
-O `Barra.ps1` põe cinco botões pequenos acima da janela do emulador, alinhados à direita. Da direita para a esquerda: **X** (fecha o emulador), **engrenagem** (configurações do emulador), **câmera** (print, seção própria), **girar** (seção própria) e **carga** (seção própria). A barra lateral do emulador (imagem com ligar, volume, câmera, rotação, voltar, início e "...") fica sempre escondida; o botão que a mostrava e a opção da tela Aparência foram retirados, e a preferência `EsconderBarra` do `home\painel.json` é ignorada.
+O `Barra.ps1` põe seis botões pequenos acima da janela do emulador, alinhados à direita. Da direita para a esquerda: **X** (fecha o emulador), **engrenagem** (configurações do emulador), **resolução** (seção própria), **câmera** (print, seção própria), **girar** (seção própria) e **carga** (seção própria). A barra lateral do emulador (imagem com ligar, volume, câmera, rotação, voltar, início e "...") fica sempre escondida; o botão que a mostrava e a opção da tela Aparência foram retirados, e a preferência `EsconderBarra` do `home\painel.json` é ignorada.
 
 **Visual.** Cada botão é uma janela com transparência por pixel (borda arredondada suave). O fundo é da cor da moldura da janela, lida ao vivo (a cada ~1 s, por `PrintWindow` só da janela do emulador, no topo dela, na coluna de cada botão; acompanha o degradê e a troca de skin), e o ícone é branco ou preto, o que contrastar mais (luminância 0,179, o ponto em que os dois contrastam igual). Com o mouse em cima o fundo clareia 16% (ou escurece, em moldura clara), e o X fica vermelho como o de qualquer janela. Os ícones ficam um pouco apagados em repouso.
 
@@ -172,9 +172,36 @@ O `Barra.ps1` põe cinco botões pequenos acima da janela do emulador, alinhados
 
 Um botão de câmera fica na fileira de botões acima da janela do emulador (ver "Fileira de botões"). Um clique copia a tela do aparelho para a área de transferência (Ctrl+V cola em e-mail, Teams, Word). O botão fica com um visto verde por 1,6 s quando deu certo e com um X vermelho quando não deu, e o motivo aparece ao passar o mouse. O painel não tem o botão porque ele se fecha sozinho quando o emulador abre. **Cada print sobrescreve o que estava na área de transferência.**
 
-**Como:** `Copy-PrintDoAparelho` (em `lib.ps1`) roda `adb exec-out screencap -p`, lê o PNG da saída padrão por `Process` (o PowerShell não lê binário de um comando), confere o cabeçalho PNG e usa `Clipboard.SetDataObject(bitmap, copy = $true)` para a imagem continuar lá depois que o processo terminar. A imagem é só a tela do Android, no tamanho real do aparelho (1280x800 no tablet, 720x1600 no celular), sem moldura nem barra lateral, e não deixa arquivo. O `Barra.ps1`, que já cuidava da barra lateral e do botão do painel na moldura, passou a rodar em toda abertura (antes só com a barra escondida ou com moldura). Cada print vai para o registro: `print da tela: ok=True 1280x800`.
+**Como:** `Copy-PrintDoAparelho` (em `lib.ps1`) roda `adb exec-out screencap -p`, lê o PNG da saída padrão por `Process` (o PowerShell não lê binário de um comando), confere o cabeçalho PNG e usa `Clipboard.SetDataObject(bitmap, copy = $true)` para a imagem continuar lá depois que o processo terminar. A imagem é só a tela do Android, no tamanho real do aparelho (1280x800 no tablet, 720x1600 no celular, ou a resolução escolhida no botão), sem moldura nem barra lateral, e não deixa arquivo. O `Barra.ps1`, que já cuidava da barra lateral e do botão do painel na moldura, passou a rodar em toda abertura (antes só com a barra escondida ou com moldura). Cada print vai para o registro: `print da tela: ok=True 1280x800`.
 
 **Testado em 21/12/2026** no tablet real: clique de verdade no botão (mensagem direta à janela dele), imagem de 1280x800 na área de transferência com a tela certa, visto verde depois do clique, só o botão de print com a barra lateral visível, e as falhas (emulador fechado: "O emulador não está aberto ou ainda está iniciando."; fora de thread STA). **Não testado:** o celular, mover, girar ou minimizar a janela com o botão, vários monitores com escalas diferentes e o botão com o emulador recém-aberto (antes do fim do boot). Não há atalho de teclado.
+
+## Botão de resolução: trocar o tamanho da tela sem reiniciar (ainda sem release)
+
+O botão entre a câmera e a engrenagem mostra a resolução de agora (por exemplo `1280x800`). O clique abre uma lista com as opções do aparelho; escolher uma troca a resolução e a densidade juntas, com o emulador aberto, em pouco mais de um segundo. A escolha fica guardada por aparelho e volta na próxima abertura. "Restaurar aparelho" volta ao padrão.
+
+| Aparelho | Opções (resolução a densidade) | Tela em dp |
+|---|---|---|
+| Tablet | 900x600 a 160 · **1280x800 a 213 (padrão)** · 1920x1080 a 280 · 1920x1200 a 320 | 900x600 · 962x601 · 1097x617 · 960x600 |
+| Celular | 720x1280 a 320 · **720x1600 a 320 (padrão)** · 1080x1920 a 420 · 1080x2400 a 420 | 360x640 · 360x800 · 411x731 · 411x914 |
+
+**As opções ficam em `Telas`, dentro de cada aparelho em `$Cfg.Avds`** (`config.ps1`); o padrão entra na lista sozinho. A densidade é escolhida junto porque é ela que decide o layout: no tablet o lado menor precisa ter 600 dp ou mais, senão os apps passam ao layout de celular; no celular, menos de 600 dp. O teste `resolucao` confere essa regra em toda opção.
+
+**Como:** `wm size` e `wm density`, por adb. O painel do emulador e a janela não mudam de tamanho: o Android desenha na resolução nova e a encaixa no painel, então uma proporção diferente da original deixa faixas pretas (1920x1080 no tablet, em cima e embaixo; 900x600, nos lados), e a imagem na janela não fica mais nítida que o painel. O que muda é o que o app enxerga, e o print sai na resolução escolhida. O `Barra.ps1` manda o comando sem esperar por ele (o botão mostra "..." e depois o visto ou o X) e só guarda a escolha, em `home\telas.json`, se o Android confirmou. Na abertura o `Iniciar.ps1` confere e reaplica (`Set-TelaDoAparelho`). A lógica está em `resolucao-logica.ps1` e a lista em `resolucao-janela.ps1`, compilada só no primeiro clique.
+
+**Armadilhas deste recurso:**
+- **O `wm size` quer a medida na posição natural do painel, e ela muda com a moldura:** com moldura o tablet é declarado em pé (800x1280), sem moldura, deitado (1280x800). Quem decide a ordem é o próprio aparelho, no comando. A medida guardada pelo Android sobrevive à troca de moldura e fica virada, com a tela pequena no meio da janela; por isso `Test-TelaAplicada` compara também a posição, e a abertura corrige.
+- **O app aberto pode recarregar a tela**, porque a densidade muda (a lista avisa no rodapé). Não foi testado com o EqM Móvel no meio de um preenchimento.
+
+**Testes.** `testes\resolucao.testes.ps1` (35 casos, só lógica), `testes\resolucao.janela.testes.ps1` (16 casos, desenha a lista; `-Saida <pasta>` grava as imagens) e o de toque, que precisa do emulador aberto e **move o mouse** por um minuto a um minuto e meio:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\toque.testes.ps1 -Raiz <pasta da instalação>
+```
+
+Ele troca cada resolução clicando no botão, confere que o Android trocou e que a escolha foi guardada, e então aperta o botão do mouse em cinco pontos, com o aparelho deitado e em pé. Com a "localização do ponteiro" do Android ligada, a cruz que o Android desenha tem de passar por baixo do ponteiro (na foto da janela) e a posição recebida tem de ser a do ponto clicado (no print). `-Telas 1920x1080` roda só algumas, útil para conferir depois de fechar e abrir de novo. **Resultado em 29/12/2026:** tablet e celular, com moldura, passaram nas quatro resoluções, deitado e em pé (desvio de até 2,3 px da janela); 1920x1080 no tablet e 1080x2400 no celular passaram também depois de fechar e abrir pelo boot rápido, e 1920x1080 no tablet sem moldura, depois de trocar de moldura nos dois sentidos.
+
+**Não testado:** com o EqM Móvel aberto, em PC fraco, e em monitor com outra escala.
 
 ## Botão de girar o aparelho (a partir da 1.3.0)
 
@@ -188,7 +215,7 @@ Um botão da fileira, à esquerda do de câmera, põe o aparelho em pé (vertica
 
 ## Botão de carga: aplicar um backup ou banco pronto no EqM Móvel (a partir da 1.4.0)
 
-O quinto botão da fileira (uma pasta com folhas e uma seta para baixo, à esquerda do de girar) coloca no EqM Móvel do aparelho uma carga que já existe, sem servidor e sem Carga Inicial. O caminho para a pessoa:
+O último botão da fileira (uma pasta com folhas e uma seta para baixo, à esquerda do de girar) coloca no EqM Móvel do aparelho uma carga que já existe, sem servidor e sem Carga Inicial. O caminho para a pessoa:
 
 1. **Qual app.** Procura os pacotes `com.informa.eqmmovel` e `com.informa.eqmmovel.<cliente>`. Nenhum: abre uma janela com o botão **Escolher o .apk**, instala o arquivo escolhido (`adb install -t`, que aceita também o `.apk` de depuração) e segue para o passo 2. Mais de um: pergunta qual, mostrando o nome e a versão.
 2. **Qual arquivo**, no seletor do Windows: o **`.zip`** de backup que o próprio app gera, ou o **`.db`** solto. Com o `.db`, a pasta `Anexos` ao lado dele vai junto; se não houver, pergunta se a pessoa quer apontar uma ou aplicar só o banco.
@@ -380,9 +407,11 @@ Os `.ico` são instalados em `{app}\icones`, então existem desde o momento em q
 | `scripts\tela-manutencao.ps1` | As telas "Manutenção" e "Liberar espaço" |
 | `scripts\tela-videos.ps1` | A tela "Ver apresentação": três cartões que abrem os vídeos do site no navegador |
 | `scripts\Relatorio.ps1` | Gera o `.zip` do relatório de suporte (roda oculto, chamado pela tela Manutenção) |
-| `scripts\Barra.ps1` | Roda em toda abertura, oculto: mantém a barra lateral do emulador escondida, põe a área clicável do painel na moldura e a fileira de botões acima da janela (fechar, configurações, print, girar e carga); também conduz o passeio pelos botões |
+| `scripts\Barra.ps1` | Roda em toda abertura, oculto: mantém a barra lateral do emulador escondida, põe a área clicável do painel na moldura e a fileira de botões acima da janela (fechar, configurações, resolução, print, girar e carga); também conduz o passeio pelos botões |
 | `scripts\Carga.ps1` | Aplica um backup ou banco pronto no EqM Móvel do aparelho (aberto pelo botão de carga): perguntas, cópia e troca |
 | `scripts\carga-logica.ps1` | Sem janela: a senha no nome, o leitor do `.zip` com AES, a lista de apps e os comandos do aparelho |
+| `scripts\resolucao-logica.ps1` | Sem janela: as resoluções de cada aparelho, a escolha guardada, a troca por adb e a conferência |
+| `scripts\resolucao-janela.ps1` | A lista que o botão de resolução abre |
 | `scripts\Apresentacao.ps1` | A janela de boas-vindas e novidades (aberta pelo `Iniciar.ps1`) |
 | `scripts\apresentacao-logica.ps1` | Sem janela: quem vê o quê, estado, páginas, recado do passeio, conferência do conteúdo |
 | `scripts\apresentacao-janela.ps1` | A janela das páginas |
@@ -399,7 +428,7 @@ Os `.ico` são instalados em `{app}\icones`, então existem desde o momento em q
 | `recursos\teclado\` | A digitação pelo teclado do PC: o mapa do emulador (`emulador.kcm`), o layout do Android (`apk\`, `teclado.apk`), quem o escolhe (`aplicar-teclado.jar`, `AplicarTeclado.java`) e o `compilar.ps1` |
 | `recursos\apresentacao\passos.json` | O conteúdo da apresentação (janelas e balões) |
 | `recursos\licenca.txt` | Texto da tela de aceite |
-| `testes\` | Testes da apresentação, do passeio, dos widgets, da carga, do teclado, da medida da tela, das animações e da tela de vídeos, e scripts para ver o resultado. Não vão no instalador |
+| `testes\` | Testes da apresentação, do passeio, dos widgets, da carga, do teclado, da medida da tela, das animações, da resolução, do toque e da tela de vídeos, e scripts para ver o resultado. Não vão no instalador |
 | `recursos\icones\` | PNGs de origem e os `.ico` gerados |
 
 ## Armadilhas que já custaram tempo
@@ -415,6 +444,7 @@ Os `.ico` são instalados em `{app}\icones`, então existem desde o momento em q
 - **Argumentos do `sdkmanager` com `;` precisam de aspas** (o `.bat` os quebra): `system-images;android-35;...` virava quatro pacotes inexistentes. O `Invoke-SdkManager` já aspeia.
 - **Botões Voltar/Início/Recentes da barra lateral do emulador não funcionavam** (achado em 18/12/2026 na 1.1.0). Causa: o `avdmanager` grava `hw.keyboard=no` no `config.ini` dos dois aparelhos (`pixel_tablet` e `pixel_7`); o Android Studio grava `yes`. Com `no`, os cliques da barra não chegam ao Android, embora `adb shell input keyevent` funcione (por isso a falha engana). Reproduzido com o aparelho real e confirmado com uma cópia do `config.ini` só com essa linha em `yes`: HOME e BACK passam a funcionar. O teclado na tela continuava aparecendo (`show_ime_with_hard_keyboard=1`) até a 1.4.0, que o esconde. Corrigido no `Instalar.ps1` (`hw.keyboard = yes`); como a atualização reaplica o `config.ini` dos aparelhos existentes, a 1.1.1, que trouxe a correção, conserta também quem já tinha instalado.
 - **O Android desenhava um furo de câmera e cantos arredondados pretos na tela do celular** (18/12/2026; os cantos eram a "quina preta" entre a moldura e a tela): vêm de dois overlays que o emulador liga para imitar o Pixel 7, `com.android.internal.emulation.pixel_7` (recorte e cantos nas informações da tela) e `com.android.systemui.emulation.pixel_7` (o SystemUI **desenha** os cantos em preto por cima da tela). `Set-TelaSemRecorte` (em `lib.ps1`, chamada pelo `Iniciar.ps1` a cada abertura, depois do boot) desliga os dois (`cmd overlay disable`, são mutáveis). O SystemUI só relê isso quando a configuração muda, então, se algo foi desligado, a função muda a densidade em 1 dpi e a restaura. **Não use `am crash` nem `am force-stop` no SystemUI para isso**: o crash deixa a caixa "System UI keeps stopping" na tela (e o snapshot do emulador a guarda). Conferência: `dumpsys display` sem `DisplayCutout` nem `roundedCorners`. O tablet (Pixel Tablet) não tem esses overlays.
+- **O furo da câmera voltava mesmo desligado a cada abertura** (achado em 29/12/2026): era uma corrida. O emulador liga os dois overlays por causa de `hw.device.name = pixel_7` no `config.ini`, e faz isso uns 6 s depois do boot, quando o `Set-TelaSemRecorte` já tinha rodado e visto tudo desligado. O celular agora é criado como `medium_phone`, que é igual em tudo (o `avdmanager` só muda o fabricante e o nome) e não tem overlay; o `Instalar.ps1` grava o nome novo também nos aparelhos existentes, e o que já estava ligado é desligado na abertura. Preço: o boot rápido guardado é recusado uma vez, então a primeira abertura depois de atualizar é completa. **O `screencap` não mostra o furo nem os cantos** (o Android tira essa camada das capturas): para conferir, use a imagem do próprio emulador, `adb -P 5039 emu screenrecord screenshot <arquivo.png>`.
 - **A janela do emulador abria fora do centro, às vezes com a barra de título acima da tela**: o emulador reabre na posição salva em `avd\<nome>.avd\emulator-user.ini` (`window.x`/`window.y`). `Set-JanelaCentralizada` (`lib.ps1`) centraliza a janela na área útil do monitor onde está o mouse, duas vezes durante a abertura (o tamanho ainda pode mudar logo após a janela aparecer). Testado com a posição salva em y = -300: ficou com 17 px de folga em cima e embaixo.
 - **GPS do aparelho nunca recebia posição** (achado em 18/12/2026, ao implementar a localização na In Forma). O `avdmanager` grava `hw.gps=no` no `config.ini`; com isso o `adb emu geo fix` responde `OK`, mas `dumpsys location` mostra `last location=null` e o Maps não acha a pessoa. O instalador grava `hw.gps=yes` (a atualização reaplica nos aparelhos existentes). A posição inicial vem de `Cfg.Localizacao` no `config.ps1` (R. da Guia, Recife Antigo; ponto da rua, não do número) e é aplicada pelo `Iniciar.ps1` em toda abertura, porque o emulador volta à Califórnia a cada abertura.
 - **Cancelar no meio do boot não pode gravar snapshot** (achado em 18/12/2026, ao testar o "x" da tela de carregando). Fechar o emulador pelo console (`adb emu kill`) grava o snapshot de inicialização rápida; se o Android ainda estava iniciando, a abertura seguinte carregava esse estado pela metade e o adb ficava `offline` por minutos. O "x" só usa o console depois do boot (`$estado.Boot` no `Iniciar.ps1`); antes disso mata o processo, o que não grava snapshot. Para recuperar um aparelho assim: fechar tudo e apagar `avd\<nome>.avd\snapshots`.

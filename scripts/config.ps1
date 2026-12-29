@@ -55,9 +55,25 @@ $Cfg = @{
     RamMinimaGB      = 4
     RamRecomendadaGB = 8
 
+    # O Dispositivo do celular é o genérico de propósito: com o nome de um Pixel que tem furo de câmera, o emulador liga o furo no Android uns
+    # segundos depois do boot. O resto do aparelho sai igual.
+    #
+    # Telas: as outras resoluções que o botão da barra oferece (a do próprio aparelho entra sozinha, como "padrão"). A densidade vai junto e
+    # decide o tamanho de textos e botões. No tablet o lado menor tem de dar 600 dp ou mais (altura x 160 / densidade), senão os apps passam a
+    # usar o layout de celular; no celular, menos de 600.
     Avds = @(
-        @{ Chave = 'Tablet';  Nome = 'InForma_Tablet';  Dispositivo = 'pixel_tablet'; Largura = 1280; Altura = 800;  Densidade = 213; Orientacao = 'landscape'; RamMB = 2048; Nucleos = 2; DiscoDados = '4G' },
-        @{ Chave = 'Celular'; Nome = 'InForma_Celular'; Dispositivo = 'pixel_7';      Largura = 720;  Altura = 1600; Densidade = 320; Orientacao = 'portrait';  RamMB = 2048; Nucleos = 2; DiscoDados = '4G' }
+        @{ Chave = 'Tablet';  Nome = 'InForma_Tablet';  Dispositivo = 'pixel_tablet'; Largura = 1280; Altura = 800;  Densidade = 213; Orientacao = 'landscape'; RamMB = 2048; Nucleos = 2; DiscoDados = '4G'
+           Telas = @(
+               @{ Largura = 900;  Altura = 600;  Densidade = 160; Rotulo = 'menor' },
+               @{ Largura = 1920; Altura = 1080; Densidade = 280; Rotulo = 'Full HD' },
+               @{ Largura = 1920; Altura = 1200; Densidade = 320; Rotulo = 'Full HD+' }
+           ) },
+        @{ Chave = 'Celular'; Nome = 'InForma_Celular'; Dispositivo = 'medium_phone'; Largura = 720;  Altura = 1600; Densidade = 320; Orientacao = 'portrait';  RamMB = 2048; Nucleos = 2; DiscoDados = '4G'
+           Telas = @(
+               @{ Largura = 720;  Altura = 1280; Densidade = 320; Rotulo = 'menor' },
+               @{ Largura = 1080; Altura = 1920; Densidade = 420; Rotulo = 'Full HD' },
+               @{ Largura = 1080; Altura = 2400; Densidade = 420; Rotulo = 'Full HD+' }
+           ) }
     )
 }
 

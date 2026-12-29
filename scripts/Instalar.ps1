@@ -215,6 +215,7 @@ try {
         # A largura e a altura da tela não entram aqui: dependem da moldura, e quem as grava a cada abertura é o Set-MedidaDaTela
         # (skins.ps1). Repô-las aqui faria toda atualização do pacote descartar o boot rápido.
         $ajustes = [ordered]@{
+            'hw.device.name'          = $a.Dispositivo        # também nos aparelhos que já existem: até a 1.4.5 o celular era um pixel_7
             'hw.lcd.density'          = $a.Densidade
             'hw.initialOrientation'   = $a.Orientacao
             'hw.ramSize'              = $a.RamMB

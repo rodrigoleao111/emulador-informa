@@ -1,0 +1,161 @@
+﻿# Testes da troca de resolução (scripts\resolucao-logica.ps1) e do que ela e o conserto do furo da câmera exigem do resto do pacote. Sem emulador.
+#   Uso:  powershell -NoProfile -ExecutionPolicy Bypass -File testes\resolucao.testes.ps1
+# Sai com código 0 se tudo passou, 1 se algum caso falhou. Não vai no instalador.
+
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path $PSScriptRoot -Parent
+. "$repo\scripts\config.ps1"
+. "$repo\scripts\lib.ps1"
+. "$repo\scripts\resolucao-logica.ps1"
+
+$script:Total = 0; $script:Falhas = 0
+function Caso([string]$Nome, [scriptblock]$Corpo) {
+    $script:Total++
+    try { & $Corpo; Write-Host "  ok     $Nome" -ForegroundColor DarkGreen }
+    catch { $script:Falhas++; Write-Host "  FALHOU $Nome`n         $($_.Exception.Message)" -ForegroundColor Red }
+}
+function Espera($Atual, $Esperado, [string]$O = 'valor') { if ("$Atual" -cne "$Esperado") { throw "$O`: esperava [$Esperado], veio [$Atual]" } }
+
+$tablet = $Cfg.Avds | Where-Object { $_.Chave -eq 'Tablet' }; $celular = $Cfg.Avds | Where-Object { $_.Chave -eq 'Celular' }
+function Tela($Avd, [string]$Nome) { Get-TelasDoAparelho $Avd | Where-Object { $_.Nome -eq $Nome } }
+
+$script:Pasta = Join-Path ([IO.Path]::GetTempPath()) "resolucao-testes-$PID"
+function Novo-P { if (Test-Path $script:Pasta) { Remove-Item $script:Pasta -Recurse -Force }; @{ Home = $script:Pasta; Adb = 'adb-que-nao-existe' } }
+
+# Aparelho de mentira: entende o que o Get-ComandoDaTela manda. $Natural é a medida do painel na posição natural; $Aceita = $false ignora a troca.
+function Novo-Aparelho([string]$Natural, [int]$Dpi, [bool]$Aceita = $true) {
+    $script:Ap = @{ Natural = $Natural; Dpi = $Dpi; Tam = ''; Dens = ''; Aceita = $Aceita; Trocas = 0 }
+    @{ Home = $script:Pasta; Adb = {
+        $c = $args[1]; $a = $script:Ap
+        if ($c -ne 'wm size; wm density') {
+            $a.Trocas++
+            if ($a.Aceita) {
+                if ($c -match '^wm size reset; wm density reset;') { $a.Tam = ''; $a.Dens = '' }
+                elseif ($c -match 'then wm size (\d+x\d+); else wm size (\d+x\d+); fi; wm density (\d+);') {
+                    $l, $h = $a.Natural -split 'x'
+                    $a.Tam = $(if ([int]$l -gt [int]$h) { $Matches[1] } else { $Matches[2] }); $a.Dens = $Matches[3]
+                }
+            }
+        }
+        "Physical size: $($a.Natural)"; if ($a.Tam) { "Override size: $($a.Tam)" }
+        "Physical density: $($a.Dpi)"; if ($a.Dens) { "Override density: $($a.Dens)" }
+    } }
+}
+
+Write-Host "`nAs opções" -ForegroundColor Cyan
+Caso 'tablet: 900x600, 1280x800, 1920x1080 e 1920x1200, da menor para a maior' { Espera ((Get-TelasDoAparelho $tablet | ForEach-Object { $_.Nome }) -join ' ') '900x600 1280x800 1920x1080 1920x1200' }
+Caso 'celular: 720x1280, 720x1600, 1080x1920 e 1080x2400, da menor para a maior' { Espera ((Get-TelasDoAparelho $celular | ForEach-Object { $_.Nome }) -join ' ') '720x1280 720x1600 1080x1920 1080x2400' }
+foreach ($a in $Cfg.Avds) {
+    Caso "$($a.Chave): há uma padrão só, e ela é a medida do aparelho" {
+        $p = @(Get-TelasDoAparelho $a | Where-Object { $_.Padrao }); Espera $p.Count 1 'quantas'
+        Espera "$($p[0].Nome) $($p[0].Densidade)" "$($a.Largura)x$($a.Altura) $($a.Densidade)" 'padrão'
+    }
+    Caso "$($a.Chave): nenhuma medida repetida (o botão mostra só a medida)" { $n = @(Get-TelasDoAparelho $a | ForEach-Object { $_.Nome }); Espera (@($n | Sort-Object -Unique).Count) $n.Count 'nomes diferentes' }
+    Caso "$($a.Chave): toda opção tem o formato do aparelho e um rótulo" {
+        foreach ($t in Get-TelasDoAparelho $a) { Espera ($t.Largura -gt $t.Altura) ($a.Largura -gt $a.Altura) "$($t.Nome) deitada"; if (-not $t.Rotulo) { throw "$($t.Nome) sem rótulo" } }
+    }
+}
+Caso 'tablet: o lado menor tem sempre 600 dp ou mais (os apps ficam no layout de tablet)' {
+    foreach ($t in Get-TelasDoAparelho $tablet) { $dp = $t.Altura * 160 / $t.Densidade; if ($dp -lt 600) { throw "$($t.Nome) a $($t.Densidade) dpi tem $dp dp" } }
+}
+Caso 'celular: o lado menor tem sempre menos de 600 dp (os apps ficam no layout de celular)' {
+    foreach ($t in Get-TelasDoAparelho $celular) { $dp = $t.Largura * 160 / $t.Densidade; if ($dp -ge 600) { throw "$($t.Nome) a $($t.Densidade) dpi tem $dp dp" } }
+}
+
+Write-Host "`nA escolha guardada" -ForegroundColor Cyan
+Caso 'sem escolha vale a padrão' { $P = Novo-P; Espera (Get-TelaEscolhida $P $tablet).Nome '1280x800'; Espera (Get-TelaEscolhida $P $celular).Nome '720x1600' }
+Caso 'a escolha volta na próxima leitura, e a do tablet não muda a do celular' {
+    $P = Novo-P; Espera (Save-TelaEscolhida $P $tablet '1920x1080') $true 'gravou'
+    Espera (Get-TelaEscolhida $P $tablet).Nome '1920x1080' 'tablet'; Espera (Get-TelaEscolhida $P $celular).Nome '720x1600' 'celular'
+    [void](Save-TelaEscolhida $P $celular '1080x2400')
+    Espera (Get-TelaEscolhida $P $tablet).Nome '1920x1080' 'tablet depois'; Espera (Get-TelaEscolhida $P $celular).Nome '1080x2400' 'celular depois'
+}
+Caso 'esquecer a escolha (Restaurar) volta à padrão só daquele aparelho' {
+    $P = Novo-P; [void](Save-TelaEscolhida $P $tablet '900x600'); [void](Save-TelaEscolhida $P $celular '720x1280'); [void](Save-TelaEscolhida $P $tablet '')
+    Espera (Get-TelaEscolhida $P $tablet).Nome '1280x800' 'tablet'; Espera (Get-TelaEscolhida $P $celular).Nome '720x1280' 'celular'
+}
+Caso 'esquecer sem nunca ter escolhido não dá erro' { $P = Novo-P; Espera (Save-TelaEscolhida $P $tablet '') $true; Espera (Get-TelaEscolhida $P $tablet).Nome '1280x800' }
+Caso 'opção que saiu da lista numa versão nova: vale a padrão' { $P = Novo-P; [void](Save-TelaEscolhida $P $tablet '3840x2160'); Espera (Get-TelaEscolhida $P $tablet).Nome '1280x800' }
+Caso 'arquivo quebrado ou vazio: vale a padrão, e a próxima escolha o conserta' {
+    foreach ($lixo in '', '{ "Tablet": ', '[]', 'null') {
+        $P = Novo-P; New-Item -ItemType Directory -Force $P.Home | Out-Null; [IO.File]::WriteAllText((Get-ArquivoDasTelas $P), $lixo)
+        Espera (Get-TelaEscolhida $P $tablet).Nome '1280x800' "com [$lixo]"
+        [void](Save-TelaEscolhida $P $tablet '900x600'); Espera (Get-TelaEscolhida $P $tablet).Nome '900x600' "gravada sobre [$lixo]"
+    }
+}
+
+Write-Host "`nA resposta do Android" -ForegroundColor Cyan
+Caso 'sem override vale a física, em pé ou deitada' {
+    foreach ($m in '800x1280', '1280x800') { Espera (Test-TelaAplicada "Physical size: $m`r`nPhysical density: 213`r`n" (Tela $tablet '1280x800')) $true $m }
+}
+Caso 'com override é ele que vale, e não a física' {
+    $r = "Physical size: 800x1280`r`nOverride size: 1080x1920`r`nPhysical density: 213`r`nOverride density: 280`r`n"
+    Espera (Test-TelaAplicada $r (Tela $tablet '1920x1080')) $true 'a pedida'; Espera (Test-TelaAplicada $r (Tela $tablet '1280x800')) $false 'a física'
+}
+Caso 'trocar de moldura vira o painel: a medida guardada na posição antiga não serve' {
+    Espera (Test-TelaAplicada "Physical size: 1280x800`nOverride size: 1080x1920`nPhysical density: 213`nOverride density: 280`n" (Tela $tablet '1920x1080')) $false 'sem moldura, guardada em pé'
+    Espera (Test-TelaAplicada "Physical size: 800x1280`nOverride size: 1920x1080`nPhysical density: 213`nOverride density: 280`n" (Tela $tablet '1920x1080')) $false 'com moldura, guardada deitada'
+    Espera (Test-TelaAplicada "Physical size: 1280x800`nOverride size: 1920x1080`nPhysical density: 213`nOverride density: 280`n" (Tela $tablet '1920x1080')) $true 'sem moldura, deitada'
+}
+Caso 'medida certa com a densidade errada não serve' { Espera (Test-TelaAplicada "Physical size: 800x1280`nOverride size: 1080x1920`nPhysical density: 213`n" (Tela $tablet '1920x1080')) $false }
+Caso 'resposta vazia ou de erro não serve' { foreach ($r in '', 'cmd: Can''t find service: window', 'Physical size: 800x1280') { Espera (Test-TelaAplicada $r (Tela $tablet '1280x800')) $false "[$r]" } }
+
+Write-Host "`nNa abertura" -ForegroundColor Cyan
+foreach ($c in @(@{ A = $tablet; N = '800x1280'; Q = 'tablet com moldura' }, @{ A = $tablet; N = '1280x800'; Q = 'tablet sem moldura' }, @{ A = $celular; N = '720x1600'; Q = 'celular' })) {
+    Caso "$($c.Q): todas as opções ficam valendo, e a padrão tira o override" {
+        $P = Novo-Aparelho $c.N $c.A.Densidade; $l, $h = $c.N -split 'x'
+        foreach ($t in Get-TelasDoAparelho $c.A) {
+            Espera (Set-TelaDoAparelho $P $t) $true $t.Nome
+            if (-not $t.Padrao) { $tl, $th = $script:Ap.Tam -split 'x'; Espera ([int]$tl -gt [int]$th) ([int]$l -gt [int]$h) "$($t.Nome): mesma posição do painel" }
+        }
+        Espera (Set-TelaDoAparelho $P (Get-TelasDoAparelho $c.A | Where-Object { $_.Padrao })) $true 'volta à padrão'; Espera "$($script:Ap.Tam)$($script:Ap.Dens)" '' 'override'
+    }
+}
+Caso 'aparelho que já está na tela escolhida: nada é trocado (os apps não recarregam)' {
+    $P = Novo-Aparelho '800x1280' 213; $t = Tela $tablet '1920x1200'
+    [void](Set-TelaDoAparelho $P $t); Espera $script:Ap.Trocas 1 'primeira'; [void](Set-TelaDoAparelho $P $t); Espera $script:Ap.Trocas 1 'segunda'
+}
+Caso 'Android que não aceita a troca: devolve falso' { Espera (Set-TelaDoAparelho (Novo-Aparelho '800x1280' 213 $false) (Tela $tablet '900x600')) $false }
+
+Write-Host "`nNo botão (sem esperar)" -ForegroundColor Cyan
+# O "adb" aqui é um .cmd que responde o que o caso pedir.
+function Novo-Adb([string]$Linhas) {
+    $P = Novo-P; New-Item -ItemType Directory -Force $P.Home | Out-Null; $P.Adb = Join-Path $P.Home 'adb.cmd'
+    [IO.File]::WriteAllText($P.Adb, "@echo off`r`n$Linhas`r`n", [Text.Encoding]::ASCII); $P
+}
+function Espera-Troca($Troca) { $ate = (Get-Date).AddSeconds(15); do { $r = Step-TrocaDeTela $Troca; if ($r) { return $r }; Start-Sleep -Milliseconds 50 } while ((Get-Date) -lt $ate); throw 'nunca terminou' }
+Caso 'troca que deu certo' {
+    $P = Novo-Adb "echo Physical size: 800x1280`r`necho Override size: 600x900`r`necho Physical density: 213`r`necho Override density: 160"
+    $r = Espera-Troca (Start-TrocaDeTela $P (Tela $tablet '900x600')); Espera "$($r.Ok) $($r.Mensagem)" 'True 900x600'
+}
+Caso 'emulador fechado: falha com o motivo' {
+    $r = Espera-Troca (Start-TrocaDeTela (Novo-Adb 'echo adb.exe: no devices/emulators found 1>&2') (Tela $tablet '900x600')); Espera $r.Ok $false; if ($r.Mensagem -notmatch 'não está aberto') { throw $r.Mensagem }
+}
+Caso 'Android que ficou como estava: falha' { Espera (Espera-Troca (Start-TrocaDeTela (Novo-Adb "echo Physical size: 800x1280`r`necho Physical density: 213") (Tela $tablet '900x600'))).Ok $false }
+Caso 'aparelho que não responde: não prende o laço e desiste no limite' {
+    $t = Start-TrocaDeTela (Novo-Adb 'ping -n 4 127.0.0.1 >nul') (Tela $tablet '900x600') 1
+    $s = [Diagnostics.Stopwatch]::StartNew(); $r = Step-TrocaDeTela $t; if ($r) { throw 'respondeu antes da hora' }; if ($s.ElapsedMilliseconds -gt 200) { throw "a consulta levou $($s.ElapsedMilliseconds) ms" }
+    $r = Espera-Troca $t; Espera $r.Ok $false; if ($r.Mensagem -notmatch 'não respondeu') { throw $r.Mensagem }
+    Start-Sleep -Seconds 3          # o ping do .cmd termina sozinho; sem isto a pasta temporária não sai
+}
+
+Write-Host "`nNo resto do pacote" -ForegroundColor Cyan
+$iniciar = [IO.File]::ReadAllText("$repo\scripts\Iniciar.ps1"); $instalar = [IO.File]::ReadAllText("$repo\scripts\Instalar.ps1")
+Caso 'a escolha é reaplicada em toda abertura, depois do recorte (que mexe na densidade)' {
+    $corte = $iniciar.IndexOf('(Set-TelaSemRecorte $P)'); $tela = $iniciar.IndexOf('Set-TelaDoAparelho $P (Get-TelaEscolhida $P $avd)'); $fim = $iniciar.IndexOf('if (-not $primeira) { Set-TelaCarregando')
+    if ($corte -lt 0 -or $tela -lt $corte -or $fim -lt $tela) { throw "recorte=$corte tela=$tela fim=$fim" }
+}
+Caso 'Restaurar esquece a escolha' {
+    $wipe = $iniciar.IndexOf("'-wipe-data'"); $apaga = $iniciar.IndexOf("Save-TelaEscolhida `$P `$avd ''"); $marca = $iniciar.IndexOf('$marca = Join-Path')
+    if ($wipe -lt 0 -or $apaga -lt $wipe -or $apaga -gt $marca) { throw "wipe=$wipe apaga=$apaga marca=$marca" }
+}
+Caso 'a barra recebe qual aparelho abriu' { if (-not $iniciar.Contains("'-Perfil', `$Perfil)")) { throw 'o Iniciar.ps1 não passa o -Perfil ao Barra.ps1' } }
+Caso 'nenhum aparelho tem nome de Pixel com furo (o emulador ligaria o furo sozinho depois do boot)' {
+    foreach ($a in $Cfg.Avds) { if ($a.Dispositivo -match '^pixel_(?!tablet$)') { throw "$($a.Chave) usa $($a.Dispositivo)" } }
+}
+Caso 'a instalação grava o nome também nos aparelhos que já existem' { if ($instalar -notmatch "'hw\.device\.name'\s+= \`$a\.Dispositivo") { throw 'o Instalar.ps1 não grava hw.device.name' } }
+
+if (Test-Path $script:Pasta) { Remove-Item $script:Pasta -Recurse -Force -ErrorAction SilentlyContinue }
+Write-Host ''
+if ($script:Falhas) { Write-Host "$($script:Falhas) de $($script:Total) casos FALHARAM." -ForegroundColor Red; exit 1 }
+Write-Host "Todos os $($script:Total) casos passaram." -ForegroundColor Green; exit 0

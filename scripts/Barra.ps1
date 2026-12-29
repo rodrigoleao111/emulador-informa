@@ -29,13 +29,16 @@
 # passeio deixa de estar pendente; se o emulador fechar no meio, ele fica pendente e recomeça na próxima abertura.
 #
 # Os botões, da direita para a esquerda: fechar o emulador (X), configurações (engrenagem: abre as "Extended Controls", o botão "..." da
-# barra lateral, que continua escondida: o clique é mandado à janela dela por mensagem), print, girar e aplicar carga no EqM Móvel (abre o
-# Carga.ps1, que faz tudo num processo à parte).
+# barra lateral, que continua escondida: o clique é mandado à janela dela por mensagem), resolução (mostra a de agora e abre a lista para
+# trocar: resolucao-logica.ps1 e resolucao-janela.ps1), print, girar e aplicar carga no EqM Móvel (abre o Carga.ps1, que faz tudo num
+# processo à parte).
 #
-#   -SkinDir <pasta>     pasta da skin gerada (com o painel.json); vazio = sem botão do painel
+#   -SkinDir <pasta>          pasta da skin gerada (com o painel.json); vazio = sem botão do painel
+#   -Perfil Tablet|Celular    o aparelho que está abrindo (decide as resoluções oferecidas)
 
 param(
-    [string]$SkinDir = ''
+    [string]$SkinDir = '',
+    [ValidateSet('Tablet', 'Celular')][string]$Perfil = 'Tablet'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -44,6 +47,7 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 . "$PSScriptRoot\lib.ps1"
 . "$PSScriptRoot\apresentacao-logica.ps1"
 . "$PSScriptRoot\passeio-logica.ps1"
+. "$PSScriptRoot\resolucao-logica.ps1"
 
 # Uma barra só por emulador: se já há um acompanhante rodando (emulador anterior ainda fechando), espera ele sair.
 $script:Mutex = New-Object Threading.Mutex($false, 'Local\InFormaEmuladorBarra')
@@ -187,13 +191,15 @@ namespace InForma {
         [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
         [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
         [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
-        public int Tipo;                // 0 = engrenagem (configurações), 1 = câmera (copiar o print), 2 = girar o aparelho, 3 = X (fechar), 4 = aplicar carga
+        public int Tipo;                // 0 = engrenagem (configurações), 1 = câmera (copiar o print), 2 = girar o aparelho, 3 = X (fechar), 4 = aplicar carga, 5 = resolução (texto)
         int resultado;                  // 0 = normal, 1 = deu certo (visto verde), 2 = falhou (X vermelho); volta sozinho ao normal
         System.Windows.Forms.Timer relogio = new System.Windows.Forms.Timer();
         bool sobre;
         float k = 1f;
         Dica dica;
         public int Lado { get { return (int)(26 * k); } }
+        // (Tipo 5) o botão de texto. A largura é fixa, para "1080x2400": com ela mudando, os botões ao lado sairiam de baixo do ponteiro.
+        public void DefinirTexto(string t) { Text = t; Size = new Size((int)(72 * k), Lado); Redesenhar(); }
         static GraphicsPath Arredondado(float x, float y, float w, float h, float r) {
             GraphicsPath c = new GraphicsPath(); float d = r * 2f;
             c.AddArc(x, y, d, d, 180, 90); c.AddArc(x + w - d, y, d, d, 270, 90);
@@ -247,11 +253,11 @@ namespace InForma {
             if (!IsHandleCreated) return;
             IntPtr tela = IntPtr.Zero, mem = IntPtr.Zero, hbmp = IntPtr.Zero, antigo = IntPtr.Zero;
             try {
-                using (Bitmap bmp = new Bitmap(Lado, Lado, PixelFormat.Format32bppPArgb)) {
+                using (Bitmap bmp = new Bitmap(Width, Lado, PixelFormat.Format32bppPArgb)) {
                     using (Graphics g = Graphics.FromImage(bmp)) { g.Clear(Color.Transparent); Pintar(g); }
                     tela = GetDC(IntPtr.Zero); mem = CreateCompatibleDC(tela);
                     hbmp = bmp.GetHbitmap(Color.FromArgb(0)); antigo = SelectObject(mem, hbmp);
-                    TAM tam = new TAM(); tam.cx = Lado; tam.cy = Lado;
+                    TAM tam = new TAM(); tam.cx = Width; tam.cy = Lado;
                     PONTO origem = new PONTO();
                     MISTURA mistura = new MISTURA(); mistura.Op = 0; mistura.Flags = 0; mistura.Alfa = 255; mistura.Formato = 1;   // AC_SRC_OVER, alfa por pixel
                     UpdateLayeredWindow(Handle, tela, IntPtr.Zero, ref tam, mem, ref origem, 0, ref mistura, 2);
@@ -271,15 +277,23 @@ namespace InForma {
             Color fundo = moldura;
             bool fechar = (Tipo == 3);                                  // o X fica vermelho com o mouse em cima, como o de qualquer janela
             if (sobre) fundo = fechar ? Misturar(moldura, Color.FromArgb(214, 48, 49), 0.88) : Misturar(moldura, tinta, 0.16);
-            using (GraphicsPath forma = Arredondado(0f, 0f, Lado, Lado, 8f * k)) using (SolidBrush pincel = new SolidBrush(fundo)) g.FillPath(pincel, forma);
+            using (GraphicsPath forma = Arredondado(0f, 0f, Width, Lado, 8f * k)) using (SolidBrush pincel = new SolidBrush(fundo)) g.FillPath(pincel, forma);
             Color icone = Color.FromArgb(sobre ? 255 : 205, fechar && sobre ? Color.White : tinta);
             Color acerto = escuro ? Color.FromArgb(74, 222, 128) : Color.FromArgb(21, 128, 61), erro = escuro ? Color.FromArgb(248, 113, 113) : Color.FromArgb(185, 28, 28);
-            float cx = Lado / 2f, cy = Lado / 2f;
+            float cx = Width / 2f, cy = Lado / 2f;
             if (resultado != 0) {
                 using (Pen pr = new Pen(resultado == 1 ? acerto : erro, 2f * k)) {
                     pr.StartCap = LineCap.Round; pr.EndCap = LineCap.Round; pr.LineJoin = LineJoin.Round;
                     if (resultado == 1) g.DrawLines(pr, new PointF[] { new PointF(cx - 4.6f * k, cy + 0.2f * k), new PointF(cx - 1.4f * k, cy + 3.4f * k), new PointF(cx + 5f * k, cy - 3.6f * k) });
                     else { g.DrawLine(pr, cx - 3.8f * k, cy - 3.8f * k, cx + 3.8f * k, cy + 3.8f * k); g.DrawLine(pr, cx - 3.8f * k, cy + 3.8f * k, cx + 3.8f * k, cy - 3.8f * k); }
+                }
+                return;
+            }
+            if (Tipo == 5) {
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                using (Font f = new Font("Segoe UI", 11.5f * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (SolidBrush b = new SolidBrush(icone)) using (StringFormat s = new StringFormat(StringFormat.GenericTypographic)) {
+                    s.Alignment = StringAlignment.Center; s.LineAlignment = StringAlignment.Center;
+                    g.DrawString(Text, f, b, new RectangleF(0f, 0f, Width, Lado), s);
                 }
                 return;
             }
@@ -445,6 +459,55 @@ $btnGirar.Add_Click({
 })
 $btnGirar.Handle | Out-Null
 
+# O botão de resolução: mostra a que está valendo e abre a lista das outras (resolucao-janela.ps1). A escolha só é marcada aqui; quem troca é o
+# laço, sem esperar pelo Android (Update-TrocaDeTela).
+$script:Aparelho = $Cfg.Avds | Where-Object { $_.Chave -eq $Perfil } | Select-Object -First 1
+$script:Telas = @(Get-TelasDoAparelho $script:Aparelho)
+$script:TelaAtual = Get-TelaEscolhida $P $script:Aparelho
+$script:Lista = $null; $script:TelaPedida = $null; $script:Troca = $null
+$btnTela = New-Object InForma.BotaoBarra
+$btnTela.Tipo = 5
+function Set-RotuloDaTela { $btnTela.DefinirTexto($script:TelaAtual.Nome); $btnTela.Rotular("Resolução do aparelho: $($script:TelaAtual.Nome)`nClique para trocar") }
+Set-RotuloDaTela
+$btnTela.Add_Click({
+    if ($script:Troca) { return }
+    if ($script:Lista -and $script:Lista.Visible) { $script:Lista.Hide(); return }
+    if (Test-IniciandoAparelho) { $btnTela.Rotular('O aparelho ainda está iniciando. Tente de novo daqui a pouco.'); $btnTela.Piscar($false); return }
+    try {
+        if (-not $script:Lista) {
+            . "$PSScriptRoot\resolucao-janela.ps1"
+            $script:Lista = New-Object InForma.ListaDeTelas
+            $script:Lista.Add_Escolhida({ $script:TelaPedida = $script:Telas[$script:Lista.Indice] })
+        }
+        $nomes = [string[]]@($script:Telas | ForEach-Object { $_.Nome })
+        $script:Lista.Definir($nomes, [string[]]@($script:Telas | ForEach-Object { $_.Rotulo }), [array]::IndexOf($nomes, $script:TelaAtual.Nome))
+        $wa = [System.Windows.Forms.Screen]::FromHandle($btnTela.Handle).WorkingArea
+        $px = [Math]::Max($wa.Left, [Math]::Min($btnTela.Right - $script:Lista.Width, $wa.Right - $script:Lista.Width))
+        $script:Lista.Abrir($px, $btnTela.Bottom + [int](6 * $btnTela.Lado / 26.0))
+    } catch { Write-LogErro 'lista de resoluções' $_; $btnTela.Piscar($false) }
+})
+$btnTela.Handle | Out-Null
+
+# Chamado a cada volta do laço: começa a troca pedida na lista e, quando o Android responde, guarda a escolha.
+function Update-TrocaDeTela {
+    if ($script:Troca) {
+        $r = Step-TrocaDeTela $script:Troca
+        if (-not $r) { return }
+        if ($r.Ok) { $script:TelaAtual = $script:Troca.Tela; [void](Save-TelaEscolhida $P $script:Aparelho $script:TelaAtual.Nome) }
+        Set-RotuloDaTela
+        if (-not $r.Ok) { $btnTela.Rotular("Não trocou: $($r.Mensagem)") }
+        $btnTela.Piscar($r.Ok)
+        Write-Log "resolução pelo botão: pedida=$($script:Troca.Tela.Nome) ok=$($r.Ok) $($r.Mensagem)" $(if ($r.Ok) { 'INFO' } else { 'AVISO' })
+        $script:Troca = $null
+    }
+    elseif ($script:TelaPedida) {
+        $t = $script:TelaPedida; $script:TelaPedida = $null
+        if ($t.Nome -eq $script:TelaAtual.Nome) { return }
+        $btnTela.DefinirTexto('...')
+        $script:Troca = Start-TrocaDeTela $P $t
+    }
+}
+
 # O botão de carga: aplica um backup ou banco pronto no EqM Móvel instalado no aparelho. Tudo acontece no Carga.ps1, à parte: perguntas, cópia
 # e erros são dele, e este laço não pode parar para esperar.
 $btnCarga = New-Object InForma.BotaoBarra
@@ -589,7 +652,7 @@ function Update-Passeio($Principal, $Rm, [double]$K) {
     if (-not $script:Anel.Visible) { $script:Anel.Show() }
     if (-not $script:Balao.Visible) { $script:Balao.Show() }
     # Ordem na pilha: balão, anel e só então os botões (a cada chamada a janela vai para logo acima da principal, então o primeiro fica no topo).
-    foreach ($z in @($script:Balao, $script:Anel, $btnFechar, $btn, $btnPrint, $btnGirar, $btnCarga)) { if ($z.Visible) { [InForma.Janelas]::ColocarAcima($z.Handle, $Principal) } }
+    foreach ($z in @($script:Balao, $script:Anel, $btnFechar, $btn, $btnTela, $btnPrint, $btnGirar, $btnCarga)) { if ($z.Visible) { [InForma.Janelas]::ColocarAcima($z.Handle, $Principal) } }
 }
 
 try {
@@ -611,6 +674,8 @@ try {
         # o botão: só aparece com a janela principal visível e não minimizada
         if ($principal -eq [IntPtr]::Zero -or [InForma.Janelas]::IsIconic($principal)) {
             foreach ($bb in @($btn, $btnFechar)) { if ($bb.Visible) { $bb.Hide() } }
+            if ($btnTela.Visible) { $btnTela.Hide() }
+            if ($script:Lista -and $script:Lista.Visible) { $script:Lista.Hide() }
             if ($btnPrint.Visible) { $btnPrint.Hide() }
             if ($btnGirar.Visible) { $btnGirar.Hide() }
             if ($btnCarga.Visible) { $btnCarga.Hide() }
@@ -645,15 +710,16 @@ try {
             $y = $rm.T - $btn.Lado - [int](4 * $k)
             if ($y -lt $area.Top) { $y = $rm.T + [int](15 * $k); $ancora = $rm.R - [int](64 * $k) }
         }
-        # da direita para a esquerda: X, engrenagem, print, girar, carga
+        # da direita para a esquerda: X, engrenagem, resolução, print, girar, carga
         $x = $ancora
-        foreach ($bb in @($btnFechar, $btn, $btnPrint, $btnGirar, $btnCarga)) {
+        foreach ($bb in @($btnFechar, $btn, $btnTela, $btnPrint, $btnGirar, $btnCarga)) {
             $x -= $bb.Width
             if ($bb.Left -ne $x -or $bb.Top -ne $y) { $bb.SetBounds($x, $y, $bb.Width, $bb.Height) }
             if (-not $bb.Visible) { $bb.Show() }
             [InForma.Janelas]::ColocarAcima($bb.Handle, $principal)
             $x -= [int](6 * $k)
         }
+        try { Update-TrocaDeTela } catch { Write-LogErro 'troca de resolução' $_; $script:Troca = $null; Set-RotuloDaTela; $btnTela.Piscar($false) }
         try { Update-Passeio $principal $rm $k } catch { Write-LogErro 'passeio' $_; if ($script:Passeio) { Stop-Passeio 'Interrompido' } }
         # a orientação de agora é a da janela (mais larga que alta = deitado): o ícone e a dica mostram para onde o botão leva
         $emPe = (($rm.B - $rm.T) -gt ($rm.R - $rm.L))
@@ -675,7 +741,7 @@ try {
         # janela custa uns milissegundos, então: na primeira volta e depois a cada ~1 s. O ponto é no topo da janela, na coluna do botão.
         if ($script:Volta % 8 -eq 0) {
             $larg = $rm.R - $rm.L
-            $todos = @($btnPrint, $btn, $btnGirar, $btnFechar, $btnCarga)
+            $todos = @($btnPrint, $btn, $btnTela, $btnGirar, $btnFechar, $btnCarga)
             $xs = [int[]]@($todos | ForEach-Object { [Math]::Max(0, [Math]::Min($larg - 1, ($_.Left + [int]($_.Width / 2)) - $rm.L)) })
             $cores = [InForma.Janelas]::CoresDaMoldura($principal, $xs, [int](10 * $k))
             for ($n = 0; $n -lt $todos.Count; $n++) { $todos[$n].Moldura($cores[$n]) }
@@ -688,6 +754,8 @@ finally {
     $ov.Dispose()
     $btnFechar.Dispose()
     $btnGirar.Dispose()
+    if ($script:Lista) { $script:Lista.Dispose() }
+    $btnTela.Dispose()
     $btnCarga.Dispose()
     $btnPrint.Dispose()
     $btn.Dispose()

@@ -106,10 +106,9 @@ def _emuladores(adb, porta):
 
 def alvo(refrescar=False):
     """Descobre qual adb, porta e aparelho usar. Guarda o resultado; refrescar=True procura de novo."""
-    global _alvo, _lados
+    global _alvo
     if _alvo and not refrescar:
         return _alvo
-    _lados = None
     visto = []
     for adb, porta in _candidatos_adb():
         if not adb or not Path(adb).exists():
@@ -204,18 +203,14 @@ class No:
         return self.texto or self.desc or ""
 
 
-_lados = None
-
-
 def dim_tela(raiz_l, raiz_a):
-    """Largura e altura reais da tela. A raiz da árvore pode ser só um popup (menor que a tela), então usa o `wm size` e a orientação da raiz."""
-    global _lados
-    if _lados is None:
-        achados = re.findall(r"(\d+)x(\d+)", sh("wm size"))
-        _lados = (int(achados[-1][0]), int(achados[-1][1])) if achados else ()
-    if not _lados:
+    """Largura e altura reais da tela. A raiz da árvore pode ser só um popup (menor que a tela), então usa o `wm size` e a orientação da raiz.
+    Lido a cada vez: o botão de resolução da barra troca a medida com o aparelho aberto."""
+    achados = re.findall(r"(\d+)x(\d+)", sh("wm size"))
+    if not achados:
         return raiz_l, raiz_a
-    maior, menor = max(_lados), min(_lados)
+    lados = (int(achados[-1][0]), int(achados[-1][1]))
+    maior, menor = max(lados), min(lados)
     return (maior, menor) if raiz_l >= raiz_a else (menor, maior)
 
 
