@@ -56,7 +56,7 @@ function Espera($Atual, $Esperado, [string]$O = 'valor') {
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("informa-teste-processo-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $script:Conta = 0; $script:Vivos = New-Object Collections.ArrayList
 $psExe = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
-$versao = '1.4.2'
+$versao = '1.4.3'
 
 # Uma instalação de mentira: o passos.json real (ou um próprio), os ícones e uma home vazia.
 function Nova-Instalacao([string]$PassosJson = '') {
@@ -137,23 +137,23 @@ try {
         Espera (Get-EstadoApresentacao $P).Versao $versao 'versão gravada'
         Tecla $j $VK_ESCAPE; Espera-Fim $pr
     }
-    Caso 'da 1.4.1 para a 1.4.2: resumo e a página dos vídeos; sem balão novo, não há passeio' {
-        $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]'1.4.1') @()); $pr = Inicia $P
+    Caso 'da 1.4.2 para a 1.4.3: resumo e as páginas do boot completo e do toque; sem balão novo, não há passeio' {
+        $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]'1.4.2') @()); $pr = Inicia $P
         $j = Espera-Janela $pr; if (-not $j) { throw 'a janela não apareceu' }
         Espera $j.Titulo 'Emulador In Forma: Novidades' 'título'
-        1..2 | ForEach-Object { Tecla $j $VK_RETURN }
+        1..3 | ForEach-Object { Tecla $j $VK_RETURN }
         Espera-Fim $pr
         Espera (Test-Path (Get-ArquivoDoSinal $P)) $false 'recado'
-        Espera (Get-EstadoApresentacao $P).Versao '1.4.2' 'versão gravada'
+        Espera (Get-EstadoApresentacao $P).Versao '1.4.3' 'versão gravada'
     }
-    Caso 'da 1.3.0 para a 1.4.2: resumo, as quatro páginas novas e a final; o passeio mostra só o botão de carga' {
+    Caso 'da 1.3.0 para a 1.4.3: resumo, as seis páginas novas e a final; o passeio mostra só o botão de carga' {
         $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]'1.3.0') @()); $pr = Inicia $P
         $j = Espera-Janela $pr; if (-not $j) { throw 'a janela não apareceu' }
         Espera $j.Titulo 'Emulador In Forma: Novidades' 'título'
-        1..6 | ForEach-Object { Tecla $j $VK_RETURN }
+        1..8 | ForEach-Object { Tecla $j $VK_RETURN }
         Espera-Fim $pr
         Espera (Ids-Do-Sinal $P) 'aplicar-carga' 'balões do recado'
-        Espera (Get-EstadoApresentacao $P).Versao '1.4.2' 'versão gravada'
+        Espera (Get-EstadoApresentacao $P).Versao '1.4.3' 'versão gravada'
     }
     Caso 'passeio pendente de antes (o emulador fechou no meio): retoma direto, sem janela' {
         $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]$versao) @($idsBaloes[0], $idsBaloes[1])); $pr = Inicia $P

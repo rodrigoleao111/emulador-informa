@@ -466,10 +466,31 @@ layouts {
     @{ Nome = $nome; Caminho = $dir }
 }
 
+# Grava no config.ini a medida da tela, que tem de ser a MESMA da moldura (retrato: o lado menor é a largura, como no layout que o
+# New-SkinDoEmulador gera). Com a medida deitada e moldura, o boot completo funciona, mas o snapshot do boot rápido guarda largura e altura
+# trocadas e, ao abrir por ele, todo toque cai deslocado. Acertar o config.ini não conserta um snapshot já gravado: quando a medida muda ele é
+# apagado, e a abertura seguinte é a completa. Se não der para apagar, a medida fica como estava, para a próxima abertura tentar de novo.
+function Set-MedidaDaTela($P, $Avd, [bool]$ComMoldura) {
+    $pasta = Join-Path $P.Avd "$($Avd.Nome).avd"; $ini = Join-Path $pasta 'config.ini'
+    $w = [int]$Avd.Largura; $h = [int]$Avd.Altura
+    if ($ComMoldura) { $w = [Math]::Min([int]$Avd.Largura, [int]$Avd.Altura); $h = [Math]::Max([int]$Avd.Largura, [int]$Avd.Altura) }
+    $texto = [IO.File]::ReadAllText($ini)
+    if ($texto -match "(?m)^hw\.lcd\.width\s*=\s*$w\s*$" -and $texto -match "(?m)^hw\.lcd\.height\s*=\s*$h\s*$") { return }
+    $snapshots = Join-Path $pasta 'snapshots'
+    if (Test-Path -LiteralPath $snapshots) {
+        try { Remove-Item -LiteralPath $snapshots -Recurse -Force -ErrorAction Stop }
+        catch { Write-Log "medida da tela: não consegui apagar o boot rápido de $($Avd.Nome): $($_.Exception.Message)" 'AVISO'; return }
+    }
+    Set-IniValor $ini 'hw.lcd.width' $w
+    Set-IniValor $ini 'hw.lcd.height' $h
+    Write-Log "medida da tela: $($Avd.Nome) em ${w}x$h; se havia boot rápido, foi descartado"
+}
+
 # Aponta o config.ini do aparelho para a skin (ou volta à tela pura 1280x800 quando $Gerada é $null).
 function Set-SkinNoAvd($P, $Avd, $Gerada) {
     $ini = Join-Path $P.Avd "$($Avd.Nome).avd\config.ini"
     if (-not (Test-Path $ini)) { return }
+    Set-MedidaDaTela $P $Avd ([bool]$Gerada)
     if ($Gerada) {
         Set-IniValor $ini 'skin.name' $Gerada.Nome
         Set-IniValor $ini 'skin.path' $Gerada.Caminho

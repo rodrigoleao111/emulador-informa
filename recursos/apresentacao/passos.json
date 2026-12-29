@@ -16,6 +16,20 @@
       "texto": "Use o atalho Emulador In Forma, no menu Iniciar, para abrir o tablet ou o celular. Para fechar, use o X acima da janela: o aparelho guarda o estado e a próxima abertura é bem mais rápida."
     },
     {
+      "id": "boot-completo",
+      "desde": "1.4.3",
+      "tipo": "janela",
+      "titulo": "Se o Android travar: boot completo",
+      "texto": "No painel, abaixo do botão de cada aparelho, use \"Abrir com boot completo (cold boot)\" quando o Android travar ou se comportar mal. Ele liga como um aparelho que estava desligado: leva pouco mais de um minuto, e os apps e os dados continuam lá."
+    },
+    {
+      "id": "toque-com-o-mouse",
+      "desde": "1.4.3",
+      "tipo": "janela",
+      "titulo": "O mouse faz o papel do dedo",
+      "texto": "Clique na tela do aparelho como se tocasse com o dedo: o toque cai onde está o mouse, com o aparelho deitado ou em pé. Para rolar a tela, segure o botão e arraste. A primeira abertura depois de instalar ou atualizar pode demorar um pouco mais."
+    },
+    {
       "id": "tela-inicial-limpa",
       "desde": "1.4.1",
       "tipo": "janela",

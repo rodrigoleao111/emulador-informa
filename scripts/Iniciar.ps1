@@ -1,6 +1,7 @@
 ﻿# Abre o emulador. Um aparelho por vez (mais leve para PCs fracos).
 #   -Perfil Tablet|Celular   qual aparelho abrir
 #   -Restaurar               apaga os dados do aparelho e volta ao estado de fábrica (pede confirmação)
+#   -BootCompleto            liga o Android do zero só desta vez ("cold boot"): ignora o boot rápido guardado, sem apagar apps nem dados
 #   -Compatibilidade         renderização por software, para PCs com placa de vídeo/driver problemático
 #   -SemAtualizacao          não pergunta por versão nova (quem chama, como o painel, já cuidou disso)
 #   -SemConfirmar            com -Restaurar, não pergunta de novo (o painel já pediu a confirmação)
@@ -9,6 +10,7 @@
 param(
     [ValidateSet('Tablet', 'Celular')][string]$Perfil = 'Tablet',
     [switch]$Restaurar,
+    [switch]$BootCompleto,
     [switch]$Compatibilidade,
     [switch]$SemAtualizacao,
     [switch]$SemConfirmar,
@@ -30,7 +32,7 @@ $P = Get-Pastas (Split-Path $PSScriptRoot -Parent)
 Initialize-Ambiente $P
 New-Item -ItemType Directory -Force $P.Logs | Out-Null
 Initialize-Log $P 'iniciar'
-Write-Log "abertura pedida: aparelho=$Perfil restaurar=$($Restaurar.IsPresent) compatibilidade=$($Compatibilidade.IsPresent) skin='$Skin'"
+Write-Log "abertura pedida: aparelho=$Perfil restaurar=$($Restaurar.IsPresent) boot_completo=$($BootCompleto.IsPresent) compatibilidade=$($Compatibilidade.IsPresent) skin='$Skin'"
 
 try {
     if (-not (Test-Path $P.Emulator)) { throw 'O emulador não está instalado. Rode o instalador novamente.' }
@@ -83,6 +85,7 @@ try {
     if ($mapa) { $emuArgs += @('-charmap', $mapa) }
     # Boot rápido desligado (tela Manutenção): boot completo toda vez e nenhum snapshot gravado (economiza ~2,5 GB por aparelho).
     if (-not $pref.BootRapido) { $emuArgs += '-no-snapshot' }
+    elseif ($BootCompleto) { $emuArgs += '-no-snapshot-load' }      # não lê o boot rápido guardado, mas ao fechar grava um novo
     if ($Compatibilidade) { $emuArgs += @('-gpu', 'swiftshader_indirect') } else { $emuArgs += @('-gpu', 'auto') }
     if ($Restaurar) {
         if (-not $SemConfirmar) {
@@ -116,6 +119,8 @@ try {
     # está pronto. Ela é criada ANTES de abrir o emulador, para aparecer já no clique.
     $textoTela = if ($primeira) {
         'Primeira abertura deste aparelho: o Android está se preparando e pode levar alguns minutos. A janela do emulador fica preta nesse tempo, é normal. Nas próximas vezes é bem mais rápido.'
+    } elseif ($BootCompleto) {
+        'O Android está fazendo o boot completo, como um aparelho que estava desligado. Os apps e os dados continuam nele. Costuma levar pouco mais de um minuto.'
     } else { 'O Android está iniciando. Costuma levar menos de um minuto.' }
     $icone = Join-Path $P.Raiz "icones\$($Perfil.ToLower()).ico"
     # Enquanto a tela de carregando existe, o aparelho ainda está sendo preparado: o Barra.ps1 só começa o passeio pelos botões depois disto sumir.

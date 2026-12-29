@@ -1,6 +1,6 @@
 # Ideias para o Emulador In Forma
 
-Lista viva de melhorias, levantada em 18/12/2026 (depois da 1.1.0) e atualizada em 24/12/2026 (depois da 1.4.2). Primeiro vêm as ideias abertas, por tema; as prontas ficam na seção [Já feitas](#já-feitas), por versão. Ao começar uma ideia, troque o status e registre a decisão. Ao terminar, mova a linha para "Já feitas", leve o aprendizado para o README e, se sobrou um pedaço por fazer, deixe esse pedaço como uma linha própria entre as abertas.
+Lista viva de melhorias, levantada em 18/12/2026 (depois da 1.1.0) e atualizada em 29/12/2026 (depois da 1.4.3). Primeiro vêm as ideias abertas, por tema; as prontas ficam na seção [Já feitas](#já-feitas), por versão. Ao começar uma ideia, troque o status e registre a decisão. Ao terminar, mova a linha para "Já feitas", leve o aprendizado para o README e, se sobrou um pedaço por fazer, deixe esse pedaço como uma linha própria entre as abertas.
 
 Status das abertas: `ideia` (só levantada), `em andamento`, `pronta (sem release)` (no repositório, ainda não lançada).
 
@@ -88,6 +88,13 @@ Contexto: o servidor MCP em `mcp\` deixa o Claude Code operar o emulador. É fer
 ## Já feitas
 
 Da versão mais nova para a mais antiga. Os detalhes, as decisões e as armadilhas de cada uma estão na seção do recurso no README.
+
+### 1.4.3 (29/12/2026)
+
+| Ideia | Como ficou | O que falta ou não foi testado |
+|---|---|---|
+| Toque deslocado no tablet com moldura, ao abrir pelo boot rápido | A medida da tela no `config.ini` passa a ser a mesma da moldura, e o boot rápido gravado com a medida antiga é descartado uma vez. | PC fraco e monitor com escala diferente de 100%. |
+| Abrir com boot completo ("cold boot") pelo painel | Um link em cada cartão liga o Android do zero só naquela abertura, sem apagar apps nem dados. | Abrir pelo link com o emulador de verdade; os vídeos do site ainda mostram o painel sem o link. |
 
 ### 1.4.2 (24/12/2026)
 

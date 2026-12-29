@@ -212,9 +212,9 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "Falha ao criar o aparelho virtual $($a.Nome)." }
         }
         if (-not (Test-Path $ini)) { throw "config.ini do aparelho $($a.Nome) não encontrado em $ini." }
+        # A largura e a altura da tela não entram aqui: dependem da moldura, e quem as grava a cada abertura é o Set-MedidaDaTela
+        # (skins.ps1). Repô-las aqui faria toda atualização do pacote descartar o boot rápido.
         $ajustes = [ordered]@{
-            'hw.lcd.width'            = $a.Largura
-            'hw.lcd.height'           = $a.Altura
             'hw.lcd.density'          = $a.Densidade
             'hw.initialOrientation'   = $a.Orientacao
             'hw.ramSize'              = $a.RamMB

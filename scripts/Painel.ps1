@@ -1,5 +1,6 @@
 ﻿# Painel do Emulador In Forma: a janela única de controle (atalho "Emulador In Forma" do menu Iniciar).
-#   - dois cartões, Tablet e Celular, com o estado de cada um e um botão (Abrir, Fechar ou Trocar para este);
+#   - dois cartões, Tablet e Celular, com o estado de cada um, um botão (Abrir, Fechar ou Trocar para este) e um link que abre com boot
+#     completo ("cold boot": ignora o boot rápido só daquela vez);
 #   - Restaurar aparelho, Verificar atualizações, Aparência, Manutenção (liberar espaço, relatório de suporte), Ver apresentação (os vídeos
 #     do site, no navegador) e o modo compatibilidade;
 #   - uma faixa no topo quando há versão nova do pacote.
@@ -51,7 +52,7 @@ $f.AutoScaleMode = 'None'      # a escala por DPI é feita à mão (Set-EscalaDo
 $f.FormBorderStyle = 'FixedSingle'; $f.MaximizeBox = $false
 $f.StartPosition = 'CenterScreen'
 $f.BackColor = $corFundo; $f.Font = $fonte
-$f.ClientSize = New-Object Drawing.Size 580, 496
+$f.ClientSize = New-Object Drawing.Size 580, 524
 
 # Faixa de atualização (escondida até a checagem achar versão nova).
 $faixa = New-Object System.Windows.Forms.Panel
@@ -70,9 +71,10 @@ $lblSub = New-Rotulo 'Escolha o aparelho para apresentar ou testar o EqM Móvel.
 $lblVersao = New-Rotulo "v$($Cfg.Versao)" $fontePequena $corCinza 452 26 100 24 'MiddleRight'
 $corpo.Controls.AddRange(@($lblTitulo, $lblSub, $lblVersao))
 
+$script:Dica = New-Object System.Windows.Forms.ToolTip
 function New-Cartao([string]$Chave, [string]$Nome, [string]$Icone, [int]$X) {
     $c = New-Object InForma.Card
-    $c.SetBounds($X, 96, 252, 206); $c.BackColor = $corFundo
+    $c.SetBounds($X, 96, 252, 234); $c.BackColor = $corFundo
     $pb = New-Object System.Windows.Forms.PictureBox
     $pb.SetBounds(92, 16, 68, 68); $pb.SizeMode = 'Zoom'; $pb.BackColor = [Drawing.Color]::Transparent
     try { $pb.Image = Get-ImagemDoIcone $Icone 68 } catch { }
@@ -82,24 +84,30 @@ function New-Cartao([string]$Chave, [string]$Nome, [string]$Icone, [int]$X) {
     $b = New-Botao 'Abrir' 28 156 196 38 $true ([Drawing.Color]::White)
     $b.Tag = $Chave
     $b.Add_Click({ param($s, $e) Invoke-AcaoDoCartao $s.Tag })
-    $c.Controls.AddRange(@($pb, $ln, $ls, $b))
+    $lk = New-Object System.Windows.Forms.LinkLabel
+    $lk.Text = 'Abrir com boot completo (cold boot)'; $lk.Font = $fontePequena; $lk.BackColor = [Drawing.Color]::White
+    $lk.LinkColor = $corAzul; $lk.ActiveLinkColor = $corAzulHov; $lk.VisitedLinkColor = $corAzul; $lk.LinkBehavior = 'HoverUnderline'
+    $lk.TextAlign = 'MiddleCenter'; $lk.SetBounds(4, 200, 244, 24); $lk.Tag = $Chave
+    $lk.Add_LinkClicked({ param($s, $e) if (-not $script:Ocupado) { Open-Aparelho $s.Tag $false $true } })
+    $script:Dica.SetToolTip($lk, "Liga o Android do zero, só desta vez. Os apps e os dados continuam no aparelho.")
+    $c.Controls.AddRange(@($pb, $ln, $ls, $b, $lk))
     $corpo.Controls.Add($c)
-    $script:Cartoes[$Chave] = @{ Painel = $c; Status = $ls; Botao = $b }
+    $script:Cartoes[$Chave] = @{ Painel = $c; Status = $ls; Botao = $b; Link = $lk }
 }
 New-Cartao 'Tablet' 'Tablet' (Join-Path $P.Raiz 'icones\tablet.ico') 28
 New-Cartao 'Celular' 'Celular' (Join-Path $P.Raiz 'icones\celular.ico') 300
 
 $linha = New-Object System.Windows.Forms.Panel
-$linha.SetBounds(28, 322, 524, 1); $linha.BackColor = $corLinha
-$btnRestaurar = New-Botao 'Restaurar aparelho' 28 338 166 38 $false $corFundo
-$btnVerificar = New-Botao 'Verificar atualizações' 206 338 166 38 $false $corFundo
-$btnAparencia = New-Botao 'Aparência' 386 338 166 38 $false $corFundo
+$linha.SetBounds(28, 350, 524, 1); $linha.BackColor = $corLinha
+$btnRestaurar = New-Botao 'Restaurar aparelho' 28 366 166 38 $false $corFundo
+$btnVerificar = New-Botao 'Verificar atualizações' 206 366 166 38 $false $corFundo
+$btnAparencia = New-Botao 'Aparência' 386 366 166 38 $false $corFundo
 $chkCompat = New-Object System.Windows.Forms.CheckBox
 $chkCompat.Text = 'Modo compatibilidade'; $chkCompat.Font = $fonte; $chkCompat.ForeColor = $corTexto; $chkCompat.BackColor = $corFundo
-$chkCompat.SetBounds(28, 442, 300, 26); $chkCompat.Checked = (Get-Preferencias $P).Compatibilidade
-$lblCompat = New-Rotulo 'Use só se o emulador não abrir ou a tela ficar quebrada.' $fontePequena $corCinza 49 468 330 22
-$btnManutencao = New-Botao 'Manutenção' 28 390 166 38 $false $corFundo
-$btnApresentacao = New-Botao 'Ver apresentação' 206 390 166 38 $false $corFundo
+$chkCompat.SetBounds(28, 470, 300, 26); $chkCompat.Checked = (Get-Preferencias $P).Compatibilidade
+$lblCompat = New-Rotulo 'Use só se o emulador não abrir ou a tela ficar quebrada.' $fontePequena $corCinza 49 496 330 22
+$btnManutencao = New-Botao 'Manutenção' 28 418 166 38 $false $corFundo
+$btnApresentacao = New-Botao 'Ver apresentação' 206 418 166 38 $false $corFundo
 $corpo.Controls.AddRange(@($linha, $btnRestaurar, $btnVerificar, $btnAparencia, $btnManutencao, $btnApresentacao, $chkCompat, $lblCompat))
 . "$PSScriptRoot\aparencia.ps1"
 . "$PSScriptRoot\tela-manutencao.ps1"
@@ -118,8 +126,9 @@ function Update-Painel {
     $aberto = Get-AparelhoAberto $P
     foreach ($k in $script:Cartoes.Keys) {
         $c = $script:Cartoes[$k]
-        if ($script:Ocupado) { $c.Botao.Enabled = $false; continue }
+        if ($script:Ocupado) { $c.Botao.Enabled = $c.Link.Enabled = $false; continue }
         $c.Botao.Enabled = $true
+        $c.Link.Enabled = ($aberto -ne $k)       # o aparelho já aberto não tem o que abrir: feche antes
         if ($aberto -eq $k) {
             $c.Status.Definir('Aberto', $corVerde); $c.Painel.DefinirBorda($corVerde)
             $c.Botao.Text = 'Fechar'
@@ -137,30 +146,31 @@ function Update-Painel {
 function Set-Ocupado([bool]$Sim, [string]$Chave = '', [string]$Texto = '') {
     $script:Ocupado = $Sim
     if ($Sim -and $Chave) { $script:Cartoes[$Chave].Status.Definir($Texto, $corAzul) }
-    foreach ($k in $script:Cartoes.Keys) { $script:Cartoes[$k].Botao.Enabled = (-not $Sim) }
+    foreach ($k in $script:Cartoes.Keys) { $script:Cartoes[$k].Botao.Enabled = $script:Cartoes[$k].Link.Enabled = (-not $Sim) }
     $btnRestaurar.Enabled = $btnVerificar.Enabled = $btnAparencia.Enabled = $btnManutencao.Enabled = $btnApresentacao.Enabled = (-not $Sim)
     $f.Cursor = $(if ($Sim) { 'AppStarting' } else { 'Default' })
     [System.Windows.Forms.Application]::DoEvents()
 }
 
-function Start-Iniciar([string]$Chave, [bool]$Restaurar) {
+function Start-Iniciar([string]$Chave, [bool]$Restaurar, [bool]$Completo) {
     $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', (Join-Path $PSScriptRoot 'Iniciar.ps1'), '-Perfil', $Chave, '-SemAtualizacao')
     if ($chkCompat.Checked) { $a += '-Compatibilidade' }
     if ($Restaurar) { $a += @('-Restaurar', '-SemConfirmar') }
+    if ($Completo) { $a += '-BootCompleto' }
     Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList $a -PassThru
 }
 
 # Abre o aparelho (fechando o outro, se for o caso). Quando o emulador aparece, o painel sai de cena: a tela de carregando
 # do Iniciar.ps1 assume. Se o Iniciar terminar sem emulador (erro, recusa), o painel volta ao normal.
-function Open-Aparelho([string]$Chave, [bool]$Restaurar = $false) {
+function Open-Aparelho([string]$Chave, [bool]$Restaurar = $false, [bool]$Completo = $false) {
     $aberto = Get-AparelhoAberto $P
-    Write-Log "abrir pedido: aparelho=$Chave restaurar=$Restaurar aberto_agora=$aberto"
+    Write-Log "abrir pedido: aparelho=$Chave restaurar=$Restaurar boot_completo=$Completo aberto_agora=$aberto"
     if ($aberto) {
         Set-Ocupado $true $aberto 'Fechando...'
         Stop-Emulador $P { [System.Windows.Forms.Application]::DoEvents() }
     }
     Set-Ocupado $true $Chave 'Abrindo...'
-    $proc = Start-Iniciar $Chave $Restaurar
+    $proc = Start-Iniciar $Chave $Restaurar $Completo
     $limite = (Get-Date).AddMinutes(2)
     while (-not $proc.HasExited -and (Get-Date) -lt $limite) {
         Start-Sleep -Milliseconds 150
