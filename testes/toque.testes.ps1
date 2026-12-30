@@ -1,6 +1,6 @@
 ﻿# Teste do toque no emulador de verdade: em cada resolução, com o aparelho deitado e em pé, o toque cai onde se clica? E o aparelho está
 # mesmo sem o furo da câmera?
-#   Uso:  powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\toque.testes.ps1 -Raiz <pasta da instalação> [-Telas 1600x1000,...] [-Saida <pasta>]
+#   Uso:  powershell -NoProfile -ExecutionPolicy Bypass -STA -File testes\toque.testes.ps1 -Raiz <pasta da instalação> [-Telas 1600x1000,...] [-TelaCheia] [-Saida <pasta>]
 #
 # Precisa do emulador aberto (só um) e MEXE NO MOUSE: não use o computador enquanto ele roda (de um minuto a um minuto e meio com tudo; -Telas roda só algumas). Abre as Configurações do
 # Android, para ter fundo claro, e no fim devolve a resolução, o tamanho da exibição, a orientação e o ajuste de desenvolvedor que encontrou.
@@ -10,11 +10,15 @@
 # cinco pontos da janela e, com ele apertado, confere duas coisas:
 #   - na janela: a cruz passa por baixo do ponteiro (fotografa a janela; não depende de conta nenhuma);
 #   - no Android: a posição recebida é a do ponto clicado, na resolução escolhida (procura a cruz no print).
+# Com -TelaCheia faz tudo isso em tela cheia: entra pelo botão, confere em cada caso que a tela do Android ocupa o monitor, e no fim sai pelo botão
+# (com o mouse no topo, para ele aparecer) e confere que a janela voltou para onde estava.
 # O limite é de 4 px da janela: até 3 são do próprio emulador, que desenha a tela um nada mais larga que o espaço dela (também na resolução
-# padrão). Sai com código 0 se tudo passou, 1 se algum caso falhou. Não vai no instalador.
+# padrão). Esse desvio cresce com a janela (em pé, 3,0 px com 1083 px de altura e 4,0 com 1320), por isso na foto da janela em tela cheia o
+# limite é 5; no Android continua 4. Sai com código 0 se tudo passou, 1 se algum caso falhou. Não vai no instalador.
 param(
     [Parameter(Mandatory)][string]$Raiz,
     [string[]]$Telas = @(),
+    [switch]$TelaCheia,
     [string]$Saida = '',
     [switch]$Detalhes
 )
@@ -123,9 +127,11 @@ function Send-Clique([IntPtr]$H, [double]$Fx, [double]$Fy) {
     if (-not [Toque]::EstaSob($H, $x, $y)) { throw "outra janela cobre o ponto $x,$y" }
     [Toque]::Botao($true); Start-Sleep -Milliseconds 60; [Toque]::Botao($false)
 }
+# Em tela cheia os botões só aparecem com o mouse no topo do monitor.
+function Show-Botoes { if ($TelaCheia) { $m = [Windows.Forms.Screen]::FromHandle($janela).Bounds; [void][Toque]::SetCursorPos($m.Left + [int]($m.Width / 3), $m.Top); Start-Sleep -Milliseconds 700 } }
 # Escolhe a resolução pelo botão da barra. Lança erro com o motivo se algo não aconteceu.
 function Select-Tela($Tela) {
-    $lista = @(Get-TelasDoAparelho $avd); $botao = [IntPtr]::Zero
+    Show-Botoes; $lista = @(Get-TelasDoAparelho $avd); $botao = [IntPtr]::Zero
     foreach ($t in $lista) { $h = [Toque]::PorTitulo($t.Nome); if ($h -ne [IntPtr]::Zero) { $botao = $h; $mostra = $t.Nome } }
     if ($botao -eq [IntPtr]::Zero) { throw 'o botão de resolução não está na tela' }
     $l = Read-TelaDoAndroid (Adb shell 'wm size; wm density' | Out-String)
@@ -135,7 +141,8 @@ function Select-Tela($Tela) {
         Send-Clique $botao 0.5 0.5
         $j = Wait-Janela 'Resolução do aparelho' 6; if ($j -eq [IntPtr]::Zero) { throw 'a lista não abriu' }
         $i = [array]::IndexOf(@($lista | ForEach-Object { $_.Nome }), $Tela.Nome)
-        Send-Clique $j 0.5 ((34 * $i + 51) / (34 * $lista.Count + 68))
+        $rl = New-Object Toque+RECT; [void][Toque]::GetWindowRect($j, [ref]$rl)       # a lista tem 232 px de largura a 100%, título e linhas de 34
+        Send-Clique $j 0.5 ((34 * $i + 51) * ($rl.R - $rl.L) / 232 / ($rl.B - $rl.T))
         if ((Wait-Janela $Tela.Nome 15) -eq [IntPtr]::Zero) { throw 'o botão não passou a mostrar a resolução escolhida' }
         if (-not (Test-TelaAplicada (Adb shell 'wm size; wm density' | Out-String) $Tela)) { throw 'o Android não está na resolução e na densidade escolhidas' }
     }
@@ -143,14 +150,22 @@ function Select-Tela($Tela) {
 }
 
 $pontos = @(@(0.5, 0.5), @(0.15, 0.25), @(0.85, 0.25), @(0.15, 0.8), @(0.85, 0.8))
-$telaAntes = Get-TelaEscolhida $P $avd; $densAntes = (Read-TelaDoAndroid (Adb shell 'wm size; wm density' | Out-String)).Densidade; $rotAntes = Get-RotacaoDoAparelho $P; $mouseAntes = [Windows.Forms.Cursor]::Position
+$telaAntes = Get-TelaEscolhida $P $avd; $densAntes = (Read-TelaDoAndroid (Adb shell 'wm size; wm density' | Out-String)).Densidade; $rotAntes = 0; $mouseAntes = [Windows.Forms.Cursor]::Position
 Write-Host "`n$($avd.Chave): $($opcoes.Count) resoluções, deitado e em pé, $($pontos.Count) pontos" -ForegroundColor Cyan
 try {
     $ligados = @(Adb shell cmd overlay list --user 0 | Where-Object { $_ -match '^\[x\].*emulation' })
     $recorte = (Adb shell dumpsys display | Out-String) -match 'cutout DisplayCutout'
     Resultado ($ligados.Count -eq 0 -and -not $recorte) 'sem o furo da câmera' "overlays ligados=$($ligados.Count) recorte=$recorte"
     Adb shell 'settings put system pointer_location 1; am start -a android.settings.SETTINGS' | Out-Null
+    # só aqui: a tela inicial do celular não gira, e nela a posição do Android pode não ser a da janela
+    Start-Sleep -Milliseconds 1500; $rotAntes = Get-RotacaoDoAparelho $P
     [Toque]::NaFrente($janela, $true)
+    if ($TelaCheia) {
+        $rAntes = New-Object Toque+RECT; [void][Toque]::GetWindowRect($janela, [ref]$rAntes)
+        Send-Clique ([Toque]::PorTitulo('Tela cheia')) 0.5 0.5; Start-Sleep -Milliseconds 1500
+        $fundo = [Toque]::PorTitulo('Fundo da tela cheia'); $rf = New-Object Toque+RECT; [void][Toque]::GetWindowRect($fundo, [ref]$rf); $m = [Windows.Forms.Screen]::FromHandle($janela).Bounds
+        Resultado ("$($rf.L),$($rf.T),$($rf.R),$($rf.B)" -eq "$($m.Left),$($m.Top),$($m.Right),$($m.Bottom)") 'entrou em tela cheia pelo botão, com o monitor inteiro coberto' "fundo $($rf.R - $rf.L)x$($rf.B - $rf.T), monitor $($m.Width)x$($m.Height)"
+    }
     foreach ($lado in 'Horizontal', 'Vertical') {
         $r = Set-OrientacaoDoAparelho $P $lado; if (-not $r.Ok) { Resultado $false "girar para $lado" $r.Mensagem; continue }
         Start-Sleep -Milliseconds 1500
@@ -164,6 +179,11 @@ try {
             $w = $(if ($deitado) { $maior } else { $menor }); $h = $(if ($deitado) { $menor } else { $maior })
             $e = [Math]::Min($ar.W / $w, $ar.H / $h); $ox = $rj.L + $ar.X + ($ar.W - $w * $e) / 2; $oy = $rj.T + $ar.Y + ($ar.H - $h * $e) / 2      # com as faixas pretas
             $piorAndroid = 0.0; $piorJanela = 0.0; $ruim = ''; $repetidos = @()
+            if ($TelaCheia) {
+                $m = [Windows.Forms.Screen]::FromHandle($janela).Bounds; $fl = $m.Width - $w * $e; $fa = $m.Height - $h * $e        # o que sobra de cada lado, somado
+                $fora = [Math]::Max([Math]::Abs($ox - $m.Left - $fl / 2), [Math]::Abs($oy - $m.Top - $fa / 2))
+                if ([Math]::Min($fl, $fa) -gt 4 -or [Math]::Min($fl, $fa) -lt -4 -or $fora -gt 3) { $ruim = 'a tela de {0:N0}x{1:N0} em {2:N0},{3:N0} não ocupa o monitor de {4}x{5}' -f ($w * $e), ($h * $e), ($ox - $m.Left), ($oy - $m.Top), $m.Width, $m.Height }
+            }
             $fila = New-Object Collections.Queue; foreach ($pt in $pontos) { $fila.Enqueue($pt) }
             while ($fila.Count) {
                 $pt = $fila.Dequeue()
@@ -178,20 +198,29 @@ try {
                 if ("$($print.Width)x$($print.Height)" -ne "${w}x$h") { $ruim = "o print saiu $($print.Width)x$($print.Height)" }
                 if ($Saida -and $pt[0] -eq 0.15 -and $pt[1] -eq 0.25) { $foto.Save((Join-Path $Saida "$($avd.Chave)-$($t.Nome)-$lado.png")) }
                 $foto.Dispose(); $print.Dispose()
-                # O Android não desenhou cruz nenhuma (ainda montava a tela): repete o ponto uma vez, e conta no resultado.
-                if ($cj[0] -lt 0 -and $ca[0] -lt 0 -and $repetidos -notcontains "$pt") { $repetidos += "$pt"; $fila.Enqueue($pt); Start-Sleep -Milliseconds 500; continue }
+                # Faltou a cruz (o Android ainda montava a tela, ou a foto saiu antes de o emulador a desenhar): repete o ponto uma vez, e conta no resultado.
+                if (($cj[0] -lt 0 -or $ca[0] -lt 0) -and $repetidos -notcontains "$pt") { $repetidos += "$pt"; $fila.Enqueue($pt); Start-Sleep -Milliseconds 500; continue }
                 if ($cj[0] -lt 0 -or $cj[1] -lt 0 -or $ca[0] -lt 0 -or $ca[1] -lt 0) { $ruim = "a cruz não apareceu no ponto $($pt -join ';') (janela $($cj -join ';') Android $($ca -join ';'))"; continue }
                 Write-Verbose ('{0} {1} ponto {2}: janela {3:N1};{4:N1} Android {5:N1};{6:N1}' -f $t.Nome, $lado, ($pt -join ';'), ($cj[0] + $rj.L - $mx), ($cj[1] + $rj.T - $my), ($e * ($ca[0] - ($mx - $ox) / $e)), ($e * ($ca[1] - ($my - $oy) / $e)))
                 $piorJanela = [Math]::Max($piorJanela, [Math]::Max([Math]::Abs($cj[0] + $rj.L - $mx), [Math]::Abs($cj[1] + $rj.T - $my)))
                 # em pixels da janela, para valer o mesmo limite em toda resolução
                 $piorAndroid = [Math]::Max($piorAndroid, $e * [Math]::Max([Math]::Abs($ca[0] - ($mx - $ox) / $e), [Math]::Abs($ca[1] - ($my - $oy) / $e)))
             }
-            Resultado (-not $ruim -and $piorJanela -le 4 -and $piorAndroid -le 4) ('{0,-9} {1,-7}' -f $t.Nome, $(if ($deitado) { 'deitado' } else { 'em pé' })) $(if ($ruim) { $ruim } else { 'maior desvio: {0:N1} px na janela, {1:N1} px no Android{2}' -f $piorJanela, $piorAndroid, $(if ($repetidos) { " ($($repetidos.Count) ponto repetido)" }) })
+            Resultado (-not $ruim -and $piorJanela -le $(if ($TelaCheia) { 5 } else { 4 }) -and $piorAndroid -le 4) ('{0,-9} {1,-7}' -f $t.Nome, $(if ($deitado) { 'deitado' } else { 'em pé' })) $(if ($ruim) { $ruim } else { 'maior desvio: {0:N1} px na janela, {1:N1} px no Android{2}' -f $piorJanela, $piorAndroid, $(if ($repetidos) { " ($($repetidos.Count) ponto repetido)" }) })
         }
     }
 }
 finally {
     [Toque]::Botao($false)
+    if ($TelaCheia -and [Toque]::PorTitulo('Fundo da tela cheia') -ne [IntPtr]::Zero) {
+        if ($rotAntes -in 0, 90) { [void](Set-OrientacaoDoAparelho $P $(if ($rotAntes -eq 0) { 'Vertical' } else { 'Horizontal' })); Start-Sleep -Milliseconds 1500 }
+        try {
+            Show-Botoes; Send-Clique ([Toque]::PorTitulo('Tela cheia')) 0.5 0.5; Start-Sleep -Milliseconds 2500
+            $r = New-Object Toque+RECT; [void][Toque]::GetWindowRect($janela, [ref]$r); $d = @('L', 'T', 'R', 'B' | ForEach-Object { [Math]::Abs($r.$_ - $rAntes.$_) } | Measure-Object -Maximum).Maximum
+            Resultado ([Toque]::PorTitulo('Fundo da tela cheia') -eq [IntPtr]::Zero -and $d -le 6) 'saiu pelo botão, e a janela voltou' "$($r.R - $r.L)x$($r.B - $r.T), a no máximo $d px de onde estava"
+        } catch { Resultado $false 'sair da tela cheia' $_.Exception.Message }
+        $TelaCheia = $false
+    }
     Adb shell 'settings delete system pointer_location; input keyevent HOME' | Out-Null
     try { [Toque]::NaFrente($janela, $true); Select-Tela $telaAntes; if ($densAntes -ne $telaAntes.Densidade) { Adb shell "wm density $densAntes" | Out-Null } } catch { Write-Warning "não voltei à resolução de antes: $($_.Exception.Message)" } finally { [Toque]::NaFrente($janela, $false) }
     if ($rotAntes -in 0, 90) { [void](Set-OrientacaoDoAparelho $P $(if ($rotAntes -eq 0) { 'Vertical' } else { 'Horizontal' })) }

@@ -69,19 +69,30 @@ try {
         throw "A aceleração por hardware não está disponível:`n$($acel.Texto)`n`nAtive a 'Plataforma de Hipervisor do Windows' e a virtualização na BIOS, e reinicie o computador."
     }
 
+    # Antes de mexer no config.ini: quem desiste de restaurar não perde nada.
+    if ($Restaurar -and -not $SemConfirmar) {
+        $r = Show-Msg "Restaurar apaga TUDO que foi feito neste aparelho (apps, dados, login) e volta ao estado de fábrica. Continuar?" 'Warning' 'YesNo'
+        if ($r -ne 'Yes') { exit 0 }
+    }
+
+    # O aparelho abre já na resolução escolhida no botão da barra (o texto fica nítido); restaurado, volta à de fábrica.
+    $avdTela = $(if ($Restaurar) { $avd } else { Get-AvdNaTela $avd (Get-TelaEscolhida $P $avd) })
+
     # Moldura (skin): gravada no config.ini do aparelho antes de abrir, porque o emulador só a lê ao iniciar. Qualquer problema
     # com ela (pasta apagada, skin.json quebrado, imagem faltando) cai em "sem moldura": a skin nunca impede o aparelho de abrir.
     $pref = Get-Preferencias $P
     if (-not $Skin) { $Skin = $pref.Skin }
     try {
-        $gerada = New-SkinDoEmulador $P (Get-SkinEscolhida $P $Skin) $avd
-        Set-SkinNoAvd $P $avd $gerada
+        $gerada = New-SkinDoEmulador $P (Get-SkinEscolhida $P $Skin) $avdTela
+        Set-SkinNoAvd $P $avdTela $gerada
         # O boot rápido às vezes é gravado com a medida da tela trocada, e aí todo toque cai deslocado: confere antes de abrir por ele.
-        if ($gerada -and $pref.BootRapido -and -not $BootCompleto -and -not $Restaurar) { [void](Repair-MedidaDoBootRapido $P $avd) }
+        if ($gerada -and $pref.BootRapido -and -not $BootCompleto -and -not $Restaurar) { [void](Repair-MedidaDoBootRapido $P $avdTela) }
     } catch {
         Write-Log "moldura '$Skin' ignorada, abrindo sem moldura: $($_.Exception.Message)" 'AVISO'
-        try { Set-SkinNoAvd $P $avd $null } catch { }
+        $gerada = $null
+        try { Set-SkinNoAvd $P $avdTela $null } catch { }
     }
+    $ladoDaJanela = Get-LadoDaJanela $gerada $avdTela
 
     $emuArgs = @('-avd', $avd.Nome, '-no-boot-anim', '-no-audio', '-no-metrics')
     $mapa = Get-MapaDeTeclas $P                  # acentos do teclado do PC
@@ -91,10 +102,6 @@ try {
     elseif ($BootCompleto) { $emuArgs += '-no-snapshot-load' }      # não lê o boot rápido guardado, mas ao fechar grava um novo
     if ($Compatibilidade) { $emuArgs += @('-gpu', 'swiftshader_indirect') } else { $emuArgs += @('-gpu', 'auto') }
     if ($Restaurar) {
-        if (-not $SemConfirmar) {
-            $r = Show-Msg "Restaurar apaga TUDO que foi feito neste aparelho (apps, dados, login) e volta ao estado de fábrica. Continuar?" 'Warning' 'YesNo'
-            if ($r -ne 'Yes') { exit 0 }
-        }
         $emuArgs += '-wipe-data'
         Remove-Item (Join-Path $P.Home "animacoes-$($avd.Nome).ok"), (Join-Path $P.Home "fundo-$($avd.Nome).ok"), (Join-Path $P.Home "widgets-$($avd.Nome).ok"), (Join-Path $P.Home "idioma-$($avd.Nome).ok"), (Join-Path $P.Home "teclado-$($avd.Nome).ok"), (Join-Path $P.Home "animacao-apps-$($avd.Nome).ok") -ErrorAction SilentlyContinue
         [void](Save-TelaEscolhida $P $avd '')        # a resolução também volta à padrão
@@ -124,7 +131,7 @@ try {
     # está pronto. Ela é criada ANTES de abrir o emulador, para aparecer já no clique.
     $textoTela = if ($primeira) {
         'Primeira abertura deste aparelho: o Android está se preparando e pode levar alguns minutos. A janela do emulador fica preta nesse tempo, é normal. Nas próximas vezes é bem mais rápido.'
-    } elseif ($BootCompleto) {
+    } elseif ($BootCompleto -or ($pref.BootRapido -and -not (Test-Path (Join-Path $P.Avd "$($avd.Nome).avd\snapshots\default_boot")))) {     # sem boot rápido guardado: trocou de resolução ou de moldura
         'O Android está fazendo o boot completo, como um aparelho que estava desligado. Os apps e os dados continuam nele. Costuma levar pouco mais de um minuto.'
     } else { 'O Android está iniciando. Costuma levar menos de um minuto.' }
     $icone = Join-Path $P.Raiz "icones\$($Perfil.ToLower()).ico"
@@ -195,7 +202,7 @@ try {
                 Wait-ComTela $tela 3
                 [void](Set-IconeDaJanela $avd.Nome $icone)     # a janela só existe depois de alguns segundos; reaplica a cada volta
                 # Centraliza na tela: duas vezes, porque o tamanho da janela ainda pode mudar logo depois que ela aparece.
-                if ($centralizada -lt 2 -and (Set-JanelaCentralizada $avd.Nome)) { $centralizada++ }
+                if ($centralizada -lt 2 -and (Set-JanelaCentralizada $avd.Nome $ladoDaJanela.Lado $ladoDaJanela.Minimo)) { $centralizada++ }
                 if (-not $bootOk) {
                     # O emulador fechou sozinho nos primeiros segundos: não adianta esperar, e a pessoa precisa saber.
                     if (@(Get-EmuladorAtivo $P).Count -eq 0) {

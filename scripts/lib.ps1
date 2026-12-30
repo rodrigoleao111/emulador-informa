@@ -712,6 +712,7 @@ public static class InFormaJanela {
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f);
     [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
     [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(POINT p, uint flags);
+    [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
     [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO mi);
     [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
     [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
@@ -751,9 +752,10 @@ public static class InFormaJanela {
         return achou;
     }
     // Centraliza a janela do aparelho na área útil do monitor onde está o mouse (a pessoa acabou de clicar no painel, que está
-    // no monitor que ela usa). Não muda o tamanho nem rouba o foco. Se a janela for maior que a área, alinha ao canto superior
-    // esquerdo para a barra de título nunca ficar fora da tela. Devolve true se achou a janela.
-    public static bool Centralizar(string avd) {
+    // no monitor que ela usa). Não rouba o foco. Lado e minimo = de que tamanho deixar o lado maior da janela, o maior dos dois: em pixels
+    // a 100% de escala e em pixels do monitor (0 = como o emulador a abriu). Se ela não couber na área, com o espaço da fileira de botões em cima, é reduzida. A proporção não muda, porque
+    // o emulador a exige. Devolve true se achou a janela.
+    public static bool Centralizar(string avd, int lado, int minimo) {
         string prefixo = "Android Emulator - " + avd + ":";
         IntPtr alvo = IntPtr.Zero;
         EnumWindows(delegate(IntPtr h, IntPtr l) {
@@ -771,12 +773,15 @@ public static class InFormaJanela {
             IntPtr mon = MonitorFromPoint(p, 2);                                     // MONITOR_DEFAULTTONEAREST
             MONITORINFO mi = new MONITORINFO(); mi.Size = Marshal.SizeOf(typeof(MONITORINFO));
             if (!GetMonitorInfo(mon, ref mi)) return false;
-            int w = r.R - r.L, h2 = r.B - r.T;
-            int x = mi.Work.L + (mi.Work.R - mi.Work.L - w) / 2;
-            int y = mi.Work.T + (mi.Work.B - mi.Work.T - h2) / 2;
-            if (x < mi.Work.L) x = mi.Work.L;
-            if (y < mi.Work.T) y = mi.Work.T;
-            SetWindowPos(alvo, IntPtr.Zero, x, y, 0, 0, 0x0015);                    // NOSIZE | NOZORDER | NOACTIVATE
+            int w = r.R - r.L, h2 = r.B - r.T, areaL = mi.Work.R - mi.Work.L, areaA = mi.Work.B - mi.Work.T;
+            double dpi = 1; try { dpi = GetDpiForWindow(alvo) / 96.0; } catch { } if (dpi < 1) dpi = 1;
+            int topo = (int)(40 * dpi), margem = (int)(4 * dpi);                     // os mesmos do Set-JanelaNaTela (Barra.ps1)
+            double e = Math.Min(lado > 0 ? Math.Max(lado * dpi, minimo) / Math.Max(w, h2) : 1, Math.Min((areaL - 2 * margem) / (double)w, (areaA - topo - margem) / (double)h2));
+            uint modo = 0x0015;                                                     // NOSIZE | NOZORDER | NOACTIVATE
+            if (Math.Abs(e - 1) > 0.001) { w = (int)(w * e); h2 = (int)(h2 * e); modo = 0x0014; }
+            int x = mi.Work.L + (areaL - w) / 2;
+            int y = Math.Max(mi.Work.T + topo, mi.Work.T + (areaA - h2) / 2);
+            SetWindowPos(alvo, IntPtr.Zero, x, y, w, h2, modo);
             return true;
         } finally { if (antes != IntPtr.Zero) { try { SetThreadDpiAwarenessContext(antes); } catch { } } }
     }
@@ -786,10 +791,11 @@ public static class InFormaJanela {
     try { [InFormaJanela]::Definir($Avd, $Icone) } catch { $false }
 }
 
-# Centraliza a janela do aparelho na tela. Devolve $true se achou a janela.
-function Set-JanelaCentralizada([string]$Avd) {
+# Centraliza a janela do aparelho na tela, reduzindo-a se não couber. $Lado e $Minimo: ver Get-LadoDaJanela (skins.ps1); 0 = o tamanho que o emulador deu.
+# Devolve $true se achou a janela.
+function Set-JanelaCentralizada([string]$Avd, [int]$Lado = 0, [int]$Minimo = 0) {
     [void](Set-IconeDaJanela '' '')           # garante que o tipo C# está compilado
-    try { [InFormaJanela]::Centralizar($Avd) } catch { $false }
+    try { [InFormaJanela]::Centralizar($Avd, $Lado, $Minimo) } catch { $false }
 }
 
 # Mesmo ícone, para uma janela nossa (o Form.Icon do .NET estraga .ico com PNG dentro).

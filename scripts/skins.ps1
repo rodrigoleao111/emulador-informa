@@ -171,8 +171,12 @@ function Get-BotoesDaSkin($S, [string]$Chave, $Avd, $m, [int]$W, [int]$H) {
 # Desenha a moldura de uma skin do tipo "gerada" ou "imagem" para o aparelho $Avd (um item de $Cfg.Avds).
 # Devolve @{ Bitmap; TelaX; TelaY; TelaL; TelaA }: a imagem (fundo transparente nos cantos) e o retângulo onde o emulador
 # desenha a tela do Android. O chamador descarta o Bitmap.
+# Aparelho numa resolução escolhida (Get-AvdNaTela, resolucao-logica.ps1): as medidas do skin.json são sempre em pixels do aparelho de fábrica, e
+# o desenho inteiro é ampliado na proporção da tela. Na janela a moldura fica igual em toda resolução.
 function New-MolduraDaSkin($S, $Avd) {
-    $tl = [int]$Avd.Largura; $ta = [int]$Avd.Altura; $chave = $Avd.Chave
+    $telaL = [int]$Avd.Largura; $telaA = [int]$Avd.Altura; $chave = $Avd.Chave
+    if ($Avd.Fabrica) { $Avd = $Avd.Fabrica }
+    $tl = [int]$Avd.Largura; $ta = [int]$Avd.Altura; $k = $telaL / $tl
 
     if ($S.Tipo -eq 'imagem') {
         $info = Get-PorAparelho $S.Json.imagens $chave $null
@@ -181,15 +185,21 @@ function New-MolduraDaSkin($S, $Avd) {
         if (-not (Test-Path $arq)) { throw "Imagem da skin '$($S.Id)' não encontrada: $($info.arquivo)" }
         $tela = @($info.tela | ForEach-Object { [int]$_ })
         if ($tela.Count -ne 2) { throw "A skin '$($S.Id)' precisa de 'tela': [x, y] para o $($chave.ToLower())." }
-        return @{ Bitmap = (Read-BitmapLivre $arq); TelaX = $tela[0]; TelaY = $tela[1]; TelaL = $tl; TelaA = $ta; Botoes = @() }
+        $bmp = Read-BitmapLivre $arq
+        if ($k -ne 1) {
+            $maior = New-Object Drawing.Bitmap $bmp, ([int][Math]::Round($bmp.Width * $k)), ([int][Math]::Round($bmp.Height * $k))
+            $bmp.Dispose(); $bmp = $maior
+        }
+        return @{ Bitmap = $bmp; TelaX = [int][Math]::Round($tela[0] * $k); TelaY = [int][Math]::Round($tela[1] * $k); TelaL = $telaL; TelaA = $telaA; Botoes = @() }
     }
 
     $m = Get-MargemSkin $S $chave
     $W = $tl + $m[0] + $m[2]; $H = $ta + $m[1] + $m[3]
-    $bmp = New-Object Drawing.Bitmap $W, $H, ([Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $bmp = New-Object Drawing.Bitmap ([int][Math]::Round($W * $k)), ([int][Math]::Round($H * $k)), ([Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = 'AntiAlias'; $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'
     $g.Clear([Drawing.Color]::Transparent)
+    if ($k -ne 1) { $g.ScaleTransform([single]($bmp.Width / $W), [single]($bmp.Height / $H)) }        # daqui em diante tudo é em pixels do aparelho de fábrica
     $j = $S.Json
     try {
         $corpo = @($j.corpo | Where-Object { $_ })
@@ -286,7 +296,8 @@ function New-MolduraDaSkin($S, $Avd) {
     }
     finally { $g.Dispose() }
     [InForma.PngUtil]::CorDosTransparentes($bmp, $contorno.R, $contorno.G, $contorno.B)
-    @{ Bitmap = $bmp; TelaX = $m[0]; TelaY = $m[1]; TelaL = $tl; TelaA = $ta; Botoes = $botoes }
+    if ($k -ne 1) { foreach ($bt in $botoes) { foreach ($c in 'X', 'Y', 'Tam') { $bt[$c] = [int][Math]::Round($bt[$c] * $k) } } }
+    @{ Bitmap = $bmp; TelaX = [int][Math]::Round($m[0] * $k); TelaY = [int][Math]::Round($m[1] * $k); TelaL = $telaL; TelaA = $telaA; Botoes = $botoes }
 }
 
 # ---------------------------------------------------------------- Pré-visualização (tela de aparência)
@@ -466,16 +477,16 @@ layouts {
     @{ Nome = $nome; Caminho = $dir }
 }
 
-# Grava no config.ini a medida da tela igual à da moldura (retrato: o lado menor é a largura, como no layout que o New-SkinDoEmulador gera).
-# Com moldura quem manda é o layout, e o emulador ignora esta medida: isto só mantém o arquivo coerente. NÃO é o que evita o toque deslocado
-# (a 1.4.3 achou que fosse); isso é com o Repair-MedidaDoBootRapido, logo abaixo. Quando a medida muda, o snapshot é apagado e a abertura
-# seguinte é a completa. Se não der para apagar, a medida fica como estava, para a próxima abertura tentar de novo.
+# Grava no config.ini a densidade e a medida da tela, igual à da moldura (retrato: o lado menor é a largura, como no layout que o
+# New-SkinDoEmulador gera). Com moldura quem manda na medida é o layout, e o emulador ignora a daqui: isto só mantém o arquivo coerente. NÃO é
+# o que evita o toque deslocado (a 1.4.3 achou que fosse); isso é com o Repair-MedidaDoBootRapido, logo abaixo. Quando a medida ou a densidade
+# mudam (outra resolução escolhida, ou pôr e tirar a moldura), o snapshot é apagado e a abertura seguinte é a completa. Se não der para apagar, a medida fica como estava, para a próxima abertura tentar de novo.
 function Set-MedidaDaTela($P, $Avd, [bool]$ComMoldura) {
     $pasta = Join-Path $P.Avd "$($Avd.Nome).avd"; $ini = Join-Path $pasta 'config.ini'
-    $w = [int]$Avd.Largura; $h = [int]$Avd.Altura
+    $w = [int]$Avd.Largura; $h = [int]$Avd.Altura; $dpi = [int]$Avd.Densidade
     if ($ComMoldura) { $w = [Math]::Min([int]$Avd.Largura, [int]$Avd.Altura); $h = [Math]::Max([int]$Avd.Largura, [int]$Avd.Altura) }
     $texto = [IO.File]::ReadAllText($ini)
-    if ($texto -match "(?m)^hw\.lcd\.width\s*=\s*$w\s*$" -and $texto -match "(?m)^hw\.lcd\.height\s*=\s*$h\s*$") { return }
+    if ($texto -match "(?m)^hw\.lcd\.width\s*=\s*$w\s*$" -and $texto -match "(?m)^hw\.lcd\.height\s*=\s*$h\s*$" -and $texto -match "(?m)^hw\.lcd\.density\s*=\s*$dpi\s*$") { return }
     $snapshots = Join-Path $pasta 'snapshots'
     if (Test-Path -LiteralPath $snapshots) {
         try { Remove-Item -LiteralPath $snapshots -Recurse -Force -ErrorAction Stop }
@@ -483,7 +494,8 @@ function Set-MedidaDaTela($P, $Avd, [bool]$ComMoldura) {
     }
     Set-IniValor $ini 'hw.lcd.width' $w
     Set-IniValor $ini 'hw.lcd.height' $h
-    Write-Log "medida da tela: $($Avd.Nome) em ${w}x$h; se havia boot rápido, foi descartado"
+    Set-IniValor $ini 'hw.lcd.density' $dpi
+    Write-Log "medida da tela: $($Avd.Nome) em ${w}x$h a $dpi dpi; se havia boot rápido, foi descartado"
 }
 
 # Conserta o boot rápido que faz todo toque cair deslocado. De vez em quando o emulador (37.3.10) grava no snapshot a medida da tela com
@@ -524,7 +536,7 @@ function Repair-MedidaDoBootRapido($P, $Avd) {
     return $feitos
 }
 
-# Aponta o config.ini do aparelho para a skin (ou volta à tela pura 1280x800 quando $Gerada é $null).
+# Aponta o config.ini do aparelho para a skin (ou volta à tela pura, na medida do aparelho, quando $Gerada é $null).
 function Set-SkinNoAvd($P, $Avd, $Gerada) {
     $ini = Join-Path $P.Avd "$($Avd.Nome).avd\config.ini"
     if (-not (Test-Path $ini)) { return }
@@ -540,4 +552,17 @@ function Set-SkinNoAvd($P, $Avd, $Gerada) {
         Set-IniValor $ini 'skin.dynamic' 'yes'
         Set-IniValor $ini 'showDeviceFrame' 'no'
     }
+}
+
+# De que tamanho a janela deve abrir numa resolução escolhida: @{ Lado; Minimo }, os dois do lado maior dela. O emulador a faz proporcional à tela do
+# aparelho, a 75% (medido no 37.3.10), e em Full HD ela tomaria o monitor inteiro. Lado, em pixels a 100% de escala do Windows, é o tamanho dela
+# na resolução de fábrica: aumentar a resolução é para caber mais na mesma janela. Minimo, em pixels do monitor, é o que a mantém nítida (62,5% da
+# moldura): só passa do Lado em Full HD num monitor a 100%. Na de fábrica os dois são 0: quem decide é o emulador. $Gerada = $null é "sem moldura".
+function Get-LadoDaJanela($Gerada, $Avd) {
+    if (-not $Avd.Fabrica) { return @{ Lado = 0; Minimo = 0 } }
+    $lado = [Math]::Max([int]$Avd.Largura, [int]$Avd.Altura)
+    if ($Gerada) {
+        try { $m = [regex]::Match([IO.File]::ReadAllText((Join-Path $Gerada.Caminho 'layout')), '\slandscape \{\s+width\s+(\d+)'); if ($m.Success) { $lado = [int]$m.Groups[1].Value } } catch { }
+    }
+    @{ Lado = [int](0.75 * $lado * $Avd.Fabrica.Largura / $Avd.Largura); Minimo = [int](0.625 * $lado) }
 }

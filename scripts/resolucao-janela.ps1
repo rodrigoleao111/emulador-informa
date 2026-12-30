@@ -21,7 +21,8 @@ namespace InForma {
         int atual = -1, sobre = -1;
         float k = 1f;
         Font fTitulo, fNome, fRotulo;
-        const string Titulo = "Resolução do aparelho", Rodape = "O app aberto pode recarregar a tela.";
+        const string Titulo = "Resolução do aparelho";
+        string rodape = "O app aberto pode recarregar a tela.";
         static readonly Color Azul = Color.FromArgb(37, 99, 235), Tinta = Color.FromArgb(16, 24, 40), Cinza = Color.FromArgb(102, 112, 133), Linha = Color.FromArgb(228, 231, 236), Realce = Color.FromArgb(242, 244, 247);
 
         public ListaDeTelas() {
@@ -39,7 +40,9 @@ namespace InForma {
         public float Escala { get { return k; } set { k = value; Fontes(); Medir(); } }
         int Topo { get { return (int)(34 * k); } }
         int Passo { get { return (int)(34 * k); } }
-        void Medir() { Size = new Size((int)(232 * k), Topo + nomes.Length * Passo + (int)(34 * k)); }
+        // Uma segunda linha no rodapé.
+        public void Avisar(string linha) { rodape += "\n" + linha; Medir(); }
+        void Medir() { Size = new Size((int)(232 * k), Topo + nomes.Length * Passo + (int)((rodape.IndexOf('\n') < 0 ? 34 : 50) * k)); }
 
         public void Definir(string[] osNomes, string[] osRotulos, int oAtual) { nomes = osNomes; rotulos = osRotulos; atual = oAtual; sobre = -1; Medir(); Invalidate(); }
         public void Abrir(int x, int y) { Indice = -1; sobre = atual; Location = new Point(x, y); Show(); Activate(); }
@@ -81,6 +84,7 @@ namespace InForma {
             Graphics g = e.Graphics; g.Clear(Color.White); g.SmoothingMode = SmoothingMode.AntiAlias;
             TextFormatFlags esq = TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
             TextFormatFlags dir = TextFormatFlags.VerticalCenter | TextFormatFlags.Right | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
+            TextFormatFlags linhas = TextFormatFlags.Left | TextFormatFlags.NoPadding;
             int m = (int)(14 * k);
             TextRenderer.DrawText(g, Titulo, fTitulo, new Rectangle(m, (int)(4 * k), Width - 2 * m, Topo - (int)(4 * k)), Cinza, esq);
             for (int i = 0; i < nomes.Length; i++) {
@@ -97,7 +101,7 @@ namespace InForma {
             }
             int fim = Topo + nomes.Length * Passo + (int)(4 * k);
             using (Pen p = new Pen(Linha, 1f)) { g.DrawLine(p, m, fim, Width - m, fim); g.DrawRectangle(p, 0, 0, Width - 1, Height - 1); }
-            TextRenderer.DrawText(g, Rodape, fRotulo, new Rectangle(m, fim, Width - 2 * m, Height - fim), Cinza, esq);
+            TextRenderer.DrawText(g, rodape, fRotulo, new Rectangle(m, fim + (int)(7 * k), Width - 2 * m, Height - fim - (int)(7 * k)), Cinza, linhas);
         }
         protected override void Dispose(bool descartar) { if (descartar) { fTitulo.Dispose(); fNome.Dispose(); fRotulo.Dispose(); } base.Dispose(descartar); }
     }

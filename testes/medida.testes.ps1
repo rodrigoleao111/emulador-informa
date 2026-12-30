@@ -8,6 +8,7 @@ $repo = Split-Path $PSScriptRoot -Parent
 . "$repo\scripts\config.ps1"
 . "$repo\scripts\lib.ps1"
 . "$repo\scripts\skins.ps1"
+. "$repo\scripts\resolucao-logica.ps1"
 
 $script:Total = 0; $script:Falhas = 0
 function Caso([string]$Nome, [scriptblock]$Corpo) {
@@ -24,18 +25,19 @@ $celular = $Cfg.Avds | Where-Object { $_.Chave -eq 'Celular' }
 $moldura = @{ Nome = 'preta-tablet'; Caminho = 'C:\x\preta-tablet' }
 
 # Um aparelho com a medida pedida (com espaços em volta do "=", como o emulador regrava o arquivo), um snapshot e os dados da pessoa.
-function New-Aparelho($Avd, [string]$W, [string]$H) {
+function New-Aparelho($Avd, [string]$W, [string]$H, [int]$Dpi = $Avd.Densidade) {
     $script:Dir = Join-Path $P.Avd "$($Avd.Nome).avd"
     if (Test-Path $script:Dir) { Remove-Item $script:Dir -Recurse -Force }
     New-Item -ItemType Directory -Force (Join-Path $script:Dir 'snapshots\default_boot') | Out-Null
     [IO.File]::WriteAllText((Join-Path $script:Dir 'snapshots\default_boot\ram.img'), 'x')
     [IO.File]::WriteAllText((Join-Path $script:Dir 'userdata-qemu.img.qcow2'), 'dados')
-    [IO.File]::WriteAllLines((Join-Path $script:Dir 'config.ini'), @('hw.lcd.vsync = 60', "hw.lcd.width = $W", "hw.lcd.height = $H", 'hw.initialOrientation = landscape'))
+    [IO.File]::WriteAllLines((Join-Path $script:Dir 'config.ini'), @('hw.lcd.vsync = 60', "hw.lcd.width = $W", "hw.lcd.height = $H", "hw.lcd.density = $Dpi", 'hw.initialOrientation = landscape'))
 }
 function Get-Medida {
     $t = [IO.File]::ReadAllText((Join-Path $script:Dir 'config.ini'))
     "$([regex]::Match($t, '(?m)^hw\.lcd\.width\s*=\s*(\d+)').Groups[1].Value)x$([regex]::Match($t, '(?m)^hw\.lcd\.height\s*=\s*(\d+)').Groups[1].Value)"
 }
+function Get-Dpi { [regex]::Match([IO.File]::ReadAllText((Join-Path $script:Dir 'config.ini')), '(?m)^hw\.lcd\.density\s*=\s*(\d+)').Groups[1].Value }
 function Test-Snapshot { Test-Path (Join-Path $script:Dir 'snapshots\default_boot\ram.img') }
 
 try {
@@ -130,9 +132,28 @@ try {
         Remove-Item $script:Cache; Espera (Repair-MedidaDoBootRapido $P $tablet) 0 'sem arquivo'
     }
 
+    Write-Host "`nNa resolução escolhida" -ForegroundColor Cyan
+    Caso 'tablet: abre com a medida e a densidade escolhidas, e só a primeira vez descarta o boot rápido' {
+        foreach ($g in $moldura, $null) {
+            foreach ($t in @(Get-TelasDoAparelho $tablet | Where-Object { -not $_.Padrao })) {
+                New-Aparelho $tablet 1280 800; $na = Get-AvdNaTela $tablet $t; Set-SkinNoAvd $P $na $g
+                $esperada = $(if ($g) { "$($t.Altura)x$($t.Largura)" } else { $t.Nome })
+                Espera "$(Get-Medida) $(Get-Dpi)" "$esperada $($t.Densidade)" "$($t.Nome) moldura=$([bool]$g)"; Espera (Test-Snapshot) $false 'snapshot na troca'
+                New-Item -ItemType Directory -Force (Join-Path $script:Dir 'snapshots\default_boot') | Out-Null; [IO.File]::WriteAllText((Join-Path $script:Dir 'snapshots\default_boot\ram.img'), 'x')
+                Set-SkinNoAvd $P $na $g; Espera (Test-Snapshot) $true 'snapshot na abertura seguinte'
+            }
+        }
+    }
+    Caso 'celular: o painel não muda com a resolução, e o boot rápido fica' {
+        foreach ($t in Get-TelasDoAparelho $celular) { New-Aparelho $celular 720 1600; Set-SkinNoAvd $P (Get-AvdNaTela $celular $t) $null; Espera "$(Get-Medida) $(Get-Dpi) $(Test-Snapshot)" '720x1600 320 True' $t.Nome }
+    }
+    Caso 'só a densidade mudou: também descarta o boot rápido' {
+        New-Aparelho $tablet 800 1280 320; Set-SkinNoAvd $P $tablet $moldura; Espera (Get-Dpi) '213' 'densidade'; Espera (Test-Snapshot) $false 'snapshot'
+    }
+
     Write-Host "`nInstalador" -ForegroundColor Cyan
     Caso 'o Instalar.ps1 não grava a medida (uma atualização descartaria o boot rápido)' {
-        if ([IO.File]::ReadAllText("$repo\scripts\Instalar.ps1") -match "'hw\.lcd\.(width|height)'") { throw 'o Instalar.ps1 grava hw.lcd.width ou hw.lcd.height' }
+        if ([IO.File]::ReadAllText("$repo\scripts\Instalar.ps1") -match "'hw\.lcd\.(width|height|density)'") { throw 'o Instalar.ps1 grava hw.lcd.width, height ou density' }
     }
 }
 finally { if (Test-Path $raiz) { Remove-Item $raiz -Recurse -Force } }

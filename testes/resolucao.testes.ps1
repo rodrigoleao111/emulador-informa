@@ -7,6 +7,7 @@ $repo = Split-Path $PSScriptRoot -Parent
 . "$repo\scripts\config.ps1"
 . "$repo\scripts\lib.ps1"
 . "$repo\scripts\resolucao-logica.ps1"
+. "$repo\scripts\skins.ps1"
 
 $script:Total = 0; $script:Falhas = 0
 function Caso([string]$Nome, [scriptblock]$Corpo) {
@@ -30,11 +31,9 @@ function Novo-Aparelho([string]$Natural, [int]$Dpi, [bool]$Aceita = $true) {
         if ($c -ne 'wm size; wm density') {
             $a.Trocas++
             if ($a.Aceita) {
-                if ($c -match '^wm size reset; wm density reset;') { $a.Tam = ''; $a.Dens = '' }
-                elseif ($c -match 'then wm size (\d+x\d+); else wm size (\d+x\d+); fi; wm density (\d+);') {
-                    $l, $h = $a.Natural -split 'x'
-                    $a.Tam = $(if ([int]$l -gt [int]$h) { $Matches[1] } else { $Matches[2] }); $a.Dens = $Matches[3]
-                }
+                if ($c -notmatch 'then t=(\d+x\d+); else t=(\d+x\d+); fi; if \[ \$s = \$t \]; then wm size reset; else wm size \$t; fi; .*if \[ \$d = (\d+) \]; then wm density reset; else wm density (\d+); fi;') { throw "comando que o aparelho de mentira não entende: $c" }
+                $l, $h = $a.Natural -split 'x'; $t = $(if ([int]$l -gt [int]$h) { $Matches[1] } else { $Matches[2] })
+                $a.Tam = $(if ($t -eq $a.Natural) { '' } else { $t }); $a.Dens = $(if ([int]$Matches[3] -eq $a.Dpi) { '' } else { $Matches[4] })
             }
         }
         "Physical size: $($a.Natural)"; if ($a.Tam) { "Override size: $($a.Tam)" }
@@ -161,6 +160,49 @@ Caso 'tirar o furo da câmera mantém o tamanho da exibição mudado à mão' {
 }
 Caso 'Android que não aceita a troca: devolve falso' { Espera (Set-TelaDoAparelho (Novo-Aparelho '800x1280' 213 $false) (Tela $tablet '960x600')) $false }
 
+Caso 'aparelho aberto numa resolução escolhida: nela não há nada a trocar, e as outras valem, inclusive a de fábrica' {
+    foreach ($a in $Cfg.Avds) { foreach ($painel in Get-TelasDoAparelho $a) {
+        $P = Novo-Aparelho "$([Math]::Min($painel.Largura, $painel.Altura))x$([Math]::Max($painel.Largura, $painel.Altura))" $painel.Densidade
+        Espera (Set-TelaDoAparelho $P $painel) $true "$($painel.Nome) nela mesma"; Espera $script:Ap.Trocas 0 "$($painel.Nome): trocas"
+        foreach ($t in Get-TelasDoAparelho $a) { Espera (Set-TelaDoAparelho $P $t) $true "de $($painel.Nome) para $($t.Nome)" }
+        Espera (Set-TelaDoAparelho $P $painel) $true "volta a $($painel.Nome)"; Espera "$($script:Ap.Tam)$($script:Ap.Dens)" '' "override de volta a $($painel.Nome)"
+    } }
+}
+
+Write-Host "`nO aparelho aberto na resolução escolhida" -ForegroundColor Cyan
+Caso 'o tablet abre na medida escolhida, sem mexer no de $Cfg' {
+    foreach ($t in Get-TelasDoAparelho $tablet) { $n = Get-AvdNaTela $tablet $t; Espera "$($n.Largura)x$($n.Altura) $($n.Densidade) $($n.Nome) $($n.Chave)" "$($t.Nome) $($t.Densidade) $($tablet.Nome) Tablet" $t.Nome }
+    Espera "$($tablet.Largura)x$($tablet.Altura) $($tablet.Densidade)" '1280x800 213' 'o de $Cfg'
+}
+Caso 'o celular abre sempre com o painel de fábrica (nas maiores a redução para a janela passaria do que o emulador faz bem)' {
+    foreach ($t in Get-TelasDoAparelho $celular) { $n = Get-AvdNaTela $celular $t; Espera "$($n.Largura)x$($n.Altura) $($n.Densidade)" '720x1600 320' $t.Nome; Espera (Get-LadoDaJanela $null $n).Lado 0 'janela' }
+}
+foreach ($a in @($tablet)) {
+    Caso "$($a.Chave): a moldura é a mesma em toda resolução, só ampliada, com a tela e os botões dentro dela" {
+        $skin = Get-Skins @{ Raiz = "$repo\recursos" } | Where-Object { $_.Id -eq 'azul-informa' } | Select-Object -First 1; if (-not $skin) { throw 'não achei a skin azul-informa' }
+        $b = New-MolduraDaSkin $skin $a; $b.Bitmap.Dispose()
+        foreach ($t in Get-TelasDoAparelho $a) {
+            $k = $t.Largura / $a.Largura; $r = New-MolduraDaSkin $skin (Get-AvdNaTela $a $t)
+            try {
+                Espera "$($r.TelaL)x$($r.TelaA)" $t.Nome 'tela'
+                foreach ($par in @(@($r.TelaX, $b.TelaX), @($r.TelaY, $b.TelaY), @($r.Botoes[1].X, $b.Botoes[1].X), @($r.Botoes[1].Y, $b.Botoes[1].Y), @($r.Botoes[1].Tam, $b.Botoes[1].Tam))) { if ([Math]::Abs($par[0] - $par[1] * $k) -gt 1) { throw "$($t.Nome): $($par[0]) não é $($par[1]) x $k" } }
+                if ($r.TelaX + $r.TelaL -gt $r.Bitmap.Width -or $r.TelaY + $r.TelaA -gt $r.Bitmap.Height) { throw "$($t.Nome): a tela sai da moldura" }
+                Espera $r.Botoes.Count $b.Botoes.Count 'botões'; Espera $r.Bitmap.GetPixel(0, 0).A 0 'canto transparente'; Espera $r.Bitmap.GetPixel([int]($r.Bitmap.Width / 2), 1).A 255 'borda opaca'
+            } finally { $r.Bitmap.Dispose() }
+        }
+    }
+}
+
+Caso 'tablet: a janela abre do mesmo tamanho em toda resolução, com e sem moldura, e nunca mostra menos de 62,5% dela' {
+    $P = Get-Pastas (Novo-P).Home; New-Item -ItemType Directory -Force $P.Home | Out-Null; $skin = Get-Skins @{ Raiz = "$repo\recursos" } | Where-Object { $_.Id -eq 'preta' }
+    Espera (Get-LadoDaJanela $null $tablet).Lado 0 'de fábrica quem decide é o emulador'; $m = Get-MargemSkin $skin 'Tablet'; $comMoldura = 0.75 * ($tablet.Largura + $m[0] + $m[2])
+    foreach ($t in @(Get-TelasDoAparelho $tablet | Where-Object { -not $_.Padrao })) {
+        $n = Get-AvdNaTela $tablet $t; $l = Get-LadoDaJanela $null $n; Espera "$($l.Lado) $($l.Minimo)" "960 $(0.625 * $t.Largura)" "$($t.Nome) sem moldura"
+        $l = Get-LadoDaJanela (New-SkinDoEmulador $P $skin $n) $n; if ([Math]::Abs($l.Lado - $comMoldura) -gt 1) { throw "$($t.Nome) com moldura: $($l.Lado), e não $comMoldura" }
+        if ([Math]::Abs($l.Minimo - 0.625 * $comMoldura / 0.75 * $t.Largura / $tablet.Largura) -gt 1) { throw "$($t.Nome) com moldura: mínimo $($l.Minimo)" }
+    }
+}
+
 Write-Host "`nNo botão (sem esperar)" -ForegroundColor Cyan
 # O "adb" aqui é um .cmd que responde o que o caso pedir.
 function Novo-Adb([string]$Linhas) {
@@ -188,6 +230,11 @@ $iniciar = [IO.File]::ReadAllText("$repo\scripts\Iniciar.ps1"); $instalar = [IO.
 Caso 'a escolha é reaplicada em toda abertura, depois do recorte (que mexe na densidade)' {
     $corte = $iniciar.IndexOf('(Set-TelaSemRecorte $P)'); $tela = $iniciar.IndexOf('Set-TelaDoAparelho $P (Get-TelaEscolhida $P $avd)'); $fim = $iniciar.IndexOf('if (-not $primeira) { Set-TelaCarregando')
     if ($corte -lt 0 -or $tela -lt $corte -or $fim -lt $tela) { throw "recorte=$corte tela=$tela fim=$fim" }
+}
+Caso 'a abertura monta moldura, medida e conserto do boot rápido com a resolução escolhida; Restaurar, com a de fábrica' {
+    foreach ($s in 'New-SkinDoEmulador $P (Get-SkinEscolhida $P $Skin) $avdTela', 'Set-SkinNoAvd $P $avdTela $gerada', 'Repair-MedidaDoBootRapido $P $avdTela', 'Set-SkinNoAvd $P $avdTela $null') { if (-not $iniciar.Contains($s)) { throw "falta: $s" } }
+    $pergunta = $iniciar.IndexOf('Restaurar apaga TUDO'); $monta = $iniciar.IndexOf('$avdTela = '); if ($pergunta -lt 0 -or $monta -lt $pergunta) { throw 'quem cancela o Restaurar perderia o boot rápido' }
+    if ($iniciar -notmatch '\$avdTela = \$\(if \(\$Restaurar\) \{ \$avd \}') { throw 'o Restaurar não volta à de fábrica' }
 }
 Caso 'Restaurar esquece a escolha' {
     $wipe = $iniciar.IndexOf("'-wipe-data'"); $apaga = $iniciar.IndexOf("Save-TelaEscolhida `$P `$avd ''"); $marca = $iniciar.IndexOf('$marca = Join-Path')

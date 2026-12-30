@@ -2,9 +2,12 @@
 # Android. Sem janela nenhuma, e por isso tem testes (testes\resolucao.testes.ps1). Usado pelo Barra.ps1 (o botão) e pelo Iniciar.ps1 (que
 # reaplica a escolha a cada abertura). A lista que aparece ao clicar é o resolucao-janela.ps1.
 #
-# Como funciona: `wm size` e `wm density` fazem o Android desenhar noutra resolução sem reiniciar. O painel do aparelho (1280x800 no tablet)
-# e a janela não mudam: o Android ajusta a imagem dentro dele e converte o toque sozinho. Com outra proporção sobrariam bordas pretas, e
-# por isso todas as opções têm a do aparelho.
+# Como funciona, em dois tempos:
+#   - ao clicar, `wm size` e `wm density` fazem o Android desenhar noutra resolução sem reiniciar. O painel do aparelho e a janela não mudam: o
+#     Android ajusta a imagem dentro dele e converte o toque sozinho. Numa resolução maior que a do painel o texto fica um pouco embaçado,
+#     porque a imagem é reduzida duas vezes (para o painel e para a janela). Com outra proporção sobrariam bordas pretas, e por isso todas as
+#     opções têm a do aparelho;
+#   - na abertura seguinte do tablet o Iniciar.ps1 já monta o painel e a moldura na medida escolhida (Get-AvdNaTela), e o texto fica nítido.
 #
 # Escolha: home\telas.json  =>  { "Tablet": "1600x1000", "Celular": "720x1600" }. O Android também a guarda, mas no aparelho: o boot rápido
 # pode voltar a um estado mais antigo que a última troca, e por isso quem manda é este arquivo.
@@ -53,13 +56,27 @@ function Save-TelaEscolhida($P, $Avd, [string]$Nome) {
     } catch { $false }
 }
 
+# O painel do aparelho acompanha a resolução escolhida na abertura seguinte? Só o do tablet. O emulador reduz o painel para a janela sem filtro, e
+# abaixo de uns 50% pula pixels: os traços das letras saem falhados. O celular é alto, o monitor limita a janela dele a uns 1000 px, e em
+# 1080x2400 a redução seria de 42%: ficou pior do que passar antes pelo painel de fábrica (medido; ver o README).
+function Test-PainelAcompanhaTela($Avd) { [int]$Avd.Largura -gt [int]$Avd.Altura }
+
+# O aparelho como ele deve abrir para ficar nítido na tela escolhida: igual ao de $Cfg, com a medida e a densidade dela. Fabrica = o de $Cfg,
+# de onde o skins.ps1 tira a escala da moldura.
+function Get-AvdNaTela($Avd, $Tela) {
+    if ($Tela.Padrao -or -not (Test-PainelAcompanhaTela $Avd)) { return $Avd }
+    $r = $Avd.Clone(); $r.Largura = $Tela.Largura; $r.Altura = $Tela.Altura; $r.Densidade = $Tela.Densidade; $r.Fabrica = $Avd
+    $r
+}
+
 # O que se manda ao shell do Android: troca e, no fim, lê de volta. O `wm size` quer a medida na posição natural do painel, que muda com a
-# moldura (com ela o tablet é declarado em pé, 800x1280; sem ela, deitado), então quem decide a ordem é o próprio aparelho.
+# moldura (com ela o tablet é declarado em pé, 800x1280; sem ela, deitado), então quem decide a ordem é o próprio aparelho. Também é ele que
+# diz qual é a medida do painel, que depende da resolução em que o emulador abriu: se é a pedida, basta tirar o que estiver por cima.
 function Get-ComandoDaTela($Tela) {
-    $ler = 'wm size; wm density'
-    if ($Tela.Padrao) { return "wm size reset; wm density reset; $ler" }
-    $maior = [Math]::Max($Tela.Largura, $Tela.Altura); $menor = [Math]::Min($Tela.Largura, $Tela.Altura)
-    's=$(wm size | head -n 1); s=${s##* }; if [ ${s%x*} -gt ${s#*x} ]; then wm size ' + "${maior}x$menor; else wm size ${menor}x$maior; fi; wm density $($Tela.Densidade); $ler"
+    $maior = [Math]::Max($Tela.Largura, $Tela.Altura); $menor = [Math]::Min($Tela.Largura, $Tela.Altura); $dpi = $Tela.Densidade
+    's=$(wm size | head -n 1); s=${s##* }; if [ ${s%x*} -gt ${s#*x} ]; then t=' + "${maior}x$menor; else t=${menor}x$maior; fi; " +
+    'if [ $s = $t ]; then wm size reset; else wm size $t; fi; ' +
+    'd=$(wm density | head -n 1); d=${d##* }; if [ $d = ' + "$dpi ]; then wm density reset; else wm density $dpi; fi; wm size; wm density"
 }
 
 # Lê a resposta de `wm size; wm density`: @{ Medida; Virada; Densidade }, ou $null se não for uma resposta. Se há "Override", é ele que vale; se

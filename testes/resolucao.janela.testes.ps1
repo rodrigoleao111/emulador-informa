@@ -48,6 +48,14 @@ foreach ($k in 1.0, 1.25, 1.5, 2.0) {
             } finally { $b.Dispose(); $l.Dispose() }
         }
     }
+    Caso "escala ${k}: as linhas do rodapé cabem na largura da lista, e a do tablet a deixa mais alta" {
+        $dica = [regex]::Match([IO.File]::ReadAllText("$repo\scripts\Barra.ps1"), "\.Avisar\('([^']+)'\)").Groups[1].Value; if (-not $dica) { throw 'não achei a dica no Barra.ps1' }
+        $l = New-Object InForma.ListaDeTelas; $f = New-Object Drawing.Font 'Segoe UI', ([single](12 * $k)), ([Drawing.FontStyle]::Regular), ([Drawing.GraphicsUnit]::Pixel)
+        try {
+            $l.Escala = $k; $antes = $l.Height; $l.Avisar($dica); if ($l.Height -le $antes) { throw 'a lista não cresceu' }
+            foreach ($s in 'O app aberto pode recarregar a tela.', $dica) { $w = [Windows.Forms.TextRenderer]::MeasureText($s, $f, (New-Object Drawing.Size 9999, 100), [Windows.Forms.TextFormatFlags]::NoPadding).Width; if ($w -gt $l.Width - 2 * [int](14 * $k)) { throw "[$s] tem $w px, e cabem $($l.Width - 2 * [int](14 * $k))" } }
+        } finally { $f.Dispose(); $l.Dispose() }
+    }
     Caso "escala ${k}: cada linha responde pela sua opção, e o título e o rodapé por nenhuma" {
         $l = Nova-Lista $Cfg.Avds[0] $k 0
         try {

@@ -28,7 +28,10 @@
 # anel que pulsa em volta dele (passeio-logica.ps1 decide os passos e a posição; passeio-janelas.ps1 desenha). Ao concluir ou pular, o
 # passeio deixa de estar pendente; se o emulador fechar no meio, ele fica pendente e recomeça na próxima abertura.
 #
-# Os botões, da direita para a esquerda: fechar o emulador (X), configurações (engrenagem: abre as "Extended Controls", o botão "..." da
+# Sexto serviço: a tela cheia (telacheia-logica.ps1). O emulador não tem esse modo: a janela dele é ampliada até a tela do Android ocupar o monitor, a
+# moldura é recortada e uma janela preta cobre o resto. Os botões somem e voltam quando o mouse encosta no topo do monitor.
+#
+# Os botões, da direita para a esquerda: fechar o emulador (X), tela cheia, configurações (engrenagem: abre as "Extended Controls", o botão "..." da
 # barra lateral, que continua escondida: o clique é mandado à janela dela por mensagem), resolução (mostra a de agora e abre a lista para
 # trocar: resolucao-logica.ps1 e resolucao-janela.ps1), print, girar e aplicar carga no EqM Móvel (abre o Carga.ps1, que faz tudo num
 # processo à parte).
@@ -48,6 +51,7 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 . "$PSScriptRoot\apresentacao-logica.ps1"
 . "$PSScriptRoot\passeio-logica.ps1"
 . "$PSScriptRoot\resolucao-logica.ps1"
+. "$PSScriptRoot\telacheia-logica.ps1"
 
 # Uma barra só por emulador: se já há um acompanhante rodando (emulador anterior ainda fechando), espera ele sair.
 $script:Mutex = New-Object Threading.Mutex($false, 'Local\InFormaEmuladorBarra')
@@ -134,6 +138,8 @@ namespace InForma {
         }
 
         [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
+        static bool NoTopo(IntPtr h) { return (GetWindowLongPtr(h, -20).ToInt64() & 8) != 0; }      // WS_EX_TOPMOST: na frente até da barra de tarefas
 
         // Põe "janela" logo acima de "alvo" na ordem de empilhamento: na frente do emulador, mas atrás de qualquer programa que
         // esteja na frente dele. (Tornar o botão "dono" do emulador faria isso sozinho, mas então o Windows deixava de entregar
@@ -142,7 +148,86 @@ namespace InForma {
             IntPtr acima = GetWindow(alvo, 3);                 // GW_HWNDPREV: a janela imediatamente na frente de "alvo"
             if (acima == janela) return;                       // já está logo acima
             // SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE
-            SetWindowPos(janela, acima == IntPtr.Zero ? IntPtr.Zero : acima, 0, 0, 0, 0, 0x0013);
+            // Sem ninguém na frente de "alvo", o lugar é o começo do grupo dele (em tela cheia, o das que ficam sempre na frente).
+            if (acima == IntPtr.Zero) acima = (IntPtr)(NoTopo(alvo) ? -1 : NoTopo(janela) ? -2 : 0);
+            SetWindowPos(janela, acima, 0, 0, 0, 0, 0x0013);
+        }
+
+        // ---- tela cheia
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);
+        [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref Point p);
+        [DllImport("user32.dll")] static extern int SetWindowRgn(IntPtr h, IntPtr regiao, bool redesenhar);
+        [DllImport("user32.dll")] static extern int GetWindowRgnBox(IntPtr h, out RECT r);
+        [DllImport("gdi32.dll")] static extern IntPtr CreateRectRgn(int l, int t, int r, int b);
+
+        // A área de dentro da janela (sem a barra de título e as bordas), em coordenadas do monitor.
+        public static RECT Dentro(IntPtr h) { RECT r; GetClientRect(h, out r); Point p = new Point(0, 0); ClientToScreen(h, ref p); r.L += p.X; r.R += p.X; r.T += p.Y; r.B += p.Y; return r; }
+
+        // As medidas "reais": em pixels de verdade, e não nas coordenadas que o Windows nos converte quando os monitores têm escalas diferentes. A
+        // janela em tela cheia passa das bordas do monitor, e a conversão é feita canto a canto: o que cai no monitor vizinho sairia na escala dele,
+        // e a janela, de outro tamanho. O recorte também é sempre em pixels de verdade.
+        [StructLayout(LayoutKind.Sequential)] struct MONITORINFO { public int Tam; public RECT Tudo, Util; public uint Flags; }
+        [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
+        [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO i);
+        static readonly IntPtr PorMonitor = (IntPtr)(-4);                       // PER_MONITOR_AWARE_V2
+        public static RECT RetanguloReal(IntPtr h) { IntPtr a = SetThreadDpiAwarenessContext(PorMonitor); try { return Retangulo(h); } finally { SetThreadDpiAwarenessContext(a); } }
+        public static RECT DentroReal(IntPtr h) { IntPtr a = SetThreadDpiAwarenessContext(PorMonitor); try { return Dentro(h); } finally { SetThreadDpiAwarenessContext(a); } }
+        public static RECT MonitorReal(IntPtr h) {
+            IntPtr a = SetThreadDpiAwarenessContext(PorMonitor);
+            try { MONITORINFO i = new MONITORINFO(); i.Tam = Marshal.SizeOf(typeof(MONITORINFO)); GetMonitorInfo(MonitorFromWindow(h, 2), ref i); return i.Tudo; } finally { SetThreadDpiAwarenessContext(a); }
+        }
+        public static void MoverReal(IntPtr h, IntPtr atras, int l, int t, int r, int b, uint flags) {
+            IntPtr a = SetThreadDpiAwarenessContext(PorMonitor);
+            try { SetWindowPos(h, atras, l, t, r - l, b - t, flags); } finally { SetThreadDpiAwarenessContext(a); }
+        }
+
+        // Mostra só o retângulo (l, t, r, b) da janela, em pixels de verdade. O emulador refaz o recorte dele (o contorno da moldura) quando a janela muda, então quem
+        // chama repete isto a cada volta, e só há o que fazer se o recorte de agora não é este.
+        public static void Recortar(IntPtr h, int l, int t, int r, int b) {
+            RECT a; if (GetWindowRgnBox(h, out a) == 2 && a.L == l && a.T == t && a.R == r && a.B == b) return;      // SIMPLEREGION
+            SetWindowRgn(h, CreateRectRgn(l, t, r, b), true);
+        }
+        public static void TirarRecorte(IntPtr h) { SetWindowRgn(h, IntPtr.Zero, true); }
+
+        // A janela em uso, se ela é de outro programa e está no monitor de "h"; senão, zero.
+        public static IntPtr OutroPrograma(IntPtr h, int[] pids) {
+            IntPtr f = GetForegroundWindow(); if (f == IntPtr.Zero) return f;
+            uint pid; GetWindowThreadProcessId(f, out pid);
+            if (Array.IndexOf(pids, (int)pid) >= 0 || Screen.FromHandle(f).DeviceName != Screen.FromHandle(h).DeviceName) return IntPtr.Zero;
+            return f;
+        }
+        // A janela filha em que o emulador desenha o Android, em pixels de verdade; vazia se não achou.
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr pai, IntPtr depois, string classe, string titulo);
+        public static RECT Desenho(IntPtr h) { IntPtr f = FindWindowEx(h, IntPtr.Zero, "subWin", null); return f == IntPtr.Zero ? new RECT() : RetanguloReal(f); }
+        // "h" está na frente de "fundo"?
+        public static bool NaFrenteDe(IntPtr h, IntPtr fundo) { for (IntPtr j = GetWindow(fundo, 3); j != IntPtr.Zero; j = GetWindow(j, 3)) if (j == h) return true; return false; }
+        // Na frente de tudo (atras = zero) ou logo atrás de outra janela; o fundo preto vai junto, por baixo.
+        public static void Empilhar(IntPtr h, FundoPreto fundo, IntPtr atras) {
+            SetWindowPos(h, atras == IntPtr.Zero ? (IntPtr)(-1) : atras, 0, 0, 0, 0, 0x0013);
+            fundo.Solto = true;
+            try { SetWindowPos(fundo.Handle, h, 0, 0, 0, 0, 0x0013); } finally { fundo.Solto = false; }
+        }
+    }
+
+    // O preto em volta do aparelho em tela cheia. Só o Empilhar o muda de lugar na pilha de janelas: nos testes ele apareceu de repente na frente do
+    // emulador e dos botões, e o clique no botão de sair se perdia. Toda mudança passa antes por WM_WINDOWPOSCHANGING, e aqui é recusada.
+    public class FundoPreto : Form {
+        [StructLayout(LayoutKind.Sequential)] struct WINDOWPOS { public IntPtr h, atras; public int x, y, cx, cy; public uint flags; }
+        public bool Solto;
+        protected override void WndProc(ref Message m) {
+            if (m.Msg == 0x0046 && !Solto) {
+                WINDOWPOS p = (WINDOWPOS)Marshal.PtrToStructure(m.LParam, typeof(WINDOWPOS));
+                if ((p.flags & 0x0004) == 0) { p.flags |= 0x0004; Marshal.StructureToPtr(p, m.LParam, false); }      // SWP_NOZORDER
+            }
+            base.WndProc(ref m);
+        }
+        public FundoPreto() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; BackColor = Color.Black; Text = "Fundo da tela cheia"; }
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override CreateParams CreateParams {
+            get { CreateParams p = base.CreateParams; p.Style |= unchecked((int)0x80000000); p.ExStyle |= 0x08000000 | 0x00000080; return p; }
         }
     }
 
@@ -191,7 +276,7 @@ namespace InForma {
         [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
         [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
         [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
-        public int Tipo;                // 0 = engrenagem (configurações), 1 = câmera (copiar o print), 2 = girar o aparelho, 3 = X (fechar), 4 = aplicar carga, 5 = resolução (texto)
+        public int Tipo;                // 0 = engrenagem (configurações), 1 = câmera (copiar o print), 2 = girar o aparelho, 3 = X (fechar), 4 = aplicar carga, 5 = resolução (texto), 6 = tela cheia
         int resultado;                  // 0 = normal, 1 = deu certo (visto verde), 2 = falhou (X vermelho); volta sozinho ao normal
         System.Windows.Forms.Timer relogio = new System.Windows.Forms.Timer();
         bool sobre;
@@ -209,6 +294,8 @@ namespace InForma {
         // A cor da moldura da janela (o fundo do botão é ela; o ícone é branco ou preto, o que contrastar mais). Chega do script.
         Color moldura = Color.FromArgb(17, 20, 24);
         bool vertical;                  // (Tipo 2) o aparelho está em pé agora: o ícone mostra o aparelho deitado, que é para onde o botão leva
+        bool cheia;                     // (Tipo 6) está em tela cheia agora: as setas do ícone apontam para dentro
+        public void DefinirCheia(bool v) { if (v != cheia) { cheia = v; Redesenhar(); } }
         public void DefinirVertical(bool v) { if (v != vertical) { vertical = v; Redesenhar(); } }
         public void Moldura(int argb) {
             if (argb == 0) return;
@@ -345,6 +432,13 @@ namespace InForma {
                     using (SolidBrush cheio = new SolidBrush(icone))
                         g.FillPolygon(cheio, new PointF[] { new PointF(342, 316), new PointF(398, 316), new PointF(398, 382), new PointF(442, 382), new PointF(370, 470), new PointF(298, 382), new PointF(342, 382) });
                     g.Restore(antes);
+                } else if (Tipo == 6) {
+                    // os quatro cantos de uma tela: para fora (entrar) ou virados para dentro (sair)
+                    float d = 5.6f * k, s = 3.4f * k;
+                    foreach (int sx in new int[] { -1, 1 }) foreach (int sy in new int[] { -1, 1 }) {
+                        float q = cheia ? d - s : d, v = cheia ? s : -s;
+                        g.DrawLines(pena, new PointF[] { new PointF(cx + sx * (q + v), cy + sy * q), new PointF(cx + sx * q, cy + sy * q), new PointF(cx + sx * q, cy + sy * (q + v)) });
+                    }
                 } else if (Tipo == 3) {
                     float d = 4.3f * k;
                     g.DrawLine(pena, cx - d, cy - d, cx + d, cy + d); g.DrawLine(pena, cx - d, cy + d, cx + d, cy - d);
@@ -428,6 +522,20 @@ $btnFechar.Add_Click({
 })
 $btnFechar.Handle | Out-Null
 
+# O botão de tela cheia. O clique só marca o pedido; quem entra e sai é o laço (Update-TelaCheia).
+$script:Moldura = Get-TelaNaMoldura $SkinDir
+$script:Cheia = $null; $script:PediuCheia = $false
+$btnCheia = New-Object InForma.BotaoBarra
+$btnCheia.Tipo = 6
+$btnCheia.Text = 'Tela cheia'
+$btnCheia.Rotular('Tela cheia')
+$btnCheia.Add_Click({
+    if (-not $script:Cheia -and (Test-IniciandoAparelho)) { $btnCheia.Rotular('O aparelho ainda está iniciando. Tente de novo daqui a pouco.'); $btnCheia.Piscar($false); return }
+    if ($script:Passeio) { return }              # os balões apontam para os botões, que em tela cheia somem
+    $script:PediuCheia = $true
+})
+$btnCheia.Handle | Out-Null
+
 # O botão de câmera: copia o print do aparelho para a área de transferência. Uma tela a cada clique; o resultado aparece no próprio botão.
 $script:DicaPrint = 'Copiar um print da tela para a área de transferência'
 $btnPrint = New-Object InForma.BotaoBarra
@@ -477,6 +585,7 @@ $btnTela.Add_Click({
         if (-not $script:Lista) {
             . "$PSScriptRoot\resolucao-janela.ps1"
             $script:Lista = New-Object InForma.ListaDeTelas
+            if (Test-PainelAcompanhaTela $script:Aparelho) { $script:Lista.Avisar('Texto nítido ao reabrir o emulador.') }
             $script:Lista.Add_Escolhida({ $script:TelaPedida = $script:Telas[$script:Lista.Indice] })
         }
         $nomes = [string[]]@($script:Telas | ForEach-Object { $_.Nome })
@@ -548,6 +657,67 @@ function Set-JanelaNaTela($Janela, [double]$Esc, $Area = $null) {
     $y = [Math]::Max($Area.Top + $topo, [Math]::Min($rm.T, $Area.Bottom - $h - $margem))
     if ($x -ne $rm.L -or $y -ne $rm.T) { [void][InForma.Janelas]::SetWindowPos($Janela, [IntPtr]::Zero, $x, $y, 0, 0, 0x0015) }              # NOSIZE | NOZORDER | NOACTIVATE
     Write-Log "janela ajustada ao monitor: ${w}x$h (escala $([Math]::Round($r, 2))) em $x,$y; área $($Area.Width)x$($Area.Height)"
+}
+
+# ---------------------------------------------------------------- A tela cheia
+function ConvertTo-Ret($R) { @{ L = $R.L; T = $R.T; R = $R.R; B = $R.B } }
+function Get-MargensAgora($Janela, $Rm) { Get-MargensDaTela $script:Moldura $Rm $(if (-not $script:Moldura) { ConvertTo-Ret ([InForma.Janelas]::DentroReal($Janela)) }) }
+
+# Põe a janela no tamanho e no lugar da tela cheia. É chamada ao entrar e quando o aparelho gira, e de novo 0,8 s depois de cada pedido, para
+# conferir: o emulador leva uns 0,6 s para redesenhar o aparelho e acertar a proporção da janela.
+function Set-JanelaCheia($Janela) {
+    $rm = ConvertTo-Ret ([InForma.Janelas]::RetanguloReal($Janela)); $c = $script:Cheia; $marg = Get-MargensAgora $Janela $rm
+    $j = Get-JanelaCheia $rm $marg $c.Real
+    $d = ConvertTo-Ret ([InForma.Janelas]::Desenho($Janela)); $modo = 0x0014                          # NOZORDER | NOACTIVATE
+    $passo = Get-PassoDaTelaCheia $rm $j $marg $(if ($d.R -gt $d.L) { $d }) $c.Vezes
+    if ($passo -eq 'pronta') { $j = Get-JanelaCheia $rm $marg $c.Real $false; $modo = 0x0015 }       # só centra: NOSIZE
+    else {
+        if ($passo -eq 'insistir') { $j.R -= 16; $j.B -= [int](16 * ($j.B - $j.T) / ($j.R - $j.L)) }  # a conferência seguinte volta ao tamanho certo
+        $c.Vezes++; $script:AjustarEm = (Get-Date).AddMilliseconds(800)
+    }
+    if ($modo -eq 0x0014 -or $j.L -ne $rm.L -or $j.T -ne $rm.T) { [InForma.Janelas]::MoverReal($Janela, [IntPtr]::Zero, $j.L, $j.T, $j.R, $j.B, $modo) }
+}
+
+function Enter-TelaCheia($Janela) {
+    $m = [System.Windows.Forms.Screen]::FromHandle($Janela).Bounds
+    # Criada antes de ir para o monitor: se já nasce num com outra escala, o Windows não converte a medida e ela não o cobre inteiro.
+    $fundo = New-Object InForma.FundoPreto; [void]$fundo.Handle; $fundo.SetBounds($m.X, $m.Y, $m.Width, $m.Height); $fundo.Show()
+    # Os botões ficam uns segundos à vista, para a pessoa ver onde está o de sair.
+    # Antes e Real em pixels de verdade, para a janela do emulador; Monitor nas nossas coordenadas, para os botões e o mouse.
+    $script:Cheia = @{ Antes = (ConvertTo-Ret ([InForma.Janelas]::RetanguloReal($Janela))); Real = (ConvertTo-Ret ([InForma.Janelas]::MonitorReal($Janela))); Monitor = @{ L = $m.Left; T = $m.Top; R = $m.Right; B = $m.Bottom }; Fundo = $fundo; Vezes = 0; Atras = $null; Ate = (Get-Date).AddSeconds(4) }
+    $btnCheia.DefinirCheia($true); $btnCheia.Rotular("Sair da tela cheia`nPara ver estes botões, leve o mouse ao topo da tela")
+    Set-JanelaCheia $Janela
+    [void][InForma.Janelas]::SetForegroundWindow($Janela)
+    Write-Log "tela cheia: entrou, monitor $($m.Width)x$($m.Height)"
+}
+
+function Exit-TelaCheia($Janela) {
+    $c = $script:Cheia; $script:Cheia = $null
+    try {
+        $rm = [InForma.Janelas]::RetanguloReal($Janela); $v = Get-JanelaDeVolta $c.Antes (($rm.B - $rm.T) -gt ($rm.R - $rm.L))
+        [InForma.Janelas]::TirarRecorte($Janela)             # o emulador refaz o dele (o contorno da moldura) com a mudança de tamanho
+        [InForma.Janelas]::MoverReal($Janela, [IntPtr](-2), $v.L, $v.T, $v.R, $v.B, 0x0010)       # NOTOPMOST; NOACTIVATE
+        $script:AjustarEm = (Get-Date).AddMilliseconds(800)
+    } finally { $c.Fundo.Dispose(); $btnCheia.DefinirCheia($false); $btnCheia.Rotular('Tela cheia') }
+    Write-Log 'tela cheia: saiu'
+}
+
+# Chamado a cada volta do laço com a janela do emulador visível. Entra e sai quando pedido e, em tela cheia, mantém o recorte e a pilha: na frente
+# de tudo enquanto o emulador está em uso ou a pessoa trabalha no outro monitor, e atrás do programa que ela abrir neste (Alt+Tab, menu Iniciar).
+function Update-TelaCheia($Janela) {
+    if ($script:PediuCheia) {
+        $script:PediuCheia = $false
+        if ($script:Cheia) { Exit-TelaCheia $Janela } else { Enter-TelaCheia $Janela }
+    }
+    if (-not $script:Cheia) { return }
+    $c = $script:Cheia; $rm = ConvertTo-Ret ([InForma.Janelas]::RetanguloReal($Janela)); $r = Get-RecorteDaTela $rm (Get-MargensAgora $Janela $rm)
+    [InForma.Janelas]::Recortar($Janela, $r.L, $r.T, $r.R, $r.B)
+    if (-not $c.Fundo.Visible) { $c.Fundo.Show(); $c.Atras = $null }
+    $atras = [InForma.Janelas]::OutroPrograma($Janela, [int[]](@($procs | ForEach-Object { $_.Id }) + $PID))
+    if ($atras -ne $c.Atras -or -not [InForma.Janelas]::NaFrenteDe($Janela, $c.Fundo.Handle)) { [InForma.Janelas]::Empilhar($Janela, $c.Fundo, $atras); $c.Atras = $atras }
+    # com a lista aberta ou uma troca de resolução andando, eles ficam até a pessoa ver o resultado no botão
+    if (($script:Lista -and $script:Lista.Visible) -or $script:TelaPedida -or $script:Troca) { $c.Ate = (Get-Date).AddSeconds(2) }
+    $c.Ate = Get-LimiteDosBotoes $c.Ate (Get-Date) ([System.Windows.Forms.Cursor]::Position) $c.Monitor ([int](2 * $btnCheia.Lado))
 }
 
 # ---------------------------------------------------------------- O passeio pelos botões
@@ -625,6 +795,7 @@ function Update-Passeio($Principal, $Rm, [double]$K) {
         $script:ProximoSinal = (Get-Date).AddSeconds(1)
         if (-not (Test-Path -LiteralPath (Get-ArquivoDoSinal $P))) { return }
         if (Test-IniciandoAparelho) { return }
+        if ($script:Cheia) { $script:PediuCheia = $true; return }        # sai da tela cheia, e o passeio começa numa volta seguinte
         Start-Passeio
         if (-not $script:Passeio) { return }
     }
@@ -652,7 +823,7 @@ function Update-Passeio($Principal, $Rm, [double]$K) {
     if (-not $script:Anel.Visible) { $script:Anel.Show() }
     if (-not $script:Balao.Visible) { $script:Balao.Show() }
     # Ordem na pilha: balão, anel e só então os botões (a cada chamada a janela vai para logo acima da principal, então o primeiro fica no topo).
-    foreach ($z in @($script:Balao, $script:Anel, $btnFechar, $btn, $btnTela, $btnPrint, $btnGirar, $btnCarga)) { if ($z.Visible) { [InForma.Janelas]::ColocarAcima($z.Handle, $Principal) } }
+    foreach ($z in @($script:Balao, $script:Anel, $btnFechar, $btnCheia, $btn, $btnTela, $btnPrint, $btnGirar, $btnCarga)) { if ($z.Visible) { [InForma.Janelas]::ColocarAcima($z.Handle, $Principal) } }
 }
 
 try {
@@ -673,7 +844,8 @@ try {
 
         # o botão: só aparece com a janela principal visível e não minimizada
         if ($principal -eq [IntPtr]::Zero -or [InForma.Janelas]::IsIconic($principal)) {
-            foreach ($bb in @($btn, $btnFechar)) { if ($bb.Visible) { $bb.Hide() } }
+            foreach ($bb in @($btn, $btnFechar, $btnCheia)) { if ($bb.Visible) { $bb.Hide() } }
+            if ($script:Cheia -and $script:Cheia.Fundo.Visible) { $script:Cheia.Fundo.Hide() }
             if ($btnTela.Visible) { $btnTela.Hide() }
             if ($script:Lista -and $script:Lista.Visible) { $script:Lista.Hide() }
             if ($btnPrint.Visible) { $btnPrint.Hide() }
@@ -683,10 +855,12 @@ try {
             Hide-Passeio
             continue
         }
+        try { Update-TelaCheia $principal } catch { Write-LogErro 'tela cheia' $_; if ($script:Cheia) { try { Exit-TelaCheia $principal } catch { } }; $btnCheia.Piscar($false) }
         $rm = [InForma.Janelas]::Retangulo($principal)
 
         # a área clicável do botão do painel: segue a janela (posição e escala) e a orientação do aparelho
-        if ($geo) {
+        if ($script:Cheia) { if ($ov.Visible) { $ov.Hide() } }
+        elseif ($geo) {
             $larg = $rm.R - $rm.L; $alt = $rm.B - $rm.T
             $g = $(if ($larg -gt $alt) { $geo.paisagem } else { $geo.retrato })
             if ($g -and $g.larg -gt 0) {
@@ -699,7 +873,8 @@ try {
         }
         $cap = New-Object InForma.Janelas+RECT
         $k = $btn.Lado / 26.0
-        if ([InForma.Janelas]::BotoesDeTitulo($principal, [ref]$cap) -and $cap.R -gt $cap.L) {
+        if ($script:Cheia) { $ancora = $script:Cheia.Monitor.R - [int](12 * $k); $y = $script:Cheia.Monitor.T + [int](8 * $k) }
+        elseif ([InForma.Janelas]::BotoesDeTitulo($principal, [ref]$cap) -and $cap.R -gt $cap.L) {
             $ancora = $rm.L + $cap.L - [int]($btn.Lado * 0.35)
             $y = $rm.T + $cap.T + [int](($cap.B - $cap.T - $btn.Lado) / 2)
         } else {
@@ -710,9 +885,13 @@ try {
             $y = $rm.T - $btn.Lado - [int](4 * $k)
             if ($y -lt $area.Top) { $y = $rm.T + [int](15 * $k); $ancora = $rm.R - [int](64 * $k) }
         }
-        # da direita para a esquerda: X, engrenagem, resolução, print, girar, carga
+        # da direita para a esquerda: X, tela cheia, engrenagem, resolução, print, girar, carga. Em tela cheia o X sai: quem quer só voltar ao
+        # normal clicaria nele, no canto, e fecharia o emulador.
         $x = $ancora
-        foreach ($bb in @($btnFechar, $btn, $btnTela, $btnPrint, $btnGirar, $btnCarga)) {
+        $escondidos = $(if (-not $script:Cheia) { @() } elseif ($script:Cheia.Ate -gt (Get-Date)) { @($btnFechar) } else { @($btnFechar, $btnCheia, $btn, $btnTela, $btnPrint, $btnGirar, $btnCarga) })
+        foreach ($bb in $escondidos) { if ($bb.Visible) { $bb.Hide() } }
+        foreach ($bb in @($btnFechar, $btnCheia, $btn, $btnTela, $btnPrint, $btnGirar, $btnCarga)) {
+            if ($escondidos -contains $bb) { continue }
             $x -= $bb.Width
             if ($bb.Left -ne $x -or $bb.Top -ne $y) { $bb.SetBounds($x, $y, $bb.Width, $bb.Height) }
             if (-not $bb.Visible) { $bb.Show() }
@@ -724,11 +903,11 @@ try {
         # a orientação de agora é a da janela (mais larga que alta = deitado): o ícone e a dica mostram para onde o botão leva
         $emPe = (($rm.B - $rm.T) -gt ($rm.R - $rm.L))
         # mudou a orientação (por qualquer botão): confere se a janela ainda cabe no monitor, quando o emulador terminar de redimensioná-la
-        if ($null -ne $script:EmPeAnterior -and $emPe -ne $script:EmPeAnterior) { $script:AjustarEm = (Get-Date).AddMilliseconds(800) }
+        if ($null -ne $script:EmPeAnterior -and $emPe -ne $script:EmPeAnterior) { $script:AjustarEm = (Get-Date).AddMilliseconds(800); if ($script:Cheia) { $script:Cheia.Vezes = 0 } }
         $script:EmPeAnterior = $emPe
         if ($script:AjustarEm -and (Get-Date) -gt $script:AjustarEm) {
             $script:AjustarEm = $null
-            try { Set-JanelaNaTela $principal $k } catch { Write-Log "ajuste da janela falhou: $($_.Exception.Message)" 'AVISO' }
+            try { if ($script:Cheia) { Set-JanelaCheia $principal } else { Set-JanelaNaTela $principal $k } } catch { Write-Log "ajuste da janela falhou: $($_.Exception.Message)" 'AVISO' }
             continue
         }
         if ($emPe -ne $script:Vertical -or $script:VerticalDica -ne $emPe) {
@@ -739,9 +918,9 @@ try {
 
         # a cor da moldura por trás de cada botão (o fundo do botão é ela). A cor da moldura tem degradê e muda com a skin, e olhar a
         # janela custa uns milissegundos, então: na primeira volta e depois a cada ~1 s. O ponto é no topo da janela, na coluna do botão.
-        if ($script:Volta % 8 -eq 0) {
+        if ($script:Volta % 8 -eq 0 -and -not $script:Cheia) {
             $larg = $rm.R - $rm.L
-            $todos = @($btnPrint, $btn, $btnTela, $btnGirar, $btnFechar, $btnCarga)
+            $todos = @($btnPrint, $btn, $btnCheia, $btnTela, $btnGirar, $btnFechar, $btnCarga)
             $xs = [int[]]@($todos | ForEach-Object { [Math]::Max(0, [Math]::Min($larg - 1, ($_.Left + [int]($_.Width / 2)) - $rm.L)) })
             $cores = [InForma.Janelas]::CoresDaMoldura($principal, $xs, [int](10 * $k))
             for ($n = 0; $n -lt $todos.Count; $n++) { $todos[$n].Moldura($cores[$n]) }
@@ -751,8 +930,10 @@ try {
 }
 finally {
     if ($script:Passeio) { Stop-Passeio 'Interrompido' }      # o emulador fechou no meio: o passeio segue pendente
+    if ($script:Cheia) { $script:Cheia.Fundo.Dispose() }
     $ov.Dispose()
     $btnFechar.Dispose()
+    $btnCheia.Dispose()
     $btnGirar.Dispose()
     if ($script:Lista) { $script:Lista.Dispose() }
     $btnTela.Dispose()

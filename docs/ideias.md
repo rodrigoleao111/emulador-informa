@@ -95,7 +95,8 @@ Da versão mais nova para a mais antiga. Os detalhes, as decisões e as armadilh
 
 | Ideia | Como ficou | O que falta ou não foi testado |
 |---|---|---|
-| Trocar a resolução sem reiniciar | Um botão na fileira mostra a resolução de agora e abre uma lista com quatro opções por aparelho, todas na proporção da tela dele, para não sobrar borda preta; troca resolução e densidade juntas (em Full HD+, com textos e botões 25% menores, para caber mais) e guarda a escolha. O "Tamanho da exibição" ajustado à mão no Android é preservado. | A apresentação do recurso (`passos.json`), que entra ao preparar a versão. Não foi testado com o EqM Móvel aberto. |
+| Trocar a resolução sem reiniciar | Um botão na fileira mostra a resolução de agora e abre uma lista com quatro opções por aparelho, todas na proporção da tela dele, para não sobrar borda preta; troca resolução e densidade juntas (em Full HD+, com textos e botões 25% menores, para caber mais) e guarda a escolha. No tablet, o texto fica nítido na resolução nova a partir da abertura seguinte. O "Tamanho da exibição" ajustado à mão no Android é preservado. | A apresentação do recurso (`passos.json`), que entra ao preparar a versão. Não foi testado com o EqM Móvel aberto. |
+| Tela cheia | Um botão ao lado do X faz a tela do aparelho ocupar o monitor, na proporção dela e com o resto preto; os botões voltam com o mouse no topo do monitor. | A apresentação do recurso (`passos.json`), que entra ao preparar a versão. PC com um monitor só e PC fraco; quem empurrava o fundo preto para a frente nos testes (há duas defesas; ver o README). |
 | Furo da câmera na tela do celular | O celular passou a usar um nome de dispositivo genérico, para o emulador não ligar o recorte do Pixel 7 depois do boot. Vale também para quem já instalou, na atualização. | |
 
 ### 1.4.5 (29/12/2026)
