@@ -73,6 +73,37 @@ foreach ($par in @(0, 'config'), @(1, 'print'), @(2, 'girar'), @(2, 'girar-em-pe
         Save-Png $bmp "btn-$($par[1])-$estado.png"; $bmp.Dispose(); $b.Dispose()
     }
 }
+# os do botoes.html: tela cheia (entrar e sair), a resolução com cada texto que ela mostra e a lista que ela abre (4x), com o mouse em cada opção
+New-Item -ItemType Directory -Force "$Saida\botoes" | Out-Null
+foreach ($par in @(6, 'cheia', ''), @(6, 'sair', ''), @(5, 'tela-1280', '1280x800'), @(5, 'tela-espera', '...'), @(5, 'tela-1920', '1920x1200')) {
+    foreach ($estado in 'normal', 'sobre', 'ok') {
+        if ($estado -eq 'ok' -and $par[1] -ne 'tela-1920') { continue }
+        $b = New-Object InForma.BotaoBarra
+        $b.Tipo = $par[0]
+        $tb.GetField('k', $bf).SetValue($b, [single]8)
+        $tb.GetField('cheia', $bf).SetValue($b, ($par[1] -eq 'sair'))
+        $tb.GetField('sobre', $bf).SetValue($b, ($estado -eq 'sobre'))
+        if ($estado -eq 'ok') { $tb.GetField('resultado', $bf).SetValue($b, 1) }
+        if ($par[2]) { $b.DefinirTexto($par[2]) }
+        $bmp = New-Object Drawing.Bitmap $(if ($par[2]) { $b.Width } else { $b.Lado }), $b.Lado, ([Drawing.Imaging.PixelFormat]::Format32bppPArgb)
+        if (-not $par[2]) { $b.Size = $bmp.Size }
+        $g = [Drawing.Graphics]::FromImage($bmp); $g.Clear([Drawing.Color]::Transparent)
+        [void]$tb.GetMethod('Pintar', $bf).Invoke($b, @($g)); $g.Dispose()
+        Save-Png $bmp "botoes\$($par[1])-$estado.png"; $bmp.Dispose(); $b.Dispose()
+    }
+}
+. "$repo\scripts\resolucao-logica.ps1"
+. "$repo\scripts\resolucao-janela.ps1"
+$telas = @(Get-TelasDoAparelho $Cfg.Avds[0])
+$lista = New-Object InForma.ListaDeTelas
+$lista.Avisar('Texto nítido ao reabrir o emulador.'); $lista.Escala = 4
+$lista.Definir([string[]]@($telas | ForEach-Object { $_.Nome }), [string[]]@($telas | ForEach-Object { $_.Rotulo }), 1)
+foreach ($i in 1, 2, 3) {
+    [InForma.ListaDeTelas].GetField('sobre', $bf).SetValue($lista, $i)
+    $bmp = New-Object Drawing.Bitmap $lista.Width, $lista.Height
+    $lista.DrawToBitmap($bmp, (New-Object Drawing.Rectangle 0, 0, $bmp.Width, $bmp.Height)); Save-Png $bmp "botoes\lista-$i.png"; $bmp.Dispose()
+}
+$lista.Dispose()
 
 # ------------------------------------------------ painel (2x): uma cópia dos scripts numa pasta temporária, que fotografa a janela em vez de esperar
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('informa-material-' + [guid]::NewGuid().ToString('N').Substring(0, 8))

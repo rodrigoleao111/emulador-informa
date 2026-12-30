@@ -4,7 +4,8 @@
 #
 # Conteúdo: <instalação>\apresentacao\passos.json (a fonte, no repositório, é recursos\apresentacao\passos.json). Cada passo tem
 #   id, desde (a versão em que entrou), tipo ('janela' = tela da apresentação; 'balao' = balão apontando para um alvo), alvo
-#   (só no balão), titulo e texto. A ordem do arquivo é a ordem em que aparecem.
+#   (só no balão), titulo, texto e, se a página mostra um vídeo, video (só na janela): "botoes" = apresentacao\botoes.mp4 e a capa, botoes.jpg.
+#   A ordem do arquivo é a ordem em que aparecem.
 # Estado:   <instalação>\home\apresentacao.json  =>  { "UltimaVersaoVista": "1.3.0", "BaloesPendentes": ["id", ...] }
 #   Uma vez por instalação, não por aparelho: abrir o tablet e depois o celular não repete nada. É gravado quando a apresentação
 #   COMEÇA (e não quando termina): se a pessoa fechar tudo no meio, não vai ser incomodada de novo. Só o passeio pelos botões tem
@@ -25,7 +26,7 @@ $script:VersaoLegada = [version]'1.2.0'
 
 $script:TiposDePasso = @('janela', 'balao')
 # Os alvos que os balões sabem apontar (Barra.ps1). Passo novo com alvo fora desta lista é erro de conteúdo.
-$script:AlvosDaApresentacao = @('btn-carga', 'btn-girar', 'btn-print', 'btn-config', 'btn-fechar', 'moldura-navegacao', 'moldura-painel', 'canto-da-janela', 'janela-emulador')
+$script:AlvosDaApresentacao = @('btn-carga', 'btn-girar', 'btn-print', 'btn-tela', 'btn-config', 'btn-cheia', 'btn-fechar', 'moldura-navegacao', 'moldura-painel', 'canto-da-janela', 'janela-emulador')
 $script:LimiteTitulo = 48
 $script:LimiteTexto = 260
 $script:LimiteItensDoResumo = 7     # linhas do resumo das novidades
@@ -42,7 +43,7 @@ function ConvertTo-VersaoSegura($Texto) {
 }
 
 # Lê os passos. Devolve $null se o arquivo não existe ou não é um JSON válido; uma lista (talvez vazia) caso contrário.
-# Cada passo: @{ Indice; Id; Desde ([version] ou $null se ilegível); Tipo; Alvo; Titulo; Texto }.
+# Cada passo: @{ Indice; Id; Desde ([version] ou $null se ilegível); Tipo; Alvo; Titulo; Texto; Video }.
 function Get-PassosDaApresentacao($P) {
     try {
         $j = [IO.File]::ReadAllText((Get-ArquivoDePassos $P), [Text.Encoding]::UTF8) | ConvertFrom-Json
@@ -52,15 +53,16 @@ function Get-PassosDaApresentacao($P) {
             if ($null -eq $p) { continue }
             [void]$lista.Add(@{
                 Indice = $i++; Id = [string]$p.id; Desde = (ConvertTo-VersaoSegura $p.desde); Tipo = [string]$p.tipo
-                Alvo = [string]$p.alvo; Titulo = [string]$p.titulo; Texto = [string]$p.texto
+                Alvo = [string]$p.alvo; Titulo = [string]$p.titulo; Texto = [string]$p.texto; Video = [string]$p.video
             })
         }
         , @($lista.ToArray())
     } catch { $null }
 }
 
-# Confere o conteúdo e devolve @{ Erros; Avisos }. Erro = o conteúdo não pode ir para o release; aviso = confira.
-function Test-ConteudoDaApresentacao($Passos, [version]$Instalada) {
+# Confere o conteúdo e devolve @{ Erros; Avisos }. Erro = o conteúdo não pode ir para o release; aviso = confira. $Pasta = onde estão os vídeos (vazio
+# = não confere se os arquivos existem).
+function Test-ConteudoDaApresentacao($Passos, [version]$Instalada, [string]$Pasta = '') {
     $erros = New-Object Collections.ArrayList; $avisos = New-Object Collections.ArrayList
     if ($null -eq $Passos) { [void]$erros.Add('passos.json ausente ou ilegível'); return @{ Erros = @($erros); Avisos = @() } }
     if (@($Passos).Count -eq 0) { [void]$erros.Add('passos.json não tem nenhum passo') }
@@ -79,6 +81,11 @@ function Test-ConteudoDaApresentacao($Passos, [version]$Instalada) {
             elseif ($script:AlvosDaApresentacao -notcontains $p.Alvo) { [void]$erros.Add("$q`: alvo '$($p.Alvo)' desconhecido (use: $($script:AlvosDaApresentacao -join ', '))") }
         }
         elseif ($p.Alvo) { [void]$erros.Add("$q`: janela não tem alvo") }
+        if ($p.Video) {
+            if ($p.Tipo -ne 'janela') { [void]$erros.Add("$q`: só janela tem vídeo") }
+            if ($p.Video -notmatch '^[a-z0-9]+(-[a-z0-9]+)*$') { [void]$erros.Add("$q`: o vídeo é só o nome, minúsculo e sem extensão") }
+            elseif ($Pasta) { foreach ($ext in 'mp4', 'jpg') { if (-not (Test-Path -LiteralPath (Join-Path $Pasta "$($p.Video).$ext"))) { [void]$erros.Add("$q`: falta o arquivo $($p.Video).$ext") } } }
+        }
         if (-not $p.Titulo.Trim()) { [void]$erros.Add("$q`: falta o título") }
         elseif ($p.Titulo.Length -gt $script:LimiteTitulo) { [void]$erros.Add("$q`: título com $($p.Titulo.Length) caracteres (limite $($script:LimiteTitulo))") }
         if (-not $p.Texto.Trim()) { [void]$erros.Add("$q`: falta o texto") }
@@ -198,7 +205,7 @@ function Set-PasseioConcluido($P) {
 #   Completa:  uma página por passo de janela;
 #   Novidades: um resumo (a lista de tudo que é novo, balões incluídos) e depois uma página por passo de janela;
 #   nos dois, se há balões, uma página final que oferece o passeio pelos botões (a janela devolve 'Passeio' se a pessoa aceitar).
-# Cada página: @{ Tipo = 'resumo'|'passo'|'final'; Id; Titulo; Texto; Itens; Primario; Secundario }. Sem nada a mostrar, Paginas vem vazia.
+# Cada página: @{ Tipo = 'resumo'|'passo'|'final'; Id; Titulo; Texto; Video; Itens; Primario; Secundario }. Sem nada a mostrar, Paginas vem vazia.
 function Get-PaginasDaApresentacao($Plano, [version]$Instalada) {
     $r = @{ Rotulo = $(if ($Plano.Modo -eq 'Completa') { 'Boas-vindas' } else { 'Novidades' }); Paginas = @(); TemPasseio = $false }
     if ($Plano.Modo -ne 'Completa' -and $Plano.Modo -ne 'Novidades') { return $r }
@@ -213,7 +220,7 @@ function Get-PaginasDaApresentacao($Plano, [version]$Instalada) {
         [void]$paginas.Add(@{ Tipo = 'resumo'; Id = 'resumo'; Titulo = "Novidades da versão $Instalada"; Texto = 'Veja o que mudou desde a última vez que você usou o emulador.'; Itens = $itens; Primario = ''; Secundario = '' })
     }
     foreach ($j in @($Plano.Janelas)) {
-        [void]$paginas.Add(@{ Tipo = 'passo'; Id = $j.Id; Titulo = $j.Titulo; Texto = $j.Texto; Itens = @(); Primario = ''; Secundario = '' })
+        [void]$paginas.Add(@{ Tipo = 'passo'; Id = $j.Id; Titulo = $j.Titulo; Texto = $j.Texto; Video = $j.Video; Itens = @(); Primario = ''; Secundario = '' })
     }
     if ($r.TemPasseio) {
         $novo = ($Plano.Modo -eq 'Novidades')

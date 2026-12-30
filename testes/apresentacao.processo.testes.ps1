@@ -56,7 +56,7 @@ function Espera($Atual, $Esperado, [string]$O = 'valor') {
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("informa-teste-processo-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $script:Conta = 0; $script:Vivos = New-Object Collections.ArrayList
 $psExe = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
-$versao = '1.4.5'
+$versao = $Cfg.Versao
 
 # Uma instalação de mentira: o passos.json real (ou um próprio), os ícones e uma home vazia.
 function Nova-Instalacao([string]$PassosJson = '') {
@@ -67,8 +67,9 @@ function Nova-Instalacao([string]$PassosJson = '') {
     else { Copy-Item "$repo\recursos\apresentacao\passos.json" (Join-Path $raiz 'apresentacao\passos.json') }
     Get-Pastas $raiz
 }
-function Inicia($P) {
-    $proc = Start-Process -FilePath $psExe -WindowStyle Hidden -PassThru -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$repo\scripts\Apresentacao.ps1`"", '-Raiz', "`"$($P.Raiz)`"", '-Versao', $versao)
+# $Como = a versão instalada; sem ela, a do pacote.
+function Inicia($P, [string]$Como = $versao) {
+    $proc = Start-Process -FilePath $psExe -WindowStyle Hidden -PassThru -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$repo\scripts\Apresentacao.ps1`"", '-Raiz', "`"$($P.Raiz)`"", '-Versao', $Como)
     [void]$script:Vivos.Add($proc); $proc
 }
 # Espera a janela da apresentação do processo e devolve @{ H; Titulo } (ou $null se não apareceu).
@@ -138,7 +139,7 @@ try {
         Tecla $j $VK_ESCAPE; Espera-Fim $pr
     }
     Caso 'da 1.4.4 para a 1.4.5: resumo e a página do toque; sem balão novo, não há passeio' {
-        $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]'1.4.4') @()); $pr = Inicia $P
+        $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]'1.4.4') @()); $pr = Inicia $P '1.4.5'
         $j = Espera-Janela $pr; if (-not $j) { throw 'a janela não apareceu' }
         Espera $j.Titulo 'Emulador In Forma: Novidades' 'título'
         1..2 | ForEach-Object { Tecla $j $VK_RETURN }
@@ -146,8 +147,17 @@ try {
         Espera (Test-Path (Get-ArquivoDoSinal $P)) $false 'recado'
         Espera (Get-EstadoApresentacao $P).Versao '1.4.5' 'versão gravada'
     }
+    Caso 'da 1.4.5 para a 1.5.0: resumo, as quatro páginas novas e a final; o passeio mostra os botões de resolução e de tela cheia' {
+        $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]'1.4.5') @()); $pr = Inicia $P '1.5.0'
+        $j = Espera-Janela $pr; if (-not $j) { throw 'a janela não apareceu' }
+        Espera $j.Titulo 'Emulador In Forma: Novidades' 'título'
+        1..6 | ForEach-Object { Tecla $j $VK_RETURN }
+        Espera-Fim $pr
+        Espera (Ids-Do-Sinal $P) 'trocar-resolucao,entrar-em-tela-cheia' 'balões do recado'
+        Espera (Get-EstadoApresentacao $P).Versao '1.5.0' 'versão gravada'
+    }
     Caso 'da 1.3.0 para a 1.4.5: resumo, as sete páginas novas e a final; o passeio mostra só o botão de carga' {
-        $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]'1.3.0') @()); $pr = Inicia $P
+        $P = Nova-Instalacao; [void](Save-EstadoApresentacao $P ([version]'1.3.0') @()); $pr = Inicia $P '1.4.5'
         $j = Espera-Janela $pr; if (-not $j) { throw 'a janela não apareceu' }
         Espera $j.Titulo 'Emulador In Forma: Novidades' 'título'
         1..9 | ForEach-Object { Tecla $j $VK_RETURN }

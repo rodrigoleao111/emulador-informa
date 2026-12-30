@@ -298,6 +298,14 @@ try {
         Exige-Erro (Quebra 'Titulo' ('x' * ($script:LimiteTitulo + 1))) 'título com'
         Exige-Erro (Quebra 'Texto' ('x' * ($script:LimiteTexto + 1))) 'texto com'
     }
+    Caso 'vídeo: só em janela, só o nome, e com os dois arquivos na pasta' {
+        Espera @(Quebra 'Video' 'um-video').Count 0 'erros sem a pasta'
+        Exige-Erro (Quebra-Balao 'Video' 'um-video') 'só janela tem vídeo'
+        Exige-Erro (Quebra 'Video' 'video.mp4') 'sem extensão'
+        $l = Passos-Bons; $l[0].Video = 'um-video'; $pv = Join-Path $tmp 'videos'; New-Item -ItemType Directory -Force $pv | Out-Null
+        [IO.File]::WriteAllText("$pv\um-video.mp4", 'x')
+        $e = @((Test-ConteudoDaApresentacao $l $v13 $pv).Erros); Espera $e.Count 1 'erros com a pasta'; Exige-Erro $e 'um-video.jpg'
+    }
     Caso 'quebra de linha dentro do texto' { Exige-Erro (Quebra 'Texto' "linha 1`nlinha 2") 'numa linha só' }
     Caso 'versão sem nenhum passo: só aviso, não erro' {
         $r = Test-ConteudoDaApresentacao (Passos-Bons) ([version]'1.3.1')
@@ -315,7 +323,7 @@ try {
     if ($alvo -gt $versaoPacote) { Write-Host "  aviso  o conteúdo já é da $alvo e o pacote ainda é a $versaoPacote (suba Versao em scripts\config.ps1 antes do release; o build vai exigir)" -ForegroundColor Yellow }
 
     Caso "passos.json de verdade: sem erros para a versão $alvo" {
-        $r = Test-ConteudoDaApresentacao $real $alvo
+        $r = Test-ConteudoDaApresentacao $real $alvo (Join-Path $repo 'recursos\apresentacao')
         if (@($r.Erros).Count) { throw "`n           - " + (@($r.Erros) -join "`n           - ") }
         foreach ($a in $r.Avisos) { Write-Host "         aviso: $a" -ForegroundColor Yellow }
     }

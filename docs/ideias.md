@@ -1,6 +1,6 @@
 # Ideias para o Emulador In Forma
 
-Lista viva de melhorias, levantada em 18/12/2026 (depois da 1.1.0) e atualizada em 29/12/2026 (depois da 1.4.5). Primeiro vêm as ideias abertas, por tema; as prontas ficam na seção [Já feitas](#já-feitas), por versão. Ao começar uma ideia, troque o status e registre a decisão. Ao terminar, mova a linha para "Já feitas", leve o aprendizado para o README e, se sobrou um pedaço por fazer, deixe esse pedaço como uma linha própria entre as abertas.
+Lista viva de melhorias, levantada em 18/12/2026 (depois da 1.1.0) e atualizada em 30/12/2026 (depois da 1.5.0). Primeiro vêm as ideias abertas, por tema; as prontas ficam na seção [Já feitas](#já-feitas), por versão. Ao começar uma ideia, troque o status e registre a decisão. Ao terminar, mova a linha para "Já feitas", leve o aprendizado para o README e, se sobrou um pedaço por fazer, deixe esse pedaço como uma linha própria entre as abertas.
 
 Status das abertas: `ideia` (só levantada), `em andamento`, `pronta (sem release)` (no repositório, ainda não lançada).
 
@@ -91,13 +91,14 @@ Contexto: o servidor MCP em `mcp\` deixa o Claude Code operar o emulador. É fer
 
 Da versão mais nova para a mais antiga. Os detalhes, as decisões e as armadilhas de cada uma estão na seção do recurso no README.
 
-### Pronta, sem release
+### 1.5.0 (30/12/2026)
 
 | Ideia | Como ficou | O que falta ou não foi testado |
 |---|---|---|
-| Trocar a resolução sem reiniciar | Um botão na fileira mostra a resolução de agora e abre uma lista com quatro opções por aparelho, todas na proporção da tela dele, para não sobrar borda preta; troca resolução e densidade juntas (em Full HD+, com textos e botões 25% menores, para caber mais) e guarda a escolha. No tablet, o texto fica nítido na resolução nova a partir da abertura seguinte. O "Tamanho da exibição" ajustado à mão no Android é preservado. | A apresentação do recurso (`passos.json`), que entra ao preparar a versão. Não foi testado com o EqM Móvel aberto. |
-| Tela cheia | Um botão ao lado do X faz o aparelho ocupar o monitor, com a moldura e os botões dela, e o resto preto; os botões da fileira voltam com o mouse no topo do monitor. | A apresentação do recurso (`passos.json`), que entra ao preparar a versão. PC com um monitor só e PC fraco. |
+| Trocar a resolução sem reiniciar | Um botão na fileira mostra a resolução de agora e abre uma lista com quatro opções por aparelho, todas na proporção da tela dele, para não sobrar borda preta; troca resolução e densidade juntas (em Full HD+, com textos e botões 25% menores, para caber mais) e guarda a escolha. No tablet, o texto fica nítido na resolução nova a partir da abertura seguinte. O "Tamanho da exibição" ajustado à mão no Android é preservado. | Não foi testado com o EqM Móvel aberto. |
+| Tela cheia | Um botão ao lado do X faz o aparelho ocupar o monitor, com a moldura e os botões dela, e o resto preto; os botões da fileira voltam com o mouse no topo do monitor. | PC com um monitor só e PC fraco. |
 | Furo da câmera na tela do celular | O celular passou a usar um nome de dispositivo genérico, para o emulador não ligar o recorte do Pixel 7 depois do boot. Vale também para quem já instalou, na atualização. | |
+| Vídeo dentro da apresentação | Uma página das novidades mostra a imagem do vídeo dos dois botões novos, e o clique o toca ali mesmo, sem internet. O mesmo vídeo está no site. | Tocar num PC fraco e no Windows "N" (lá abre o do site; simulado com arquivo estragado). Os vídeos anteriores do site ainda mostram a fileira sem os dois botões. |
 
 ### 1.4.5 (29/12/2026)
 

@@ -228,6 +228,47 @@ try {
         Espera $script:V.a 1 'página depois do clique em Próximo'; Espera $r.Resultado 'Pulada' 'resultado do clique em Pular'
     }
 
+    Write-Host "`nO vídeo de uma página" -ForegroundColor Cyan
+    # $PastaDoVideo vazia = a de verdade. Start-Process é trocado para o teste não abrir o navegador.
+    $script:Abriu = @()
+    function Start-Process([string]$Endereco) { $script:Abriu += $Endereco }
+    function Plano-ComVideo { $c = Plano-Sintetico @((Passo 'a' 'janela' 'Um' 'Texto.' 0), (Passo 'b' 'janela' 'Dois' ('Texto ao lado da imagem. ' * 5) 1)); $c.Plano.Janelas[1].Video = 'botoes'; $c }
+    function Roda-Video([hashtable]$Video, [string]$Pasta = '') {
+        $script:V = @{}; $script:Abriu = @(); $script:PastaDoVideo = $Pasta; $script:OpVideo = $Video
+        $r = Roda (Plano-ComVideo) {
+            param($f, $ap)
+            Tecla $f 'Right'; if ($script:PastaDoVideo) { $ap.PastaDosVideos = $script:PastaDoVideo }
+            $ap.OpcoesDoVideo = $script:OpVideo; Clica $ap.Miniatura; $script:V.pagina = $ap.Atual; $script:V.fim = $script:Vd.Resultado; $script:V.livre = -not $ap.NoVideo
+        }
+    }
+    Caso 'a imagem só aparece na página que tem vídeo, ao lado do texto, em qualquer zoom' {
+        foreach ($esc in 1.0, 1.5, 2.0) {
+            $script:V = @{}
+            [void](Roda (Plano-ComVideo) { param($f, $ap) $script:V.a = $ap.Miniatura.Visible; Tecla $f 'Right'; $script:V.b = $ap.Miniatura.Visible; $script:V.m = $ap.Miniatura.Bounds; $script:V.t = $ap.Corpo.Bounds; $script:V.p = $ap.Pontos.Bounds; $script:V.i = $ap.Miniatura.Image.Size; Tecla $f 'Left'; $script:V.c = $ap.Miniatura.Visible; $script:V.l = $ap.Corpo.Width / $ap.K } $esc)
+            Espera "$($script:V.a)|$($script:V.b)|$($script:V.c)" 'False|True|False' "à vista (zoom $esc)"
+            if ($script:V.m.IntersectsWith($script:V.t) -or $script:V.m.IntersectsWith($script:V.p)) { throw "a imagem cobre o texto ou os pontinhos no zoom $esc" }
+            Espera $script:V.i $script:V.m.Size 'tamanho da imagem'; Espera ([int]$script:V.l) 496 'largura do texto de volta'
+        }
+    }
+    Caso 'o vídeo de verdade toca, com som, e a janela dele se fecha no fim, na mesma página' {
+        Roda-Video @{ Mudo = $true; De = 36; AoMostrar = { param($vd) $script:V.med = "$($vd.Midia.NaturalVideoWidth)x$($vd.Midia.NaturalVideoHeight)"; $script:V.som = $vd.Midia.HasAudio; $script:V.dur = [int]$vd.Midia.NaturalDuration.TimeSpan.TotalSeconds } }
+        Espera "$($script:V.fim)|$($script:V.med)|$($script:V.som)|$($script:V.dur)|$($script:V.pagina)|$($script:V.livre)" 'Terminou|1280x720|True|38|1|True' 'vídeo'
+        Espera $script:Abriu.Count 0 'navegador'
+    }
+    Caso 'o clique pausa e continua; fechar no meio volta para a apresentação' {
+        Roda-Video @{ Mudo = $true; AoMostrar = { param($vd) Switch-PausaDoVideo; $script:V.p1 = "$($vd.Pausado),$($vd.Simbolo.Visibility)"; Switch-PausaDoVideo; $script:V.p2 = "$($vd.Pausado),$($vd.Simbolo.Visibility)"; $vd.Janela.Close() } }
+        Espera "$($script:V.p1)|$($script:V.p2)|$($script:V.fim)|$($script:V.pagina)" 'True,Visible|False,Collapsed|Fechado|1' 'pausa'; Espera $script:Abriu.Count 0 'navegador'
+    }
+    Caso 'vídeo que não toca (arquivo ausente ou estragado): abre o do site' {
+        $pv = Join-Path $tmp 'video-ruim'; New-Item -ItemType Directory -Force $pv | Out-Null
+        foreach ($caso in 'ausente', 'estragado') {
+            if ($caso -eq 'estragado') { [IO.File]::WriteAllBytes("$pv\botoes.mp4", (New-Object byte[] 5000)) }
+            Roda-Video @{ Mudo = $true } $pv
+            Espera ($script:Abriu -join ',') "$($Cfg.SiteUrl)/videos/botoes.mp4" "endereço ($caso)"; Espera $script:V.livre $true 'a imagem continua clicável'
+        }
+    }
+    Remove-Item Function:\Start-Process
+
     Write-Host "`nSem nada a mostrar" -ForegroundColor Cyan
     Caso 'plano Nenhuma: nenhuma janela, resultado Nenhuma' {
         $P = Nova-Pasta; [void](Save-EstadoApresentacao $P $inst @())

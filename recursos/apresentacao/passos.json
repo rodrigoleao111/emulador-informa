@@ -30,6 +30,35 @@
       "texto": "O mouse faz o papel do dedo, com o aparelho deitado ou em pé. Para rolar a tela, segure o botão e arraste. O pacote confere a medida da tela a cada abertura. Se um dia o toque sair do lugar, feche o aparelho e abra-o pelo painel com o boot completo."
     },
     {
+      "id": "video-resolucao-e-tela-cheia",
+      "desde": "1.5.0",
+      "tipo": "janela",
+      "video": "botoes",
+      "titulo": "Resolução e tela cheia em vídeo",
+      "texto": "Dois botões acima da janela do emulador mudam o tamanho da tela. Clique na imagem para ver como usar. São 38 segundos, com música e sem narração."
+    },
+    {
+      "id": "resolucao-da-tela",
+      "desde": "1.5.0",
+      "tipo": "janela",
+      "titulo": "Escolha a resolução da tela",
+      "texto": "O botão que mostra a resolução, como 1280x800, abre a lista das outras. Nas maiores cabe mais conteúdo, com letras menores. Cada aparelho guarda a sua escolha. No tablet, feche e abra o emulador depois de trocar, para o texto ficar mais nítido."
+    },
+    {
+      "id": "aparelho-em-tela-cheia",
+      "desde": "1.5.0",
+      "tipo": "janela",
+      "titulo": "Aparelho em tela cheia",
+      "texto": "O botão ao lado do X faz o aparelho ocupar o monitor inteiro, com a moldura e os botões dela. Os botões de cima somem em alguns segundos: leve o mouse ao topo para vê-los. Para sair, clique no mesmo botão."
+    },
+    {
+      "id": "celular-sem-recorte",
+      "desde": "1.5.0",
+      "tipo": "janela",
+      "titulo": "Celular com a tela inteira livre",
+      "texto": "A tela do celular aparece inteira, sem o furo da câmera por cima dos apps."
+    },
+    {
       "id": "tela-inicial-limpa",
       "desde": "1.4.1",
       "tipo": "janela",
@@ -96,12 +125,28 @@
       "texto": "Copia a tela do aparelho para a área de transferência. Depois é só colar com Ctrl+V no e-mail, no Teams ou no Word."
     },
     {
+      "id": "trocar-resolucao",
+      "desde": "1.5.0",
+      "tipo": "balao",
+      "alvo": "btn-tela",
+      "titulo": "Botão de resolução",
+      "texto": "Mostra a resolução do aparelho. Clique para escolher outra: quanto maior, mais conteúdo cabe na tela. O app aberto pode recarregar."
+    },
+    {
       "id": "configuracoes-do-emulador",
       "desde": "1.3.0",
       "tipo": "balao",
       "alvo": "btn-config",
       "titulo": "Configurações do emulador",
       "texto": "A engrenagem abre os controles avançados do emulador, como localização, bateria e rede."
+    },
+    {
+      "id": "entrar-em-tela-cheia",
+      "desde": "1.5.0",
+      "tipo": "balao",
+      "alvo": "btn-cheia",
+      "titulo": "Botão de tela cheia",
+      "texto": "O aparelho ocupa o monitor inteiro. Lá, leve o mouse ao topo da tela para ver os botões e clique neste mesmo botão para sair."
     },
     {
       "id": "fechar-o-emulador",

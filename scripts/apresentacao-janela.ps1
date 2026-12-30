@@ -9,22 +9,28 @@
 #                  'Fechada'   fechou pelo X;
 #                  'Nenhuma'   o plano não tem janela (nada foi mostrado).
 #
+# Página com vídeo (campo "video" do passo): a imagem dele fica ao lado do texto, e o clique abre o player (apresentacao-video.ps1).
+#
 # Teclado: Enter, seta para a direita e Espaço avançam (na última página, fazem a ação principal); seta para a esquerda e Backspace
 # voltam; Esc pula. Os botões não pegam o foco, para que o teclado fique sempre com a janela e uma tecla nunca aja duas vezes.
 #
 # Opções (só para teste): Escala (simula o zoom do Windows: 1.25, 1.5...), CapturarEm (pasta: salva uma imagem por página, confere se
-# algum texto não cabe e fecha sozinha) e AoMostrar (bloco chamado com a janela já na tela, para dirigir o teclado e os botões).
+# algum texto não cabe e fecha sozinha), Video (opções do player) e AoMostrar (bloco chamado com a janela já na tela, para dirigir o teclado e os botões).
 #
 # Os eventos dos controles rodam fora desta função e não enxergam as variáveis locais: o estado fica em $script:Ap e a lógica em
 # funções do arquivo.
 
 . "$PSScriptRoot\ui.ps1"
 . "$PSScriptRoot\apresentacao-logica.ps1"
+. "$PSScriptRoot\apresentacao-video.ps1"
 
 $script:ApFonteTitulo = New-Object Drawing.Font 'Segoe UI Semibold', 16
 $script:ApFonteGlifo = New-Object Drawing.Font 'Segoe MDL2 Assets', 24
 # Ícone de cada página (Segoe MDL2 Assets, que já vem no Windows 10 e 11). Passo sem ícone próprio usa o de informação.
-$script:ApGlifos = @{ 'resumo' = 0xE946; 'abrir-e-fechar' = 0xE7E8; 'android-em-portugues' = 0xE774; 'carga-no-eqm-movel' = 0xE838; 'teclado-do-pc' = 0xE765; 'videos-de-apresentacao' = 0xE714; 'passeio' = 0xE73E }
+$script:ApGlifos = @{ 'resumo' = 0xE946; 'abrir-e-fechar' = 0xE7E8; 'android-em-portugues' = 0xE774; 'carga-no-eqm-movel' = 0xE838; 'teclado-do-pc' = 0xE765; 'videos-de-apresentacao' = 0xE714; 'passeio' = 0xE73E
+    'video-resolucao-e-tela-cheia' = 0xE714; 'resolucao-da-tela' = 0xE7F4; 'aparelho-em-tela-cheia' = 0xE740; 'celular-sem-recorte' = 0xE8EA }
+# A imagem do vídeo na página (a 96 DPI) e o espaço entre ela e o texto. O texto ocupa o que sobra dos 496 px.
+$script:ApVideo = @{ L = 224; A = 126; Vao = 18 }
 $script:ApCorTexto = [Drawing.Color]::FromArgb(52, 64, 84)
 
 function Set-NaoSelecionavel($Controle) {
@@ -69,12 +75,14 @@ function Get-TextoDoCorpo($Pagina) {
 
 # A altura da caixa de texto é a do MAIOR texto de todas as páginas (a janela não muda de tamanho de uma página para outra), com uma
 # linha de folga para o caso de o Windows quebrar as linhas de outro jeito (zoom, fonte). Mede a 96 DPI, que é a medida sem escala.
-function Get-AlturaDoCorpo($Paginas, [Drawing.Font]$Fonte, [int]$Largura) {
+function Get-LarguraDoCorpo($Pagina) { if ($Pagina.Video) { 496 - $script:ApVideo.L - $script:ApVideo.Vao } else { 496 } }
+function Get-AlturaDoCorpo($Paginas, [Drawing.Font]$Fonte) {
     $bmp = New-Object Drawing.Bitmap 8, 8; $g = [Drawing.Graphics]::FromImage($bmp)
     try {
         $maior = 0
         foreach ($pg in $Paginas) {
-            $h = [Windows.Forms.TextRenderer]::MeasureText($g, (Get-TextoDoCorpo $pg), $Fonte, (New-Object Drawing.Size $Largura, 100000), [Windows.Forms.TextFormatFlags]'WordBreak, NoPadding, NoPrefix').Height
+            $h = [Windows.Forms.TextRenderer]::MeasureText($g, (Get-TextoDoCorpo $pg), $Fonte, (New-Object Drawing.Size (Get-LarguraDoCorpo $pg), 100000), [Windows.Forms.TextFormatFlags]'WordBreak, NoPadding, NoPrefix').Height
+            if ($pg.Video) { $h = [Math]::Max($h, $script:ApVideo.A - 14) }      # a folga de baixo já entra na conta
             if ($h -gt $maior) { $maior = $h }
         }
         [int][Math]::Max($maior + 24, 72)
@@ -86,6 +94,41 @@ function Get-LarguraDoBotao([string]$Texto, [double]$K) {
     [int][Math]::Max($w + 44 * $K, 104 * $K)
 }
 
+# A imagem do vídeo no tamanho exato em que aparece, com cantos redondos e o botão de tocar por cima. Sem o .jpg, fica um quadro escuro com o botão.
+function New-MiniaturaDoVideo([string]$Jpg, [int]$L, [int]$A) {
+    $bmp = New-Object Drawing.Bitmap $L, $A; $g = [Drawing.Graphics]::FromImage($bmp); $capa = $null
+    try {
+        $g.Clear([Drawing.Color]::White); $g.SmoothingMode = 'AntiAlias'; $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'
+        $forma = [InForma.Ui]::Round((New-Object Drawing.RectangleF 0, 0, $L, $A), [single]($L / 24))
+        try { $capa = [Drawing.Image]::FromFile($Jpg) } catch { }
+        if ($capa) {
+            $cheia = New-Object Drawing.Bitmap $L, $A; $gc = [Drawing.Graphics]::FromImage($cheia); $gc.InterpolationMode = 'HighQualityBicubic'; $gc.PixelOffsetMode = 'HighQuality'
+            $gc.DrawImage($capa, 0, 0, $L, $A); $gc.Dispose()
+            $pincel = New-Object Drawing.TextureBrush $cheia
+        } else { $pincel = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(0, 59, 114)) }
+        $g.FillPath($pincel, $forma); $pincel.Dispose(); $forma.Dispose()
+        if ($capa) { $cheia.Dispose() }
+        $r = $A * 0.2; $cx = $L / 2.0; $cy = $A / 2.0
+        $azul = New-Object Drawing.SolidBrush $corAzul; $g.FillEllipse($azul, [single]($cx - $r), [single]($cy - $r), [single](2 * $r), [single](2 * $r)); $azul.Dispose()
+        $g.FillPolygon([Drawing.Brushes]::White, [Drawing.PointF[]]@((New-Object Drawing.PointF ($cx - 0.32 * $r), ($cy - 0.48 * $r)), (New-Object Drawing.PointF ($cx - 0.32 * $r), ($cy + 0.48 * $r)), (New-Object Drawing.PointF ($cx + 0.54 * $r), $cy)))
+    } finally { if ($capa) { $capa.Dispose() }; $g.Dispose() }
+    $bmp
+}
+
+# O clique na imagem: toca o vídeo da instalação; se ele não tocar neste computador, abre o do site no navegador.
+function Invoke-VideoDaApresentacao {
+    $ap = $script:Ap; $pg = $ap.Paginas[$ap.Atual]
+    if (-not $pg.Video -or $ap.NoVideo) { return }
+    $ap.NoVideo = $true; $ap.Miniatura.Cursor = 'AppStarting'
+    try { $r = Show-VideoDaApresentacao (Join-Path $ap.PastaDosVideos "$($pg.Video).mp4") $pg.Titulo $ap.Form (@{ Icone = $ap.Icone } + $ap.OpcoesDoVideo) }
+    finally { $ap.NoVideo = $false; $ap.Miniatura.Cursor = 'Hand' }
+    Write-Log "apresentação: vídeo $($pg.Video) resultado=$r"
+    if ($r -ne 'Falhou') { return }
+    $url = "$($Cfg.SiteUrl)/videos/$($pg.Video).mp4"
+    try { $ap.Form.TopMost = $false; Start-Process $url }         # senão o navegador abriria atrás desta janela
+    catch { Write-LogErro 'abrir o vídeo no navegador' $_; [void][Windows.Forms.MessageBox]::Show($ap.Form, "Não consegui abrir o vídeo. Ele está em:`n$url", 'Emulador In Forma', 'OK', 'Warning') }
+}
+
 # Mostra a página $i: textos, ícone, pontinhos e quais botões aparecem (e onde).
 function Set-PaginaDaApresentacao([int]$I) {
     $ap = $script:Ap; $k = $ap.K
@@ -95,6 +138,12 @@ function Set-PaginaDaApresentacao([int]$I) {
     $ap.Rotulo.Text = "$($ap.NomeRotulo)  ·  $($I + 1) de $total"
     $ap.Titulo.Text = $pg.Titulo
     $ap.Corpo.Text = Get-TextoDoCorpo $pg
+    $ap.Corpo.SetBounds([int]((28 + 496 - (Get-LarguraDoCorpo $pg)) * $k), $ap.Corpo.Top, [int]((Get-LarguraDoCorpo $pg) * $k), $ap.Corpo.Height)
+    if ($pg.Video) {
+        if ($ap.Miniatura.Image) { $ap.Miniatura.Image.Dispose() }
+        $ap.Miniatura.Image = New-MiniaturaDoVideo (Join-Path $ap.PastaDosVideos "$($pg.Video).jpg") $ap.Miniatura.Width $ap.Miniatura.Height
+    }
+    $ap.Miniatura.Visible = [bool]$pg.Video
     # Ícone: a primeira página da apresentação completa mostra o ícone do tablet; as outras, um símbolo.
     if ($pg.Id -eq 'boas-vindas' -and $ap.ImagemTablet) { $ap.Figura.Image = $ap.ImagemTablet; $ap.Figura.Visible = $true; $ap.Glifo.Visible = $false }
     else {
@@ -143,7 +192,8 @@ function Show-JanelaDaApresentacao($P, $Plano, [version]$Instalada, [hashtable]$
     $k = 1.0
     if ($Opcoes.Escala) { $k = [double]$Opcoes.Escala }
     else { $g = [Drawing.Graphics]::FromHwnd([IntPtr]::Zero); $k = $g.DpiX / 96.0; $g.Dispose() }
-    $ap = @{ Paginas = @($conj.Paginas); NomeRotulo = $conj.Rotulo; Atual = 0; Resultado = 'Fechada'; Ultima = 0; Terminou = $false; K = $(if ($k -gt 1.01) { $k } else { 1.0 }); FonteBotao = $fonteBotao }
+    $ap = @{ Paginas = @($conj.Paginas); NomeRotulo = $conj.Rotulo; Atual = 0; Resultado = 'Fechada'; Ultima = 0; Terminou = $false; K = $(if ($k -gt 1.01) { $k } else { 1.0 }); FonteBotao = $fonteBotao
+        PastaDosVideos = (Join-Path $P.Raiz 'apresentacao'); NoVideo = $false; Icone = (Join-Path $P.Raiz 'icones\tablet.ico'); OpcoesDoVideo = $(if ($Opcoes.Video) { $Opcoes.Video } else { @{} }) }
     $script:Ap = $ap
 
     $f = New-Object Windows.Forms.Form
@@ -154,7 +204,7 @@ function Show-JanelaDaApresentacao($P, $Plano, [version]$Instalada, [hashtable]$
     $f.TopMost = $true; $f.ShowInTaskbar = $false
     # Layout vertical (a 96 DPI, antes da escala): o cartão tem o emblema e o título em cima, a caixa de texto (da altura do maior
     # texto), os pontinhos embaixo, e o rodapé com os botões logo abaixo do cartão.
-    $altCorpo = Get-AlturaDoCorpo $ap.Paginas $fonte 496
+    $altCorpo = Get-AlturaDoCorpo $ap.Paginas $fonte
     $yPontos = 114 + $altCorpo + 6
     $altCartao = $yPontos + 16 + 16
     $yRodape = 24 + $altCartao + 16
@@ -177,7 +227,10 @@ function Show-JanelaDaApresentacao($P, $Plano, [version]$Instalada, [hashtable]$
     $corpo = New-Rotulo '' $fonte $script:ApCorTexto 28 114 496 $altCorpo 'TopLeft'
     $pontos = New-Object InForma.PageDots
     $pontos.BackColor = [Drawing.Color]::White; $pontos.SetBounds(0, $yPontos, 552, 16)
-    $card.Controls.AddRange(@($emblema, $rotulo, $titulo, $corpo, $pontos))
+    $miniatura = New-Object Windows.Forms.PictureBox
+    $miniatura.SetBounds(28, 114, $script:ApVideo.L, $script:ApVideo.A); $miniatura.BackColor = [Drawing.Color]::White; $miniatura.Cursor = 'Hand'; $miniatura.Visible = $false
+    $miniatura.Add_Click({ Invoke-VideoDaApresentacao })
+    $card.Controls.AddRange(@($emblema, $rotulo, $titulo, $corpo, $miniatura, $pontos))
 
     $pular = New-Rotulo 'Pular' $fontePequena $corCinza 24 ($yRodape + 6) 80 26 'MiddleLeft'
     $pular.Cursor = 'Hand'
@@ -212,7 +265,7 @@ function Show-JanelaDaApresentacao($P, $Plano, [version]$Instalada, [hashtable]$
     $imagemTablet = $null
     try { $imagemTablet = Get-ImagemDoIcone $iconeTablet 48 } catch { }
     $ap.Form = $f; $ap.Rotulo = $rotulo; $ap.Titulo = $titulo; $ap.Corpo = $corpo; $ap.Glifo = $glifo; $ap.Figura = $figura
-    $ap.Pontos = $pontos; $ap.Pular = $pular; $ap.BtnPrim = $btnPrim; $ap.BtnSec = $btnSec; $ap.BtnVoltar = $btnVoltar; $ap.ImagemTablet = $imagemTablet
+    $ap.Pontos = $pontos; $ap.Pular = $pular; $ap.BtnPrim = $btnPrim; $ap.BtnSec = $btnSec; $ap.BtnVoltar = $btnVoltar; $ap.ImagemTablet = $imagemTablet; $ap.Miniatura = $miniatura
 
     if ($Opcoes.Escala) { Set-EscalaDeTeste $f $k } else { Set-EscalaDoFormulario $f }
     # A fonte dos botões mudou de objeto se foi escalada à mão: pega a de agora, para medir a largura certa.
@@ -251,6 +304,7 @@ function Show-JanelaDaApresentacao($P, $Plano, [version]$Instalada, [hashtable]$
     finally {
         if ($ap.Relogio) { $ap.Relogio.Dispose() }
         if ($imagemTablet) { $imagemTablet.Dispose() }
+        if ($miniatura.Image) { $miniatura.Image.Dispose() }
         $f.Dispose()
     }
 }

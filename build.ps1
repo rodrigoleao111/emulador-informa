@@ -19,11 +19,11 @@ foreach ($f in $arquivos) {
 }
 
 # O conteúdo da apresentação (recursos\apresentacao\passos.json) é conferido antes de gerar o instalador. ERRO impede o build: id repetido, alvo
-# de balão que não existe, texto grande demais, ou "desde" MAIOR que a versão do pacote (esse passo nunca apareceria para ninguém). AVISO só avisa:
+# de balão que não existe, texto grande demais, vídeo que não está na pasta, ou "desde" MAIOR que a versão do pacote (esse passo nunca apareceria para ninguém). AVISO só avisa:
 # nenhum passo com "desde" igual à versão do pacote (quem atualizar não verá novidade; certo se a versão não tem novidade visível).
 . "$raiz\scripts\apresentacao-logica.ps1"
 $passosApresentacao = Get-PassosDaApresentacao @{ Raiz = "$raiz\recursos"; Home = "$raiz\recursos" }
-$conferencia = Test-ConteudoDaApresentacao $passosApresentacao ([version]$Cfg.Versao)
+$conferencia = Test-ConteudoDaApresentacao $passosApresentacao ([version]$Cfg.Versao) "$raiz\recursos\apresentacao"
 foreach ($aviso in $conferencia.Avisos) { Write-Warning "apresentacao: $aviso" }
 if ($conferencia.Erros.Count -gt 0) {
     foreach ($erro in $conferencia.Erros) { Write-Host "ERRO na apresentacao: $erro" -ForegroundColor Red }

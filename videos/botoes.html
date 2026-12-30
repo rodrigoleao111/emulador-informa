@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Emulador In Forma: resolução e tela cheia</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .rot { position: absolute; font-weight: 700; font-size: 46px; color: var(--marinho); text-align: center; opacity: 0; }
+      .bt { position: absolute; }
+      #lista { position: absolute; box-shadow: 0 34px 80px rgba(0, 32, 66, 0.42); border-radius: 14px; overflow: hidden; opacity: 0; }
+      #mesa { background: linear-gradient(135deg, #4c8ac2 0%, #2f71ae 55%, #174f86 100%); }
+      #tarefas { position: absolute; left: 0; top: 1008px; width: 1920px; height: 72px; background: #eef3f9; }
+      #tarefas i { position: absolute; top: 18px; width: 36px; height: 36px; border-radius: 9px; background: #b9c9da; }
+      #tarefas .ini { background: none; }
+      #tarefas .ini b { position: absolute; width: 16px; height: 16px; border-radius: 3px; background: #2f7fd0; }
+      #tarefas span { position: absolute; right: 30px; top: 18px; font-weight: 600; font-size: 28px; color: #3b4c5e; }
+      #preto { background: #000; opacity: 0; }
+      .fita { position: absolute; left: 0; width: 1920px; text-align: center; opacity: 0; }
+      .fita span { display: inline-block; background: var(--verde); color: var(--marinho); border-radius: 24px; font-weight: 700; font-size: 44px; line-height: 92px; padding: 0 44px; box-shadow: 0 18px 44px rgba(0, 20, 50, 0.4); }
+      .volta { position: absolute; border: 6px solid var(--verde); border-radius: 26px; opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="38" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="c1" class="clip cena" data-start="4.061" data-duration="14.500" data-track-index="1" data-track-kind="graphics" style="z-index: 3"></section>
+      <section id="c0" class="clip cena" data-start="0.000" data-duration="4.761" data-track-index="0" data-track-kind="graphics" style="z-index: 4"></section>
+      <section id="c2" class="clip cena" data-start="18.080" data-duration="15.724" data-track-index="0" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="33.784" data-duration="4.216" data-track-index="1" data-track-kind="graphics" style="z-index: 10"></section>
+      <div id="mouse" class="clip cena" data-start="0" data-duration="38" data-track-index="8" data-track-kind="graphics" style="z-index: 90"></div>
+      <audio id="som0" class="clip" src="comum/som/trilha-geral.mp3" data-start="0.000" data-duration="38" data-track-index="11" data-volume="1"></audio>
+      <!-- sons -->
+      <audio id="som1" class="clip" src="comum/som/pop.mp3" data-start="2.033" data-duration="0.3" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som2" class="clip" src="comum/som/pop.mp3" data-start="2.333" data-duration="0.3" data-track-index="13" data-volume="0.3"></audio>
+      <audio id="som3" class="clip" src="comum/som/whoosh.mp3" data-start="4.161" data-duration="0.57" data-track-index="12" data-volume="0.28"></audio>
+      <audio id="som4" class="clip" src="comum/som/click.mp3" data-start="6.947" data-duration="0.36" data-track-index="12" data-volume="0.5"></audio>
+      <audio id="som5" class="clip" src="comum/som/click.mp3" data-start="10.376" data-duration="0.36" data-track-index="12" data-volume="0.5"></audio>
+      <audio id="som6" class="clip" src="comum/som/pop.mp3" data-start="11.519" data-duration="0.3" data-track-index="12" data-volume="0.32"></audio>
+      <audio id="som7" class="clip" src="comum/som/whoosh.mp3" data-start="18.026" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="21.233" data-duration="0.36" data-track-index="12" data-volume="0.5"></audio>
+      <audio id="som9" class="clip" src="comum/som/whoosh.mp3" data-start="21.613" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som10" class="clip" src="comum/som/click.mp3" data-start="25.233" data-duration="0.36" data-track-index="12" data-volume="0.5"></audio>
+      <audio id="som11" class="clip" src="comum/som/pop.mp3" data-start="28.804" data-duration="0.3" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som12" class="clip" src="comum/som/click.mp3" data-start="30.947" data-duration="0.36" data-track-index="12" data-volume="0.5"></audio>
+      <audio id="som13" class="clip" src="comum/som/whoosh.mp3" data-start="31.327" data-duration="0.57" data-track-index="12" data-volume="0.26"></audio>
+      <audio id="som14" class="clip" src="comum/som/whoosh.mp3" data-start="33.404" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script>
+      const SONS = []; // [efeito, quando, volume]: viram as marcas <audio> acima (node marcar-sons.mjs botoes.html)
+      const som = (n, em, v) => SONS.push([n, em, v]);
+      const DIR = "botoes/";
+
+      // A fileira de botões, nas medidas do Barra.ps1 (26 de lado, 72 o da resolução, 6 entre eles), encostada em xd pela direita. k = pixels por unidade.
+      const TODOS = ["carga", "girar", "print", "tela", "config", "cheia", "fechar"];
+      const ARQ = { cheia: DIR + "cheia-", sair: DIR + "sair-", tela: DIR + "tela-1280-" };
+      function fileira(pai, id, xd, y, k, nomes = TODOS, arq = ARQ) {
+        const onde = {};
+        cria(pai, `<div id="${id}" class="abs cheio"></div>`);
+        let x = xd;
+        [...nomes].reverse().forEach((n) => {
+          const w = (n === "tela" ? 72 : 26) * k;
+          x -= w;
+          const cx = `left:${x}px;top:${y}px;width:${w}px`, a = arq[n] || `btn-${n}-`;
+          cria(`#${id}`, `<img id="${id}-${n}" class="bt" src="${IMG}${a}normal.png" alt="" style="${cx}">`);
+          if (["tela", "cheia", "sair"].includes(n)) cria(`#${id}`, `<img id="${id}-s-${n}" class="bt" src="${IMG}${a}sobre.png" alt="" style="${cx};opacity:0">`);
+          onde[n] = { x, y, w, h: 26 * k, c: [x + w / 2, y + 13 * k] };
+          x -= 6 * k;
+        });
+        return onde;
+      }
+
+      // ---------------------------------------------------------------- abertura: os dois botões na fileira
+      titulo("#c0", "t0", ["A tela do tamanho", "que você precisa"], 96, 130, 148);
+      gsap.set("#t0 .p", { opacity: 1 });
+      const F0 = fileira("#c0", "f0", 1752, 620, 6);
+      TODOS.forEach((n, i) => tl.fromTo(`#f0-${n}`, { scale: 0 }, { scale: 1, duration: 0.35, ease: "back.out(1.5)" }, b(0.25) + i * 0.07));
+      tl.to("#f0-carga, #f0-girar, #f0-print, #f0-config, #f0-fechar", { opacity: 0.22, duration: 0.25 }, b(0.85));
+      [["tela", "Resolução", 500], ["cheia", "Tela cheia", 400]].forEach(([n, r, l], i) => {
+        const p = F0[n], em = b(0.85) + i * 0.3;
+        cria("#c0", `<div id="r0${i}" class="rot" style="left:${p.c[0] - l / 2}px;top:808px;width:${l}px">${r}</div>`);
+        surge(`#r0${i}`, em + 0.05);
+        som("pop", em, 0.3);
+      });
+      some("#t0, #r00, #r01, #f0-carga, #f0-girar, #f0-print, #f0-config, #f0-cheia, #f0-fechar", b(2) - 0.62);
+
+      // ---------------------------------------------------------------- 1. resolução
+      const A = aparelho("#c1", { id: "ta", telas: [["a", DIR + "apps-1280.jpg"], ["b", DIR + "apps-1920.jpg"]], x: 740, y: 240, w: 1090, barra: false });
+      const K = 1090 / 1320;
+      cria("#ta", `<div id="fa" class="abs" style="left:-740px;top:-240px;width:1920px;height:1080px"></div>`);
+      const FA = fileira("#fa", "f1", 740 + 1090 - 24 * K, 240 - 30 * K, K), bt = FA.tela;
+      tl.to("#f0-tela", { x: bt.c[0] - F0.tela.c[0], y: bt.c[1] - F0.tela.c[1], scale: K / 6, duration: 0.6, ease: "power3.inOut" }, b(2) - 0.55);
+      tl.fromTo("#ta", { y: 980 }, { y: 0, duration: 0.6, ease: "power3.out" }, b(2) - 0.55);
+      fundo("#bfd7ee", b(2) - 0.5);
+      som("whoosh", b(2) - 0.5, 0.28);
+      // o botão ampliado, na coluna do texto: acompanha o da janela
+      const estado = (arq, em) => {
+        const id = `g${arq.replace(/\W/g, "")}`;
+        cria("#c1", `<img id="${id}" class="bt" src="${IMG}${DIR}${arq}.png" alt="" style="left:96px;top:166px;width:332px;opacity:0">`);
+        cria("#f1", `<img id="${id}m" class="bt" src="${IMG}${DIR}${arq}.png" alt="" style="left:${bt.x}px;top:${bt.y}px;width:${bt.w}px;opacity:0">`);
+        tl.set(`#${id}, #${id}m`, { opacity: 1 }, em);
+      };
+      cria("#c1", `<img id="gt" class="bt" src="${IMG}${DIR}tela-1280-normal.png" alt="" style="left:96px;top:166px;width:332px">`);
+      tl.fromTo("#gt", { scale: 0 }, { scale: 1, duration: 0.35, ease: "back.out(1.6)" }, b(2) + 0.15);
+      titulo("#c1", "t1", ["Escolha a", "resolução"], 96, 326, 100);
+      sub("#c1", "u1", "O botão mostra a de agora. O clique abre a lista.", 100, 572, 560);
+      palavras("#t1", b(2) + 0.25, 0.1); surge("#u1", b(2) + 0.8);
+      mouse(bt.c, b(2) + 1.1, 0.95, [1900, 1130]);
+      tl.set("#f1-s-tela", { opacity: 1 }, b(3) - 0.2);
+      clique(b(3)); som("click", b(3), 0.5);
+      // a lista sai do botão, ampliada para dar para ler
+      const LW = 580, e = LW / 232, lx = bt.x + bt.w - LW, ly = bt.y + bt.h + 8;
+      cria("#c1", `<div id="lista" style="${caixa(lx, ly, LW, (880 / 928) * LW)}">${[1, 2, 3].map((i) => `<img id="l${i}" class="cheio" src="${IMG}${DIR}lista-${i}.png" alt="" style="position:absolute;opacity:${i > 1 ? 0 : 1}">`).join("")}</div>`);
+      tl.fromTo("#lista", { opacity: 0, scale: 0.4, transformOrigin: "100% 0%" }, { opacity: 1, scale: 1, duration: 0.35, ease: "power4.out" }, b(3) + 0.05);
+      const linha = (i) => [lx + 330, ly + (51 + 34 * i) * e];
+      mouse(linha(1), b(3) + 0.75, 0.4);
+      mouse(linha(3), b(3.75), 0.7);
+      tl.set("#l2", { opacity: 1 }, b(3.75) + 0.3); tl.set("#l3", { opacity: 1 }, b(3.75) + 0.44);
+      clique(b(4.5)); som("click", b(4.5), 0.5);
+      tl.to("#lista", { opacity: 0, duration: 0.12 }, b(4.5) + 0.06);
+      estado("tela-espera-normal", b(4.5) + 0.08);
+      escondeCursor(b(4.5) + 0.4);
+      tl.to("#ta-b", { opacity: 1, duration: 0.15 }, b(5) - 0.05);
+      estado("tela-1920-ok", b(5));
+      som("pop", b(5), 0.32);
+      estado("tela-1920-normal", b(5.5));
+      some("#t1, #u1", b(5) - 0.2);
+      titulo("#c1", "t2", ["Cabe mais", "na tela"], 96, 326, 100);
+      palavras("#t2", b(5), 0.1);
+      sub("#c1", "u2", "As letras e os botões<br>ficam menores.", 100, 572, 560);
+      surge("#u2", b(5) + 0.6);
+      sub("#c1", "u3", "A escolha fica guardada<br>para a próxima vez.", 100, 700, 560);
+      surge("#u3", b(6.25));
+      tl.to("#gtela1920normal", { scale: 1.08, duration: 0.18, ease: "power2.out" }, b(7)); tl.to("#gtela1920normal", { scale: 1, duration: 0.3, ease: "power2.inOut" }, b(7) + 0.2);
+      tl.to("#c1", { x: -1920, duration: 0.45, ease: "power3.in" }, b(8) - 0.42);
+
+      // ---------------------------------------------------------------- 2. tela cheia: o quadro do vídeo é o monitor (1920x1080), nas medidas reais
+      cria("#c2", `<div id="c2m" class="abs cheio"></div>`);
+      const M = "#c2m";
+      cria(M, `<div id="mesa" class="abs cheio"></div>`);
+      cria(M, `<div id="tarefas"><i class="ini" style="left:740px"><b style="left:0;top:0"></b><b style="left:19px;top:0"></b><b style="left:0;top:19px"></b><b style="left:19px;top:19px"></b></i>${[0, 1, 2, 3, 4].map((i) => `<i style="left:${812 + i * 62}px"></i>`).join("")}<span>10:00</span></div>`);
+      cria(M, `<img id="gc" class="bt" src="${IMG}${DIR}cheia-normal.png" alt="" style="left:96px;top:212px;width:140px">`);
+      titulo(M, "t3", ["Tela cheia"], 96, 388, 116, true);
+      sub(M, "u4", "O aparelho ocupa<br>o monitor inteiro.", 100, 536, 560, true);
+      sub(M, "u5", "O mesmo botão<br>volta para a janela.", 100, 536, 560, true);
+      gsap.set("#u4, #u5", { color: "#ffffff" });
+      cria(M, `<div id="preto" class="abs cheio"></div>`);
+      const W = 1000, WX = 820, WY = 190, S = W / 1638, KB = 1.5;
+      aparelho(M, { id: "tc", telas: [["a", DIR + "apps-1920.jpg"], ["b", DIR + "home-1920.jpg"]], x: 141, y: 0, w: 1638, barra: false });
+      const naJanela = { x: WX - 141, y: WY, scale: S, transformOrigin: "0 0" };
+      gsap.set("#tc", naJanela);
+      const arqC = { ...ARQ, tela: DIR + "tela-1920-" };
+      const FJ = fileira(M, "f2", WX + W - 24 * KB, WY - 30 * KB, KB, TODOS, arqC);
+      const FC = fileira(M, "f3", 1920 - 12 * KB, 8 * KB, KB, ["carga", "girar", "print", "tela", "config", "sair"], arqC);
+      gsap.set("#f3", { opacity: 0 });
+      tl.fromTo("#c2m", { x: 1920 }, { x: 0, duration: 0.6, ease: "power3.out" }, b(8) - 0.25);
+      som("whoosh", b(8) - 0.35, 0.3);
+      tl.fromTo("#gc", { scale: 0 }, { scale: 1, duration: 0.35, ease: "back.out(1.6)" }, b(8) + 0.3);
+      palavras("#t3", b(8) + 0.4, 0.1); surge("#u4", b(8) + 0.9);
+      mouse(FJ.cheia.c, b(8) + 1.3, 1.0, [1500, 1130]);
+      tl.set("#f2-s-cheia", { opacity: 1 }, b(9.25) - 0.35);
+      clique(b(9.25)); som("click", b(9.25), 0.5); som("whoosh", b(9.25) + 0.38, 0.3);
+      const amplia = (em, volta) => {
+        tl.to("#preto", { opacity: volta ? 0 : 1, duration: 0.3, ease: "power2.inOut" }, em + 0.1);
+        tl.to("#tc", volta ? { ...naJanela, duration: 0.55, ease: "power3.inOut" } : { x: 0, y: 0, scale: 1, duration: 0.55, ease: "power3.inOut" }, em + 0.06);
+        tl.set(volta ? "#f3" : "#f2, #f2-s-cheia", { opacity: 0 }, em + 0.06);
+        tl.to(volta ? "#f2" : "#f3", { opacity: 1, duration: 0.15 }, em + 0.6);
+      };
+      amplia(b(9.25), false);
+      tl.set("#u4", { opacity: 0 }, b(9.25) + 0.6);
+      const fita = (id, y, txt, de, ate) => {
+        cria(M, `<div id="${id}" class="fita" style="top:${y}px"><span>${txt}</span></div>`);
+        tl.fromTo(`#${id}`, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, de);
+        tl.to(`#${id}`, { opacity: 0, duration: 0.15 }, ate);
+      };
+      // os botões da moldura, que são o motivo de ela continuar à vista
+      cria(M, `<div id="nav" class="volta" style="${caixa(794, 1006, 448, 72)}"></div>`);
+      fita("n1", 872, "Voltar, início, recentes e painel continuam aqui", b(9.9), b(11.3));
+      tl.fromTo("#nav", { opacity: 0, scale: 1.2 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" }, b(9.9) + 0.15);
+      tl.to("#nav", { opacity: 0, duration: 0.15 }, b(11.3));
+      mouse([959, 1040], b(10.1), 0.9);
+      clique(b(11)); som("click", b(11), 0.5);
+      tl.to("#tc-b", { opacity: 1, duration: 0.2 }, b(11) + 0.08);
+      // os de cima somem e voltam
+      mouse([1240, 640], b(11.2), 0.6);
+      tl.to("#f3", { opacity: 0, duration: 0.12 }, b(11.5));
+      fita("n2", 132, "Os botões de cima somem sozinhos", b(11.5), b(12.4));
+      mouse([1560, 2], b(12.3), 0.6);
+      tl.to("#f3", { opacity: 1, duration: 0.12 }, b(12.3) + 0.6);
+      som("pop", b(12.3) + 0.6, 0.3);
+      fita("n3", 132, "Leve o mouse ao topo, e eles voltam", b(12.4) + 0.1, b(13.5) + 0.12);
+      mouse(FC.sair.c, b(13), 0.6);
+      tl.set("#f3-s-sair", { opacity: 1 }, b(13) + 0.5);
+      clique(b(13.5)); som("click", b(13.5), 0.5); som("whoosh", b(13.5) + 0.38, 0.26);
+      amplia(b(13.5), true);
+      escondeCursor(b(13.5) + 0.3);
+      surge("#u5", b(13.5) + 0.35, 0.2);
+      tl.to("#c2m", { y: -1100, duration: 0.45, ease: "power3.in" }, b(14.75) - 0.43);
+      fundo("#003b72", b(14.75) - 0.6, 0.15);
+      som("whoosh", b(14.75) - 0.4, 0.3);
+
+      // ---------------------------------------------------------------- cartão final
+      cartaoFinal(b(14.75), { linhas: ["Emulador", "In Forma"], chamada: "Resolução e tela cheia", larg: 560, linha: "A partir da versão 1.5.0" });
+      window.__sons = SONS;
+      pronto();
+    </script>
+  </body>
+</html>
