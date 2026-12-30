@@ -57,14 +57,13 @@ try {
 
     Write-Host "`nA janela em tela cheia" -ForegroundColor Cyan
     foreach ($a in $Cfg.Avds) {
-        Caso "$($a.Chave) com moldura: a tela ocupa o monitor, deitado e em pé, em qualquer monitor" {
+        Caso "$($a.Chave) com moldura: ela aparece inteira e ocupa o monitor, deitado e em pé, em qualquer monitor" {
             $g = Get-TelaNaMoldura (New-SkinDoEmulador $P $preta $a).Caminho; $m = Get-MargemSkin $preta $a.Chave
             $w = 0.6 * ($a.Largura + $m[0] + $m[2]); $h = 0.6 * ($a.Altura + $m[1] + $m[3])
             foreach ($n in $monitores.Keys) { foreach ($girado in $false, $true) {
-                $j = $(if ($girado) { Ret 100 50 $h $w } else { Ret 100 50 $w $h }); $prop = $(if ($girado) { $a.Altura / $a.Largura } else { $a.Largura / $a.Altura })
+                $j = $(if ($girado) { Ret 100 50 $h $w } else { Ret 100 50 $w $h }); $prop = $(if ($girado) { $h / $w } else { $w / $h })
                 $c = Get-JanelaCheia $j (Get-MargensDaTela $g $j $null) $monitores[$n]; $mc = Get-MargensDaTela $g $c $null
-                Confere-Cheia (Tela $c $mc) $monitores[$n] $prop "$n girado=$girado"
-                $r = Get-RecorteDaTela $c $mc; Perto ($r.R - $r.L) ($c.R - $c.L - $mc.E - $mc.D) 'largura do recorte'; Perto $r.L $mc.E 'esquerda do recorte'
+                Confere-Cheia $c $monitores[$n] $prop "$n girado=$girado"
                 $de = Get-JanelaCheia $c $mc $monitores[$n]; foreach ($l in 'L', 'T', 'R', 'B') { Perto $de[$l] $c[$l] "de novo, $l" 2 }
             } }
         }
@@ -72,12 +71,13 @@ try {
     Caso 'sem moldura: a barra de título e as bordas não crescem e ficam para fora' {
         $j = Ret 200 100 976 639; $dentro = Ret 208 131 960 600; $mon = $monitores['1920x1080']
         $c = Get-JanelaCheia $j (Get-MargensDaTela $null $j $dentro) $mon
-        Confere-Cheia (Tela $c @{ E = 8; T = 31; D = 8; B = 8 }) $mon 1.6 'sem moldura'
+        $mc = @{ E = 8; T = 31; D = 8; B = 8 }; Confere-Cheia (Tela $c $mc) $mon 1.6 'sem moldura'
+        $r = Get-RecorteDaTela $c $mc; Perto ($r.R - $r.L) ($c.R - $c.L - 16) 'largura do recorte'; Perto $r.L 8 'esquerda do recorte'; Perto $r.T 31 'topo do recorte'
     }
     Caso 'o emulador não deu o tamanho pedido: só centra, sem mudar o tamanho' {
         $j = Ret 5 5 1056 696; $g = Get-TelaNaMoldura (New-SkinDoEmulador $P $preta $tablet).Caminho; $m = Get-MargensDaTela $g $j $null; $mon = $monitores['1920x1080']
         $c = Get-JanelaCheia $j $m $mon $false; Espera "$($c.R - $c.L)x$($c.B - $c.T)" '1056x696' 'tamanho'
-        $t = Tela $c $m; Perto ($t.L - $mon.L) ($mon.R - $t.R) 'horizontal' 2; Perto ($t.T - $mon.T) ($mon.B - $t.B) 'vertical' 2
+        $t = $c; Perto ($t.L - $mon.L) ($mon.R - $t.R) 'horizontal' 2; Perto ($t.T - $mon.T) ($mon.B - $t.B) 'vertical' 2
     }
 
     Caso 'conferência: pede enquanto o tamanho não bate, insiste se o emulador não redesenhou, e desiste depois de 4 pedidos' {

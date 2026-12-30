@@ -1,9 +1,10 @@
 ﻿# Lógica da tela cheia (o botão da barra ao lado do X): onde fica a tela do Android dentro da janela do emulador, de que tamanho a janela precisa ser
-# para ela ocupar o monitor e quando a fileira de botões aparece. Sem janela nenhuma, e por isso tem testes (testes\telacheia.testes.ps1). Quem
+# para ocupar o monitor e quando a fileira de botões aparece. Sem janela nenhuma, e por isso tem testes (testes\telacheia.testes.ps1). Quem
 # mexe nas janelas é o Barra.ps1.
 #
-# Como funciona: a janela do emulador é ampliada até a tela do Android encostar nas bordas do monitor, na proporção do aparelho; a moldura (ou a
-# barra de título, sem moldura) fica para fora ou por cima das laterais e é recortada; e uma janela preta cobre o resto do monitor.
+# Como funciona: a janela do emulador é ampliada até encostar nas bordas do monitor, na proporção dela, e uma janela preta cobre o resto. A moldura
+# aparece inteira, porque os botões de ação (voltar, início, recentes e painel) estão nela. Sem moldura quem encosta é a tela do Android: a barra
+# de título e as bordas ficam para fora e são recortadas.
 #
 # Retângulos: @{ L; T; R; B }, em pixels. Margens: @{ E; T; D; B; Fixas }, o que há entre a borda da janela e a tela do Android de cada lado.
 
@@ -34,13 +35,15 @@ function Get-MargensDaTela($Moldura, $Janela, $Dentro) {
     @{ E = $f.E * $w; T = $f.T * $h; D = $f.D * $w; B = $f.B * $h; Fixas = $false }
 }
 
-# A janela com que a tela do Android ocupa o máximo do monitor, centrada e na mesma proporção. $Ampliar = $false só a centra, no tamanho que tem.
+# A janela em tela cheia, centrada e na mesma proporção: com moldura, ela inteira ocupa o máximo do monitor; sem moldura, a tela do Android, com o
+# resto para fora. $Ampliar = $false só a centra, no tamanho que tem.
 function Get-JanelaCheia($Janela, $Margens, $Monitor, [bool]$Ampliar = $true) {
-    $tl = $Janela.R - $Janela.L - $Margens.E - $Margens.D; $ta = $Janela.B - $Janela.T - $Margens.T - $Margens.B
+    $f = $(if ($Margens.Fixas) { $Margens } else { @{ E = 0; T = 0; D = 0; B = 0 } })                    # o que fica para fora
+    $tl = $Janela.R - $Janela.L - $f.E - $f.D; $ta = $Janela.B - $Janela.T - $f.T - $f.B
     $ml = $Monitor.R - $Monitor.L; $ma = $Monitor.B - $Monitor.T
-    $e = $(if ($Ampliar) { [Math]::Min([double]($ml / $tl), [double]($ma / $ta)) } else { 1.0 }); $k = $(if ($Margens.Fixas) { 1.0 } else { $e })
-    $x = [int][Math]::Round($Monitor.L + ($ml - $tl * $e) / 2 - $Margens.E * $k); $y = [int][Math]::Round($Monitor.T + ($ma - $ta * $e) / 2 - $Margens.T * $k)
-    @{ L = $x; T = $y; R = $x + [int][Math]::Round($tl * $e + ($Margens.E + $Margens.D) * $k); B = $y + [int][Math]::Round($ta * $e + ($Margens.T + $Margens.B) * $k) }
+    $e = $(if ($Ampliar) { [Math]::Min([double]($ml / $tl), [double]($ma / $ta)) } else { 1.0 })
+    $x = [int][Math]::Round($Monitor.L + ($ml - $tl * $e) / 2 - $f.E); $y = [int][Math]::Round($Monitor.T + ($ma - $ta * $e) / 2 - $f.T)
+    @{ L = $x; T = $y; R = $x + [int][Math]::Round($tl * $e + $f.E + $f.D); B = $y + [int][Math]::Round($ta * $e + $f.T + $f.B) }
 }
 
 # Na conferência, depois de pedir um tamanho: 'pronta' (só falta centrar), 'pedir' (a janela ainda não está no tamanho certo) ou 'insistir' (a
@@ -55,7 +58,7 @@ function Get-PassoDaTelaCheia($Janela, $Alvo, $Margens, $Desenho, [int]$Vezes) {
     'pronta'
 }
 
-# O recorte da janela: só a tela do Android, em pixels a partir do canto da janela.
+# O recorte da janela sem moldura: só a tela do Android, em pixels a partir do canto da janela.
 function Get-RecorteDaTela($Janela, $Margens) {
     @{ L = [int][Math]::Round($Margens.E); T = [int][Math]::Round($Margens.T)
        R = [int][Math]::Round($Janela.R - $Janela.L - $Margens.D); B = [int][Math]::Round($Janela.B - $Janela.T - $Margens.B) }

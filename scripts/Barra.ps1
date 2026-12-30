@@ -147,10 +147,12 @@ namespace InForma {
         public static void ColocarAcima(IntPtr janela, IntPtr alvo) {
             IntPtr acima = GetWindow(alvo, 3);                 // GW_HWNDPREV: a janela imediatamente na frente de "alvo"
             if (acima == janela) return;                       // já está logo acima
-            // SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE
+            // SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER. O último por causa da tela cheia: uma janela que foi para trás e tem
+            // outra dela ainda marcada como "sempre na frente" (a dica de um botão, as auxiliares do emulador) não volta para a frente sem ele: o
+            // Windows entende que não há o que mudar.
             // Sem ninguém na frente de "alvo", o lugar é o começo do grupo dele (em tela cheia, o das que ficam sempre na frente).
             if (acima == IntPtr.Zero) acima = (IntPtr)(NoTopo(alvo) ? -1 : NoTopo(janela) ? -2 : 0);
-            SetWindowPos(janela, acima, 0, 0, 0, 0, 0x0013);
+            SetWindowPos(janela, acima, 0, 0, 0, 0, 0x0213);
         }
 
         // ---- tela cheia
@@ -192,11 +194,13 @@ namespace InForma {
         }
         public static void TirarRecorte(IntPtr h) { SetWindowRgn(h, IntPtr.Zero, true); }
 
-        // A janela em uso, se ela é de outro programa e está no monitor de "h"; senão, zero.
-        public static IntPtr OutroPrograma(IntPtr h, int[] pids) {
-            IntPtr f = GetForegroundWindow(); if (f == IntPtr.Zero) return f;
+        // A janela em uso, se ela está no monitor de "h" e não é ele nem nossa ("eu"); senão, zero. As configurações do emulador (engrenagem) contam
+        // como outro programa: a janela é do mesmo processo, mas independente, e ficaria escondida atrás do aparelho.
+        [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
+        public static IntPtr OutroPrograma(IntPtr h, int eu) {
+            IntPtr f = GetForegroundWindow(); if (f == IntPtr.Zero || GetAncestor(f, 3) == h) return IntPtr.Zero;      // GA_ROOTOWNER: o aparelho ou um aviso dele
             uint pid; GetWindowThreadProcessId(f, out pid);
-            if (Array.IndexOf(pids, (int)pid) >= 0 || Screen.FromHandle(f).DeviceName != Screen.FromHandle(h).DeviceName) return IntPtr.Zero;
+            if ((int)pid == eu || Screen.FromHandle(f).DeviceName != Screen.FromHandle(h).DeviceName) return IntPtr.Zero;
             return f;
         }
         // A janela filha em que o emulador desenha o Android, em pixels de verdade; vazia se não achou.
@@ -204,16 +208,16 @@ namespace InForma {
         public static RECT Desenho(IntPtr h) { IntPtr f = FindWindowEx(h, IntPtr.Zero, "subWin", null); return f == IntPtr.Zero ? new RECT() : RetanguloReal(f); }
         // "h" está na frente de "fundo"?
         public static bool NaFrenteDe(IntPtr h, IntPtr fundo) { for (IntPtr j = GetWindow(fundo, 3); j != IntPtr.Zero; j = GetWindow(j, 3)) if (j == h) return true; return false; }
-        // Na frente de tudo (atras = zero) ou logo atrás de outra janela; o fundo preto vai junto, por baixo.
+        // Na frente de tudo (atras = zero) ou logo atrás de outra janela; o fundo preto vai junto, por baixo. Com NOOWNERZORDER, como no ColocarAcima.
         public static void Empilhar(IntPtr h, FundoPreto fundo, IntPtr atras) {
-            SetWindowPos(h, atras == IntPtr.Zero ? (IntPtr)(-1) : atras, 0, 0, 0, 0, 0x0013);
+            SetWindowPos(h, atras == IntPtr.Zero ? (IntPtr)(-1) : atras, 0, 0, 0, 0, 0x0213);
             fundo.Solto = true;
             try { SetWindowPos(fundo.Handle, h, 0, 0, 0, 0, 0x0013); } finally { fundo.Solto = false; }
         }
     }
 
     // O preto em volta do aparelho em tela cheia. Só o Empilhar o muda de lugar na pilha de janelas: nos testes ele apareceu de repente na frente do
-    // emulador e dos botões, e o clique no botão de sair se perdia. Toda mudança passa antes por WM_WINDOWPOSCHANGING, e aqui é recusada.
+    // emulador, e o clique no botão de sair se perdia. Toda mudança passa antes por WM_WINDOWPOSCHANGING, e aqui é recusada.
     public class FundoPreto : Form {
         [StructLayout(LayoutKind.Sequential)] struct WINDOWPOS { public IntPtr h, atras; public int x, y, cx, cy; public uint flags; }
         public bool Solto;
@@ -695,25 +699,28 @@ function Exit-TelaCheia($Janela) {
     $c = $script:Cheia; $script:Cheia = $null
     try {
         $rm = [InForma.Janelas]::RetanguloReal($Janela); $v = Get-JanelaDeVolta $c.Antes (($rm.B - $rm.T) -gt ($rm.R - $rm.L))
-        [InForma.Janelas]::TirarRecorte($Janela)             # o emulador refaz o dele (o contorno da moldura) com a mudança de tamanho
+        if (-not $script:Moldura) { [InForma.Janelas]::TirarRecorte($Janela) }
         [InForma.Janelas]::MoverReal($Janela, [IntPtr](-2), $v.L, $v.T, $v.R, $v.B, 0x0010)       # NOTOPMOST; NOACTIVATE
         $script:AjustarEm = (Get-Date).AddMilliseconds(800)
     } finally { $c.Fundo.Dispose(); $btnCheia.DefinirCheia($false); $btnCheia.Rotular('Tela cheia') }
     Write-Log 'tela cheia: saiu'
 }
 
-# Chamado a cada volta do laço com a janela do emulador visível. Entra e sai quando pedido e, em tela cheia, mantém o recorte e a pilha: na frente
-# de tudo enquanto o emulador está em uso ou a pessoa trabalha no outro monitor, e atrás do programa que ela abrir neste (Alt+Tab, menu Iniciar).
+# Chamado a cada volta do laço com a janela do emulador visível. Entra e sai quando pedido e, em tela cheia, mantém o recorte (sem moldura) e a pilha: na
+# frente de tudo enquanto o emulador está em uso ou a pessoa trabalha no outro monitor, e atrás do programa que ela abrir neste (Alt+Tab, menu Iniciar).
 function Update-TelaCheia($Janela) {
     if ($script:PediuCheia) {
         $script:PediuCheia = $false
         if ($script:Cheia) { Exit-TelaCheia $Janela } else { Enter-TelaCheia $Janela }
     }
     if (-not $script:Cheia) { return }
-    $c = $script:Cheia; $rm = ConvertTo-Ret ([InForma.Janelas]::RetanguloReal($Janela)); $r = Get-RecorteDaTela $rm (Get-MargensAgora $Janela $rm)
-    [InForma.Janelas]::Recortar($Janela, $r.L, $r.T, $r.R, $r.B)
+    $c = $script:Cheia
+    if (-not $script:Moldura) {
+        $rm = ConvertTo-Ret ([InForma.Janelas]::RetanguloReal($Janela)); $r = Get-RecorteDaTela $rm (Get-MargensAgora $Janela $rm)
+        [InForma.Janelas]::Recortar($Janela, $r.L, $r.T, $r.R, $r.B)
+    }
     if (-not $c.Fundo.Visible) { $c.Fundo.Show(); $c.Atras = $null }
-    $atras = [InForma.Janelas]::OutroPrograma($Janela, [int[]](@($procs | ForEach-Object { $_.Id }) + $PID))
+    $atras = [InForma.Janelas]::OutroPrograma($Janela, $PID)
     if ($atras -ne $c.Atras -or -not [InForma.Janelas]::NaFrenteDe($Janela, $c.Fundo.Handle)) { [InForma.Janelas]::Empilhar($Janela, $c.Fundo, $atras); $c.Atras = $atras }
     # com a lista aberta ou uma troca de resolução andando, eles ficam até a pessoa ver o resultado no botão
     if (($script:Lista -and $script:Lista.Visible) -or $script:TelaPedida -or $script:Troca) { $c.Ate = (Get-Date).AddSeconds(2) }
@@ -859,8 +866,7 @@ try {
         $rm = [InForma.Janelas]::Retangulo($principal)
 
         # a área clicável do botão do painel: segue a janela (posição e escala) e a orientação do aparelho
-        if ($script:Cheia) { if ($ov.Visible) { $ov.Hide() } }
-        elseif ($geo) {
+        if ($geo) {
             $larg = $rm.R - $rm.L; $alt = $rm.B - $rm.T
             $g = $(if ($larg -gt $alt) { $geo.paisagem } else { $geo.retrato })
             if ($g -and $g.larg -gt 0) {
