@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>EqM Intervenção: tablets e telas maiores</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="comum/comum.css" />
+    <link rel="stylesheet" href="comum/app.css" />
+    <style>
+      /* a fonte precisa ser citada aqui: o HyperFrames só embute no MP4 as que acha no próprio HTML */
+      #root { font-family: "Montserrat"; font-weight: 500; }
+      .titulo { font-weight: 800; }
+      .chamada { font-weight: 700; }
+      .nota { font-weight: 600; }
+      /* o tablet aqui é um aparelho, e não a janela do emulador: sem os botões dela */
+      #t .t-bt, #t [id^="t-bs-"] { display: none; }
+      #corte { position: absolute; left: 0; top: 0; width: 8px; height: 100%; background: #b4d11b; opacity: 0; }
+      #pe { position: absolute; transform: rotate(90deg); opacity: 0; }
+      .rotulo { position: absolute; top: 200px; height: 820px; display: flex; flex-direction: column; justify-content: center; opacity: 0; color: var(--marinho); }
+      .rotulo b { font-weight: 800; font-size: 66px; line-height: 1.08; letter-spacing: -0.03em; }
+      .rotulo p { margin: 22px 0 0; max-width: 600px; font-weight: 500; font-size: 42px; line-height: 1.3; color: #23507c; }
+      .junto { position: absolute; top: 802px; text-align: center; font-weight: 600; font-size: 32px; color: var(--marinho); opacity: 0; }
+      .painel { position: absolute; left: 0; top: 0; width: 100%; border-radius: 16px; background: #10181f; }
+      .haste { position: absolute; left: 44%; bottom: 10px; width: 12%; height: 100px; background: #8fa3b8; }
+      .base { position: absolute; left: 34%; bottom: 0; width: 32%; height: 16px; border-radius: 8px 8px 0 0; background: #a9bace; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="93.09" data-width="1920" data-height="1080">
+      <div id="fundo" style="background: #e8eff7"></div>
+      <section id="palco" class="clip cena" data-start="4.100" data-duration="82.211" data-track-index="0" data-track-kind="graphics" style="z-index: 3">
+        <div id="mundo" class="cam"><div id="mouse" class="abs cheio" style="z-index: 90"></div></div>
+      </section>
+      <section id="topo" class="clip cena" data-start="0" data-duration="86.311" data-track-index="1" data-track-kind="graphics" style="z-index: 5"></section>
+      <section id="fim" class="clip cena" data-start="85.761" data-duration="7.329" data-track-index="2" data-track-kind="graphics" style="z-index: 10"></section>
+      <audio id="som0" class="clip" src="comum/som/trilha-media.mp3" data-start="0.000" data-duration="93.09" data-track-index="11" data-volume="1"></audio>
+      <!-- sons -->
+      <audio id="som1" class="clip" src="comum/som/whoosh.mp3" data-start="4.161" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="som2" class="clip" src="comum/som/click.mp3" data-start="8.319" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som3" class="clip" src="comum/som/whoosh.mp3" data-start="12.419" data-duration="0.57" data-track-index="12" data-volume="0.25"></audio>
+      <audio id="som4" class="clip" src="comum/som/click.mp3" data-start="19.747" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som5" class="clip" src="comum/som/click.mp3" data-start="23.404" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som6" class="clip" src="comum/som/click.mp3" data-start="34.147" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som7" class="clip" src="comum/som/click.mp3" data-start="41.919" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som8" class="clip" src="comum/som/click.mp3" data-start="47.176" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som9" class="clip" src="comum/som/click.mp3" data-start="49.919" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som10" class="clip" src="comum/som/click.mp3" data-start="53.119" data-duration="0.36" data-track-index="12" data-volume="0.42"></audio>
+      <audio id="som11" class="clip" src="comum/som/whoosh.mp3" data-start="58.754" data-duration="0.57" data-track-index="12" data-volume="0.25"></audio>
+      <audio id="som12" class="clip" src="comum/som/whoosh.mp3" data-start="70.019" data-duration="0.57" data-track-index="12" data-volume="0.2"></audio>
+      <audio id="som13" class="clip" src="comum/som/whoosh.mp3" data-start="73.561" data-duration="0.57" data-track-index="12" data-volume="0.2"></audio>
+      <audio id="som14" class="clip" src="comum/som/whoosh.mp3" data-start="77.104" data-duration="0.57" data-track-index="12" data-volume="0.2"></audio>
+      <audio id="som15" class="clip" src="comum/som/whoosh.mp3" data-start="81.269" data-duration="0.57" data-track-index="12" data-volume="0.25"></audio>
+      <audio id="som16" class="clip" src="comum/som/whoosh.mp3" data-start="85.384" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+    </div>
+    <script src="comum/comum.js"></script>
+    <script src="comum/app.js"></script>
+    <script>
+      const FIM = 37.5;
+      faixa({
+        linhas: ["Tablets e", "telas maiores"],
+        resumo: "O EqM Intervenção agora se ajusta ao tamanho da tela.",
+        fim: FIM,
+        passos: [
+          [2, "Antes e agora", "O mesmo tablet, com os mesmos dados.", "Antes e agora"],
+          [7.5, "Lista e documento juntos", "Toque num cartão e ele abre ao lado.", "Lado a lado"],
+          [11.6, "Ações no pé do documento", "Elas mudam com a situação dele.", "Ações"],
+          [17.4, "Etapas sempre à vista", "Na edição, as oito ficam na lateral.", "Etapas"],
+          [25.2, "Gire sem perder nada", "A etapa e o texto continuam.", "Giro"],
+          [28.9, "Do celular ao monitor", "O app se ajusta à largura da tela.", "Tamanhos"],
+        ],
+      });
+      const { T, mostra, zoom, toca, escreve, anel } = tabletDoApp("si/telas", "a0");
+      const lisa = (id, tipo) => { document.querySelector("#" + id + "-corpo > img").src = IMG + "si/telas/moldura-" + tipo + ".png"; };
+      lisa("t", "tablet");
+      const S = 1.35, INTEIRO = { x: 67, y: -16, scale: 0.93 };
+      gsap.set("#mundo", INTEIRO);
+      const inteiro = (em, dur = 0.6) => tl.to("#mundo", { ...INTEIRO, duration: dur, ease: "power2.inOut" }, em);
+
+      // 1. antes e agora: a versão nova descobre a antiga, da esquerda para a direita
+      nota("Antes: a lista do celular, esticada", b(2.45), b(3.75));
+      mouse(T.ponto(700, 420), b(2.7), 0.7, [1500, 1300]);
+      toca(420, 172, b(3.6), "a1");
+      nota("Os botões cobriam a lista", b(3.95), b(5.2));
+      escondeCursor(b(5.1));
+      cria("#t-tela", `<img id="nova" class="cheio" src="${IMG}si/telas/l62.jpg" alt="">`);
+      cria("#t-tela", `<div id="corte"></div>`);
+      tl.fromTo("#nova", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.1, ease: "power2.inOut" }, b(5.35));
+      tl.set("#corte", { opacity: 1 }, b(5.35));
+      tl.fromTo("#corte", { x: -5 }, { x: T.tela.w, duration: 1.1, ease: "power2.inOut" }, b(5.35));
+      tl.set("#corte", { opacity: 0 }, b(5.35) + 1.1);
+      som("whoosh", b(5.35) + 0.1, 0.25);
+      nota("Agora: a tela inteira é aproveitada", b(5.85), b(7.25));
+
+      // 2. lista e documento
+      mostraCursor(b(8.6) - 0.56);
+      toca(200, 380, b(8.6), "l58");
+      anel([402, 26, 875, 742], b(8.9), b(9.9));
+      nota("A lista continua à vista", b(10), b(11.35));
+      toca(200, 535, b(10.2), "l59");
+      anel([8, 470, 384, 128], b(10.45), b(11.3));
+
+      // 3. ações
+      zoom(880, 600, S, b(11.7), 0.7);
+      anel([402, 690, 876, 78], b(12.2), b(13.4));
+      nota("PT validada: só leitura", b(12.2), b(13.5));
+      inteiro(b(13.55));
+      toca(200, 240, b(14.9), "l62");
+      zoom(880, 600, S, b(14.9) + 0.45, 0.7);
+      anel([402, 690, 876, 78], b(15.6), b(16.9));
+      nota("Em elaboração: todas as ações à mão", b(15.6), b(17.1));
+
+      // 4. etapas
+      toca(1200, 731, b(18.3), "e0");
+      inteiro(b(18.3) + 0.4);
+      anel([10, 102, 240, 452], b(19), b(20));
+      toca(130, 300, b(20.6), "e3");
+      toca(130, 244, b(21.8), "e2");
+      zoom(770, 330, S, b(21.8) + 0.45, 0.65);
+      toca(770, 380, b(23.2), "e2f");
+      escreve("e2t", [436, 348, 292, 32], 36, b(23.45));
+      escondeCursor(b(24.9));
+
+      // 5. giro: a tela em pé fica deitada dentro do aparelho, que gira junto com a câmera
+      const U = T.tela.w / 1280, CX = T.x + T.w / 2, CY = T.y + T.h / 2;
+      const camPe = (u, v, s, y = 625) => ({ x: 960 - (CX + (u - 400) * U) * s, y: y - (CY + (v - 640) * U) * s, scale: s });
+      cria("#t-tela", `<div id="pe" style="${caixa(T.tela.w / 2 - T.tela.h / 2, T.tela.h / 2 - T.tela.w / 2, T.tela.h, T.tela.w)}"><img class="cheio" src="${IMG}si/telas/g2t.jpg" alt=""></div>`);
+      const anelPe = (id, [x, y, w, h], em, ate) => {
+        cria("#pe", `<div id="${id}" class="anel" style="left:${pct(x, 800)};top:${pct(y, 1280)};width:${pct(w, 800)};height:${pct(h, 1280)}"></div>`);
+        tl.fromTo(`#${id}`, { opacity: 0, scale: 1.05 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" }, em);
+        tl.to(`#${id}`, { opacity: 0, duration: 0.15 }, ate);
+      };
+      tl.to("#t-corpo", { rotation: -90, duration: 1, ease: "power2.inOut" }, b(25.6));
+      tl.to("#mundo", { ...camPe(400, 640, 0.613, 619), duration: 1, ease: "power2.inOut" }, b(25.6));
+      tl.to("#pe", { opacity: 1, duration: 0.3, ease: "power1.inOut" }, b(25.6) + 0.35);
+      som("whoosh", b(25.6) + 0.15, 0.25);
+      tl.to("#mundo", { ...camPe(400, 345, S), duration: 0.7, ease: "power2.inOut" }, b(26.55));
+      anelPe("pa0", [44, 90, 152, 52], b(27), b(28.45));
+      anelPe("pa1", [42, 374, 716, 188], b(27.4), b(28.45));
+      nota("Em pé, as etapas vão para o alto da tela", b(27), b(28.5));
+
+      // 6. do celular ao monitor: um aparelho por parada e, no fim, os quatro juntos
+      tl.to("#t", { y: 1700, duration: 0.45, ease: "power3.in" }, b(28.9) - 0.4);
+      cria("#palco", `<div id="fila" class="cam"></div>`);
+      const emPe = (id, arq, x, y, h) => {
+        const k = h / 2816, w = 1856 * k;
+        cria("#fila", `<div id="${id}" class="abs" style="${caixa(x, y, w, h)}"><img src="${IMG}si/telas/moldura-tablet.png" alt="" style="left:${(w - h) / 2}px;top:${(h - w) / 2}px;width:${h}px;height:${w}px;transform:rotate(90deg)"><div id="${id}-tela" class="tela" style="${caixa(128 * k, 128 * k, 1600 * k, 2560 * k)}"><img class="cheio" src="${IMG}${arq}" alt=""></div></div>`);
+        return { x, y, w, h };
+      };
+      const monitor = (id, arq, x, y, w) => {
+        const l = w - 28, a = (l * 9) / 16;
+        cria("#fila", `<div id="${id}" class="abs" style="${caixa(x, y, w, a + 28 + 96)}"><div class="haste"></div><div class="base"></div><div class="painel" style="height:${a + 28}px"></div><div id="${id}-tela" class="tela" style="${caixa(14, 14, l, a)}"><img class="cheio" src="${IMG}${arq}" alt=""></div></div>`);
+        return { x, y, w, h: a + 28 + 96 };
+      };
+      const F = 2000; // distância entre as paradas
+      const D = [
+        aparelho("#fila", { id: "v0", tipo: "celular", telas: [["a", "si/telas/c62.jpg"]], x: 400, y: 190, w: 395, barra: false }),
+        emPe("v1", "si/telas/s62.jpg", F + 315, 190, 850),
+        aparelho("#fila", { id: "v2", telas: [["a", "si/telas/l62.jpg"]], x: 2 * F + 80, y: 233, w: 1180, barra: false }),
+        monitor("v3", "si/telas/m62.jpg", 3 * F + 80, 236, 1180),
+      ];
+      lisa("v0", "celular");
+      lisa("v2", "tablet");
+      const PARA = [28.9, 30.55, 32.1, 33.65];
+      [["Celular", "Uma coluna, com as ações por cima da lista.", 885, 700],
+       ["Tablet de 7 polegadas", "A lista na largura toda e as ações no pé.", 965, 780],
+       ["Tablet de 10 polegadas", "A lista e o documento lado a lado.", 1320, 520],
+       ["Monitor", "Mais campos por linha.", 1320, 520]].forEach(([n, t, x, w], i) => {
+        cria("#fila", `<div id="r${i}" class="rotulo" style="left:${i * F + x}px;width:${w}px"><b>${n}</b><p>${t}</p></div>`);
+        surge(`#r${i}`, b(PARA[i]) + (i ? 0.6 : 0.45));
+        if (i) {
+          tl.to("#fila", { x: -i * F, duration: 0.8, ease: "power3.inOut" }, b(PARA[i]));
+          som("whoosh", b(PARA[i]) + 0.1, 0.2);
+        }
+      });
+      tl.fromTo("#fila", { x: 1920 }, { x: 0, duration: 0.7, ease: "power3.out" }, b(28.9) - 0.1);
+      const anelEm = (id, onde, [x, y, w, h], larg, alt, em, ate) => {
+        cria(onde, `<div id="${id}" class="anel" style="border-width:5px;left:${pct(x, larg)};top:${pct(y, alt)};width:${pct(w, larg)};height:${pct(h, alt)}"></div>`);
+        tl.fromTo(`#${id}`, { opacity: 0, scale: 1.05 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" }, em);
+        tl.to(`#${id}`, { opacity: 0, duration: 0.15 }, ate);
+      };
+      anelEm("q1", "#v1-tela", [3, 856, 594, 66], 600, 960, b(31.15), b(32));
+      anelEm("q3", "#v3-tela", [402, 188, 1078, 116], 1920, 1080, b(34.25), b(35.3));
+
+      // os quatro juntos, apoiados na mesma linha
+      const J = b(35.45), LINHA = 780, larg = [160, 270, 530, 650], vaoJ = (1920 - 2 * 85 - larg.reduce((s, v) => s + v)) / 3;
+      let xj = 85;
+      tl.to(".rotulo", { opacity: 0, duration: 0.15 }, J - 0.1);
+      D.forEach((d, i) => {
+        const s = larg[i] / d.w;
+        tl.to(`#v${i}`, { x: 3 * F + xj - d.x, y: LINHA - d.h * s - d.y, scale: s, transformOrigin: "0 0", duration: 0.9, ease: "power3.inOut" }, J);
+        cria("#fila", `<div id="j${i}" class="junto" style="left:${3 * F + xj - 60}px;width:${larg[i] + 120}px">${["Celular", "7 polegadas", "10 polegadas", "Monitor"][i]}</div>`);
+        surge(`#j${i}`, J + 0.85 + i * 0.1);
+        xj += larg[i] + vaoJ;
+      });
+      som("whoosh", J + 0.15, 0.25);
+      nota("Não há nada para configurar", J + 1.3, b(FIM) - 0.45);
+      cartaoFinal(b(FIM), { linhas: ["O mesmo app,", "qualquer tela"], tam: 110, chamada: "EqM Intervenção", linha: "No celular, no tablet e no monitor", telas: ["si/telas/l62.jpg", "si/telas/c0.jpg"] });
+      window.__sons = SONS;
+      pronto();
+    </script>
+  </body>
+</html>

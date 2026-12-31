@@ -82,13 +82,13 @@ const quadrosDaDigitacao = (tela, id) => {
 const digita = (em, passo = 0.1) => { for (let i = 1; i <= 48; i++) tl.set(`#tec${i}`, { opacity: 1 }, em + (i - 1) * passo); };
 
 // ---- cartão final
-function cartaoFinal(em, { linhas, tam = 138, chamada, larg = 660, linha, dur = 0 }) {
+function cartaoFinal(em, { linhas, tam = 138, chamada, larg = 660, linha, dur = 0, telas = ["and-home.jpg", "and-fone.jpg"] }) {
   const s = "#fim";
   cria(s, `<div class="abs cheio" style="background:#003b72"></div>`);
   cria(s, `<div id="fdev" class="abs cheio"></div>`);
   cria(s, `<div id="ffone" class="abs cheio"></div>`);
-  aparelho("#fdev", { id: "ft", skin: "prata", telas: [["a", "and-home.jpg"]], x: 965, y: 236, w: 1240, barra: false });
-  aparelho("#ffone", { id: "ff", tipo: "celular", telas: [["a", "and-fone.jpg"]], x: 1046, y: 160, w: 524, barra: false });
+  aparelho("#fdev", { id: "ft", skin: "prata", telas: [["a", telas[0]]], x: 965, y: 236, w: 1240, barra: false });
+  aparelho("#ffone", { id: "ff", tipo: "celular", telas: [["a", telas[1]]], x: 1046, y: 160, w: 524, barra: false });
   cria(s, `<div id="fselo" class="selo" style="left:96px;top:170px"><img src="${IMG}logo-informa.png" alt="In Forma"></div>`);
   titulo(s, "ftit", linhas, 90, 396, tam, true);
   cria(s, `<div id="fcham" class="chamada" style="left:96px;top:742px;width:${larg}px;opacity:0">${chamada}</div>`);

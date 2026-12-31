@@ -1,6 +1,6 @@
 # Vídeos do site
 
-Fonte dos 26 vídeos do site (`docs/videos`). Na página de download: `geral.html`, `instalacao.html`, `recursos.html`, `botoes.html` e `ciclo.html`. Na página do EqM Móvel (`docs/eqm-movel`): `conheca.html`, o `ciclo.html` de novo, `os.html`, `inspecao.html`, `medicao.html`, `avulsa.html`, `pesquisa.html`, `equipamento.html`, `configuracoes.html`, `banco.html` e `pendentes.html`. Na página do EqM Intervenção (`docs/eqm-intervencao`): `si-conheca.html`, `si-entrar.html`, `si-criar.html`, `si-equip.html`, `si-diaria.html`, `si-identica.html`, `si-pt.html`, `si-encaminhar.html`, `si-pesquisa.html`, `si-offline.html` e `si-config.html`. Cada um é uma página animada com GSAP que o [HyperFrames](https://github.com/heygen-com/hyperframes) transforma em MP4. Nada daqui vai no instalador.
+Fonte dos 27 vídeos do site (`docs/videos`). Na página de download: `geral.html`, `instalacao.html`, `recursos.html`, `botoes.html` e `ciclo.html`. Na página do EqM Móvel (`docs/eqm-movel`): `conheca.html`, o `ciclo.html` de novo, `os.html`, `inspecao.html`, `medicao.html`, `avulsa.html`, `pesquisa.html`, `equipamento.html`, `configuracoes.html`, `banco.html` e `pendentes.html`. Na página do EqM Intervenção (`docs/eqm-intervencao`): `si-conheca.html`, `si-entrar.html`, `si-criar.html`, `si-equip.html`, `si-diaria.html`, `si-identica.html`, `si-pt.html`, `si-encaminhar.html`, `si-pesquisa.html`, `si-offline.html`, `si-config.html` e `si-telas.html`. Cada um é uma página animada com GSAP que o [HyperFrames](https://github.com/heygen-com/hyperframes) transforma em MP4. Nada daqui vai no instalador.
 
 - `comum/comum.js`: aparelhos com moldura e botões, títulos, cursor, digitação, cartão final. O tempo é contado em compassos da música: `b(8)` é a virada do oitavo compasso, a 105 bpm.
 - `comum/comum.css`: cores e estilos.
@@ -30,6 +30,7 @@ Os vídeos do EqM Intervenção (`comum/img/si`) usam telas reais do app, captur
 - `si-criar.html`: campos ainda vazios, estados que a gravação pulou e o tamanho do anexo. A foto é uma ilustração.
 - `si-equip.html`: o campo da descrição ainda vazio e o rótulo "Rede operação" do equipamento cadastrado na hora.
 - `si-config.html`: versão, ambiente, ID do dispositivo e usuário, trocados por exemplos, e a hora da última atualização no menu.
+- `si-telas.html` (tablets e telas maiores): capturas de um tablet de 10 polegadas (2560×1600, deitado e em pé), de um de 7 (1200×1920), do celular e de uma janela de 1920×1080 dp no emulador, que faz o papel do monitor; não é o app no navegador. O "antes" é a versão anterior do app, no mesmo tablet e com a mesma base fictícia. Retoques: a alcinha de janela que o Android 15 desenha no alto da tela e, no monitor, a barra de status e a de gestos. As molduras são as do kit sem os ícones de navegação, porque ali o aparelho não é a janela do emulador. O texto digitado e o giro são capturas de uma edição de verdade, que não foi salva.
 
 O aviso do Windows ("O Windows protegeu o computador") e a pergunta da Plataforma de Hipervisor foram redesenhados em HTML, não capturados.
 
